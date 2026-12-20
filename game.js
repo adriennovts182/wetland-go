@@ -369,7 +369,7 @@ const STG=W.STAGE,TYPE=W.TYPE,TN2={water:'Water',mud:'Mud',air:'Air'};
 function stageScene(h,small){
   const team=teamOf(h),nm=h&&h.holder_name?h.holder_name:'Wetland Warden';
   const slots=[[32,77],[60,73],[88,77]];
-  const an=team.map((x,i)=>{const [cx,cy]=slots[i];const nm2=!small&&petName(x.name);return `<svg x="${cx-17}" y="${cy-30}" width="34" height="29" viewBox="0 0 120 100">${A[x.species]().replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</svg>`+(nm2?`<rect x="${cx-nm2.length*1.6-3}" y="${cy+0.5}" width="${nm2.length*3.2+6}" height="7.5" rx="3.7" fill="#fff" fill-opacity=".92"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="5.2" fill="#0f4a3c">${esc(nm2)}</text>`:'');}).join('');
+  const an=team.map((x,i)=>{const [cx,cy]=slots[i];const nm2=!small&&petName(x.name);return A[x.species]().replace(/^<svg /,`<svg x="${cx-17}" y="${cy-30}" width="34" height="29" `)+(nm2?`<rect x="${cx-nm2.length*1.6-3}" y="${cy+0.5}" width="${nm2.length*3.2+6}" height="7.5" rx="3.7" fill="#fff" fill-opacity=".92"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="5.2" fill="#0f4a3c">${esc(nm2)}</text>`:'');}).join('');
   return `<svg class="${small?'mini':'big'}" viewBox="0 0 120 92" xmlns="${NS}">
   <ellipse cx="60" cy="86" rx="58" ry="6" fill="#000" fill-opacity=".15"/>
   <path d="M4 80Q60 18 116 80Z" fill="#b08a2a"/><path d="M12 80Q60 30 108 80Z" fill="#d9b14a"/><path d="M22 80Q60 42 98 80Z" fill="#efd27a"/>

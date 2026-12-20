@@ -3,7 +3,7 @@
 create table if not exists public.leaderboard (
   id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
   nickname text not null check (nickname ~ '^[A-Za-z0-9 _]{3,16}$'),
-  species int not null check (species between 0 and 22),
+  species int not null check (species between 0 and 200),
   score int not null check (score between 0 and 5000),
   rank text not null check (char_length(rank) <= 30),
   updated_at timestamptz not null default now()

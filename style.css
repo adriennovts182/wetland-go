@@ -136,10 +136,10 @@ main{position:relative;flex:1;min-height:0}
 
 /* Bakau Stage */
 .stage{width:90px;height:84px;text-align:center;cursor:pointer}
-.stage svg{width:90px;height:70px;display:block}
-.stage svg.mini{width:96px;height:74px;filter:drop-shadow(0 3px 6px #0004)}
+.stage>svg{width:90px;height:70px;display:block}
+.stage>svg.mini{width:96px;height:74px;filter:drop-shadow(0 3px 6px #0004)}
 .stagebig{background:linear-gradient(#cfeaf5,#e9f4ec);border-radius:20px;padding:10px;margin:8px 0}
-.stagebig svg.big{width:100%;max-width:560px;height:auto;display:block;margin:0 auto}
+.stagebig>svg.big{width:100%;max-width:560px;height:auto;display:block;margin:0 auto}
 .stage span{display:inline-block;background:#fff;color:var(--deep);font:800 12px/1 Nunito,sans-serif;padding:3px 7px;border-radius:8px;box-shadow:0 2px 6px #0003;white-space:nowrap}
 .fighter{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 12px;align-items:center}
 .fighter .fart{grid-row:span 3;background:#e9f4ec;border-radius:14px}

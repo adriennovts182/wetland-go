@@ -65,9 +65,11 @@ grant select on public.points, public.checkins, public.redemptions to authentica
 -- Each animal's rarity, matching the game.
 create or replace function public.wg_tier(p text) returns text language sql immutable as $$
   select case
-    when p in ('purpleheron','littleegret','nightheron','collaredkf','waterhen','swallow','bulbul','mudskipper','fiddler','monitor') then 'Common'
-    when p in ('striatedheron','storkbillkf','kite','redshank','mudlobster','archerfish','firefly','weaverant') then 'Uncommon'
-    when p in ('chineseegret','adjutant','horseshoe') then 'Rare'
+    when p in ('purpleheron','littleegret','nightheron','collaredkf','waterhen','swallow','bulbul','mudskipper','fiddler','monitor',
+               'integret','moorhen','greenpigeon','sunbird','tailorbird','prinia','magpierobin','fantail') then 'Common'
+    when p in ('striatedheron','storkbillkf','kite','redshank','mudlobster','archerfish','firefly','weaverant',
+               'cbittern','wwtern','marshsand','beareakf','btbeeater') then 'Uncommon'
+    when p in ('chineseegret','adjutant','horseshoe','nankeen','seaeagle') then 'Rare'
     when p = 'bruguiera' then 'Plant'
   end $$;
 
