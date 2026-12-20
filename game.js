@@ -203,7 +203,10 @@ function openCam(sign){
   qs=shuffle(qs).concat(w.slice(0,n-qs.length));
   runtime.enc={sign,sp,qs,i:0,score:0,state:'ask',n,pass,lvl:lv};
   $('scene').style.background=(timeNow()==='n'&&sign.z!=='sky')?'linear-gradient(#0c1a2a,#0a2a24)':SCN[sign.z];
-  $('animal').innerHTML=A[sp.id]();
+  const MV=window.WG_MOVES||{},mv=MV[sp.id],an=$('animal');
+  an.classList.toggle('has-spr',!!mv);an.style.removeProperty('--ar');
+  if(mv){an.style.setProperty('--ar',mv[0]+'/'+mv[1]);an.innerHTML=`<div class="spr idle" style="background-image:url(birds/${sp.id}-moves.webp?v=1)" role="img" aria-label="${sp.n}"></div>`;}
+  else an.innerHTML=A[sp.id]();
   $('camTitle').textContent=(S.found[sp.id]?'':'New! ')+sp.n+(sp.tier==='Rare'?' (rare)':'')+', Lv '+(sign.lvl||1);
   renderQ();$('cam').classList.add('on');
 }
@@ -222,8 +225,10 @@ function answer(i){
   [...$('answers').children].forEach((b,j)=>{b.disabled=true;if(e.opts[j]===q[1][0])b.classList.add('right');else if(j===i)b.classList.add('wrong');});
   $('qsay').textContent=(ok?'Correct! ':'Not quite. ')+q[2];
   $('answers').insertAdjacentHTML('beforeend',`<button class="next" id="nextQ">${e.i<e.n-1?'Next question':'See my result'}</button>`);
-  $('nextQ').focus();e.i++;dots();
+  $('nextQ').focus();e.i++;dots();mood(ok?'happy':'sad');
 }
+/* the animal reacts to each answer: happy for right, sad for wrong, then back to waiting */
+let moodT=0;function mood(m){const s=document.querySelector('#animal .spr');if(!s)return;s.classList.remove('idle','happy','sad');void s.offsetWidth;s.classList.add(m);clearTimeout(moodT);const enc=runtime.enc;moodT=setTimeout(()=>{if(runtime.enc===enc&&s.isConnected){s.classList.remove('happy','sad');s.classList.add('idle');}},2100);}
 function finish(){
   const e=runtime.enc,sp=e.sp,pass=e.score>=e.pass;e.state='done';e.close=true;
   runtime.signs=runtime.signs.filter(s=>s!==e.sign);if(sp.id==='bruguiera')runtime.recentPlant=Date.now();
@@ -236,7 +241,7 @@ function finish(){
   const nowRank=W.rankFor(Object.keys(S.found).length)[1],newB=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.badges.includes(b.id));
   const msgs=[];if(nowRank!==before.rank)msgs.push(`You're now a ${nowRank}!`);for(const b of newB)msgs.push(`New badge: ${b.n}.`);
   if(msgs.length){$('reward').textContent=msgs.join(' ');$('reward').classList.add('on');}
-  if(pass){syncScore();awardAnimal(sp.id,e.lvl);}
+  if(pass){syncScore();awardAnimal(sp.id,e.lvl);}mood(pass?'happy':'sad');
   $('answers').innerHTML=(pass?nameForm(sp.id,'quiz')+'<p id="nameDone" class="muted"></p>':'')+'<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
 }
 function closeCam(){$('cam').classList.remove('on');$('reward').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
