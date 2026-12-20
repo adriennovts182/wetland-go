@@ -44,3 +44,10 @@ begin
 end $$;
 drop trigger if exists keep_nickname on public.leaderboard;
 create trigger keep_nickname before update on public.leaderboard for each row execute function public.keep_nickname();
+
+-- Bakau Stage 3 v 3: the holder's team of up to 3 animals, plus room for stage bonus points in scores.
+alter table public.arena add column if not exists team jsonb not null default '[]'::jsonb;
+alter table public.arena drop constraint if exists arena_team_check;
+alter table public.arena add constraint arena_team_check check (jsonb_typeof(team) = 'array' and jsonb_array_length(team) <= 3);
+alter table public.leaderboard drop constraint if exists leaderboard_score_check;
+alter table public.leaderboard add constraint leaderboard_score_check check (score between 0 and 1000000);

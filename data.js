@@ -104,6 +104,8 @@ const BADGES=[
  {id:'water',n:'Water life',d:'Win the archerfish, monitor and mudskipper',set:['archerfish','monitor','mudskipper'],c:'#2f7f93'},
  {id:'tree',n:'Tree guardian',d:'Win the rare mangrove tree',set:['bruguiera'],c:'#2f7a3c'},
  {id:'lv5',n:'Level 5 champion',d:'Win any animal at level 5',test:S=>Object.values(S.found).some(f=>(f.lvl||0)>=5),c:'#d8322a'},
+ {id:'stage1',n:'Stage champion',d:'Take Bakau Stage once',test:S=>(S.stageWins||0)>=1,c:'#c9861a'},
+ {id:'stage5',n:'Stage legend',d:'Take Bakau Stage five times',test:S=>(S.stageWins||0)>=5,c:'#8a3fb8'},
  {id:'scholar',n:'Perfect scholar',d:'Get every answer right in 10 quizzes',test:S=>(S.perfect||0)>=10,c:'#7a4fc2'}
 ];
 const HAB={lagoon:'Open water',edge:'Water\u2019s edge',mud:'Mudflats',mangrove:'Mangrove forest',fern:'Fern beds',pond:'Pond',garden:'Gardens',sky:'In the sky',fixed:'Rare mangrove planting'};
@@ -117,15 +119,17 @@ const SOURCES=[
 function rankFor(n){let r=RANKS[0];for(const x of RANKS)if(n>=x[0])r=x;return r;}
 function nextRank(n){return RANKS.find(x=>x[0]>n)||null;}
 function badgeEarned(b,S){return b.test?b.test(S):b.set.every(id=>S.found[id]);}
-function score(S){const f=Object.values(S.found);return f.length*100+f.reduce((a,x)=>a+(x.lvl||1)*10,0)+BADGES.filter(b=>badgeEarned(b,S)).length*50;}
+function score(S){const f=Object.values(S.found);return f.length*100+f.reduce((a,x)=>a+(x.lvl||1)*10,0)+BADGES.filter(b=>badgeEarned(b,S)).length*50+(S.stageWins||0)*150;}
 
 
 /* contest stats: attack, defence, energy on a 1 to 10 scale (game settings, loosely based on size and habits) */
 const STATS={purpleheron:[7,5,6],littleegret:[5,4,5],chineseegret:[6,6,6],adjutant:[8,7,8],nightheron:[5,5,5],striatedheron:[6,4,4],collaredkf:[6,3,4],storkbillkf:[8,4,5],waterhen:[3,5,5],kite:[8,5,6],redshank:[4,4,4],swallow:[5,3,3],bulbul:[3,3,3],mudskipper:[3,5,4],fiddler:[5,6,3],mudlobster:[4,8,5],archerfish:[6,3,4],horseshoe:[3,10,7],monitor:[8,7,8],firefly:[2,3,3],weaverant:[5,5,3]};
+/* habitat types for Bakau Stage: water beats mud, mud beats air, air beats water */
+const TYPE={kite:'air',swallow:'air',collaredkf:'air',storkbillkf:'air',bulbul:'air',firefly:'air',littleegret:'air',chineseegret:'air',archerfish:'water',monitor:'water',purpleheron:'water',nightheron:'water',striatedheron:'water',horseshoe:'water',mudskipper:'mud',fiddler:'mud',mudlobster:'mud',adjutant:'mud',redshank:'mud',waterhen:'mud',weaverant:'mud'};
 const TIERM={Common:1,Uncommon:1.15,Rare:1.35};
 function statFor(id,lvl){const b=STATS[id];if(!b)return null;const sp=byId[id],m=(TIERM[sp.tier]||1)*(1+.12*((lvl||1)-1));return {atk:Math.round(b[0]*10*m),def:Math.round(b[1]*10*m),hp:Math.round(30+b[2]*12*m)};}
 const LEARN={name:'Learning Centre',where:'the Wetland Centre building by the entrance',p:[284,207],range:30};
 const STAGE={id:'bakau-stage',name:'Bakau Stage',where:'the amphitheatre by the Wetland Centre',p:[262,136],range:30};
 
-window.WG={LEARN,STATS,TIERM,statFor,STAGE,SP,byId,WQ,QZ,QH,WQH,TIERQ,RANKS,BADGES,HAB,TIMES,SOURCES,rankFor,nextRank,badgeEarned,score};
+window.WG={TYPE,LEARN,STATS,TIERM,statFor,STAGE,SP,byId,WQ,QZ,QH,WQH,TIERQ,RANKS,BADGES,HAB,TIMES,SOURCES,rankFor,nextRank,badgeEarned,score};
 })();

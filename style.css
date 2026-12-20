@@ -137,6 +137,9 @@ main{position:relative;flex:1;min-height:0}
 /* Bakau Stage */
 .stage{width:90px;height:84px;text-align:center;cursor:pointer}
 .stage svg{width:90px;height:70px;display:block}
+.stage svg.mini{width:120px;height:92px;filter:drop-shadow(0 3px 6px #0004)}
+.stagebig{background:linear-gradient(#cfeaf5,#e9f4ec);border-radius:20px;padding:10px;margin:8px 0}
+.stagebig svg.big{width:100%;max-width:560px;height:auto;display:block;margin:0 auto}
 .stage span{display:inline-block;background:#fff;color:var(--deep);font:800 12px/1 Nunito,sans-serif;padding:3px 7px;border-radius:8px;box-shadow:0 2px 6px #0003;white-space:nowrap}
 .fighter{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 12px;align-items:center}
 .fighter .fart{grid-row:span 3;background:#e9f4ec;border-radius:14px}
@@ -165,3 +168,32 @@ main{position:relative;flex:1;min-height:0}
 .mycard b{font-size:18px}
 .lb td:first-child{font-weight:800;width:2.5em}
 .lb .top1 td:first-child{color:#c9a227}.lb .top2 td:first-child{color:#8a96a0}.lb .top3 td:first-child{color:#b0703a}
+/* 3 v 3 stage */
+.ty{display:inline-block;border-radius:999px;padding:0 8px;font-size:12px;font-weight:800;margin-left:4px;vertical-align:1px}
+.ty-water{background:#dff2f8;color:#0d6a82}.ty-mud{background:#f1e6d6;color:#7a5530}.ty-air{background:#eae6fb;color:#4b3c9a}
+.rules{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;font-size:15px}
+.team{margin-top:10px}
+.team>b{display:block;margin-bottom:6px}
+.tm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tmi{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px;position:relative;font-size:14px}
+.tmi b{display:block;font-size:14px;margin-top:4px}
+.tmi span{display:block;color:var(--soft);font-size:13px}
+.tmi .st{color:var(--deep);font-weight:800}
+.ord{position:absolute;left:6px;top:6px;z-index:2;background:var(--deep);color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font:800 13px Nunito,sans-serif}
+.pk{position:relative}
+.pk.sel{border-color:var(--warm);background:#fff3ea}
+.crownline{font-weight:800;background:#fff8e1;border:2px solid var(--gold);border-radius:14px;padding:8px 12px}
+.tdots{display:flex;gap:4px;justify-content:center;margin-bottom:6px}
+.tdots span{width:34px;height:28px;border-radius:8px;background:#e9f4ec;border:2px solid var(--line)}
+.tdots span svg{width:100%;height:100%}
+.tdots span.cur{border-color:var(--warm)}
+.tdots span.out{opacity:.35}
+.win{text-align:center;position:relative;overflow:hidden;padding:10px 4px 4px}
+.win h2{font-size:30px;margin-top:6px}
+.win .bonus{font-weight:800;color:#7a5c00;background:#fff8e1;border-radius:12px;padding:8px;display:inline-block}
+.trophy{width:120px;height:120px;animation:pop .6s ease-out both}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall 2.4s ease-in infinite}
+@keyframes fall{to{transform:translateY(420px) rotate(540deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}.trophy{animation:none}}
+@media(max-width:480px){.tm{gap:6px}.tmi{padding:6px}}

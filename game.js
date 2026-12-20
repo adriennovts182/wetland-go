@@ -273,15 +273,15 @@ async function renderLB(){
   if(!LB.enabled){$('mine').innerHTML='';box.innerHTML='<p class="muted">The shared leaderboard switches on once its online scoreboard is connected. Your rank, badges and score are saved on this phone meanwhile.</p><p class="muted">Your score: <b>'+sc+'</b></p>';return;}
   box.innerHTML='<div id="lbt" class="muted">Loading the leaderboard...</div>';
   /* one name per player: once a row exists for this phone, the name is fixed */
-  if(!S.nickLocked){try{const r=await LB.me();if(r){S.nick=r.nickname;S.nickLocked=true;save();}}catch(e){}}
+  try{const r=await LB.me();if(r){if(r.nickname!==S.nick||!S.nickLocked){S.nick=r.nickname;S.nickLocked=true;save();}}}catch(e){}
   const card=nm=>`<div class="mycard"><div class="place" id="myPlace">-</div><b>${esc(nm)}</b><span>${W.rankFor(n)[1]} · ${n} animal${n===1?'':'s'} · score ${sc}</span></div>`;
   if(S.nickLocked){$('mine').innerHTML=card(S.nick);syncScore();}
   else{$('mine').innerHTML=`<div class="mycard"><div class="place" id="myPlace">?</div><b>Join the leaderboard</b><span>Pick a name once. It can't be changed later, so choose carefully. Use 3 to 16 letters or numbers, and keep it friendly.</span></div><div class="field" style="margin-bottom:12px"><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Your ranger name"><button id="saveNick">Join</button></div>`;
     $('saveNick').onclick=async()=>{const v=LB.validName($('nick').value);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}
       $('saveNick').disabled=true;try{await LB.join({...myRow(),nickname:v});S.nick=v;S.nickLocked=true;save();toast(`Welcome to the leaderboard, ${v}!`);renderLB();}
       catch(e){console.error('Leaderboard join failed',e);$('saveNick').disabled=false;toast(LB.taken(e)?'That name is already taken. Try another one.':"Couldn't join the leaderboard: "+LB.why(e));}};}
-  try{const rows=await LB.top();const me=LB.user&&LB.user.id;
-    $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''} top${i+1}"><td>${i+1}</td><td>${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
+  try{const rows=await LB.top();const me=LB.user&&LB.user.id;let crownId=null;try{const h=await LB.getStage();crownId=h&&h.holder_id;}catch(e){}
+    $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''} top${i+1}"><td>${i+1}</td><td>${x.id===crownId?'<span title="Holds Bakau Stage">\u{1F451}</span> ':''}${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
     if(S.nickLocked){try{$('myPlace').textContent='#'+await LB.place(sc);}catch(e){}}
   }catch(e){console.error('Leaderboard load failed',e);$('lbt').textContent="Couldn't load the leaderboard: "+LB.why(e);}
 }
@@ -294,60 +294,103 @@ function openLearn(){
   toast(`The ${LRN.name} is about ${Math.round(d)} m away, in ${LRN.where}. Walk there to open the animal guide.`);
   if(!runtime.fix)walkTo(LRN.p);
 }
-/* ---------- Bakau Stage: friendly contest at the amphitheatre ---------- */
-const STG=W.STAGE;
-const stageIcon=L.divIcon({className:'',iconSize:[90,84],iconAnchor:[45,70],html:`<div class="stage"><svg viewBox="0 0 90 70"><ellipse cx="45" cy="62" rx="40" ry="7" fill="#000" fill-opacity=".18"/><path d="M8 56Q45 20 82 56Z" fill="#c9a227"/><path d="M16 56Q45 30 74 56Z" fill="#f2d16b"/><path d="M26 56Q45 40 64 56Z" fill="#fff3c4"/><path d="M45 6v22" stroke="#0f4a3c" stroke-width="3"/><path d="M45 7l16 5-16 5Z" fill="#ff8a3d"/></svg><span>${STG.name}</span></div>`});
-const stageM=L.marker(toLL(STG.p),{icon:stageIcon,zIndexOffset:300}).addTo(map);
+/* ---------- Bakau Stage: friendly 3 v 3 contest at the amphitheatre ---------- */
+const STG=W.STAGE,TYPE=W.TYPE,TN2={water:'Water',mud:'Mud',air:'Air'};
+/* the stage drawing: an amphitheatre with the holder's name and up to 3 animals standing on it */
+function stageScene(h,small){
+  const team=teamOf(h),nm=h&&h.holder_name?h.holder_name:'Wetland Warden';
+  const slots=[[32,77],[60,73],[88,77]];
+  const an=team.map((x,i)=>{const [cx,cy]=slots[i];return `<svg x="${cx-17}" y="${cy-30}" width="34" height="29" viewBox="0 0 120 100">${A[x.species]().replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</svg>`;}).join('');
+  return `<svg class="${small?'mini':'big'}" viewBox="0 0 120 92" xmlns="${NS}">
+  <ellipse cx="60" cy="86" rx="58" ry="6" fill="#000" fill-opacity=".15"/>
+  <path d="M4 80Q60 18 116 80Z" fill="#b08a2a"/><path d="M12 80Q60 30 108 80Z" fill="#d9b14a"/><path d="M22 80Q60 42 98 80Z" fill="#efd27a"/>
+  <path d="M8 80h104v6H8z" fill="#8a6440"/><ellipse cx="60" cy="70" rx="46" ry="11" fill="#f6e7b8"/><ellipse cx="60" cy="70" rx="46" ry="11" fill="none" stroke="#c9a227" stroke-width="1.5"/>
+  ${an}
+  <rect x="${60-Math.min(54,8+nm.length*3.4)}" y="2" width="${Math.min(108,16+nm.length*6.8)}" height="16" rx="8" fill="#0f4a3c"/>
+  <text x="60" y="13.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="10" fill="#fff">\u{1F451} ${esc(nm)}</text></svg>`;
+}
+const stageIcon0=nm=>L.divIcon({className:'',iconSize:[110,84],iconAnchor:[55,70],html:`<div class="stage"><svg viewBox="0 0 90 70"><ellipse cx="45" cy="62" rx="40" ry="7" fill="#000" fill-opacity=".18"/><path d="M8 56Q45 20 82 56Z" fill="#c9a227"/><path d="M16 56Q45 30 74 56Z" fill="#f2d16b"/><path d="M26 56Q45 40 64 56Z" fill="#fff3c4"/><path d="M45 6v22" stroke="#0f4a3c" stroke-width="3"/><path d="M45 7l16 5-16 5Z" fill="#ff8a3d"/></svg><span>${esc(nm)}</span></div>`});
+
+const LOCAL_HOLDER={holder_id:null,holder_name:'Wetland Warden',team:[{species:'purpleheron',lvl:3},{species:'fiddler',lvl:2},{species:'collaredkf',lvl:2}],since:null};
+const stageIcon=h=>L.divIcon({className:'',iconSize:[120,110],iconAnchor:[60,92],html:`<div class="stage">${stageScene(h,true)}<span>${STG.name}</span></div>`});
+const stageM=L.marker(toLL(STG.p),{icon:stageIcon(LOCAL_HOLDER),zIndexOffset:300}).addTo(map);
 stageM.on('click',()=>openStage());
-const LOCAL_HOLDER={holder_id:null,holder_name:'Wetland Warden',species:'purpleheron',lvl:3};
-let stage={holder:null,cool:0,b:null};
+let stage={holder:null,cool:0,b:null,pick:[]};
 const MOVES={power:{n:'Big splash',give:1.3,take:1.25},steady:{n:'Steady move',give:1,take:1},brace:{n:'Hold firm',give:.6,take:.5}};
+const typeTag=id=>`<span class="ty ty-${TYPE[id]}">${TN2[TYPE[id]]}</span>`;
+function teamOf(h){if(Array.isArray(h.team)&&h.team.length)return h.team.filter(x=>W.STATS[x.species]).slice(0,3);return h.species?[{species:h.species,lvl:h.lvl||1}]:[];}
 function holderNow(){return S.stageLocal||LOCAL_HOLDER;}
-async function loadHolder(){if(LB.enabled){try{const h=await LB.getStage();if(h)return h;}catch(e){}}return holderNow();}
-function fighterCard(id,lvl,label){const st=W.statFor(id,lvl),sp=byId[id];return `<div class="fighter"><div class="fart">${A[id]()}</div><b>${esc(label)}</b><span>${sp.n}, Lv ${lvl}</span><span class="st">Attack ${st.atk} · Defence ${st.def} · Energy ${st.hp}</span></div>`;}
+async function loadHolder(){if(LB.enabled){try{const h=await LB.getStage();if(h)return h;}catch(e){console.error('Stage load failed',e);}}return holderNow();}
+function isMine(h){return LB.enabled?!!(LB.user&&h.holder_id===LB.user.id):!!(S.stageLocal&&S.stageLocal.mine);}
+function heldFor(h){if(!h.since)return '';const m=Math.floor((Date.now()-Date.parse(h.since))/6e4);if(!(m>=0))return '';return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`;}
+function teamRow(team,label){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl);return `<div class="tmi"><span class="ord">${i+1}</span><div class="fart">${A[x.species]()}</div><b>${byId[x.species].n}</b><span>Lv ${x.lvl} ${typeTag(x.species)}</span><span class="st">A ${st.atk} · D ${st.def} · E ${st.hp}</span></div>`;}).join('')}</div></div>`;}
+function refreshStageLabel(h){stageM.setIcon(stageIcon(h||LOCAL_HOLDER));}
 async function openStage(){
   const d=dist(S.pos,STG.p);
   if(d>STG.range){toast(`${STG.name} is about ${Math.round(d)} m away, at ${STG.where}. Walk there to take part.`);if(!runtime.fix)walkTo(STG.p);return;}
   $('arena').classList.add('on');$('stageBody').innerHTML='<p class="muted">Checking who holds the stage...</p>';
-  const h=await loadHolder();stage.holder=h;
-  const mine=LB.enabled?(LB.user&&h.holder_id===LB.user.id):(S.stageLocal&&S.stageLocal.mine);
-  const own=Object.keys(S.found).filter(id=>W.STATS[id]);
-  let html=`<p class="muted">${STG.name} is ${STG.where}. Place your strongest animal here, and anyone who wants the stage has to beat it in a friendly contest. ${LB.enabled?'Every player sees the same holder.':'Until the online scoreboard is connected, the stage is held on this phone only.'}</p>`;
-  html+=`<h3 class="gh">Holding the stage now</h3>`+fighterCard(h.species,h.lvl,h.holder_name||'Wetland Warden');
-  if(mine)html+=`<p><b>You hold the stage.</b> Other rangers have to beat your ${byId[h.species].n.toLowerCase()} to take it.</p>`;
-  if(!own.length)html+=`<p>Win an animal's quiz first, then come back to challenge the stage.</p>`;
+  const h=await loadHolder();stage.holder=h;stage.pick=[];refreshStageLabel(h);
+  const mine=isMine(h),own=Object.keys(S.found).filter(id=>W.STATS[id]),hf=heldFor(h);
+  let html=`<p class="muted">${STG.name} is ${STG.where}. The holder places a team of 3 animals. To take the stage, pick your own 3 and an order: they meet one by one, and an animal that wins stays on with the energy it has left. ${LB.enabled?'Every player sees the same holder.':'Until the online scoreboard is connected, the stage is held on this phone only.'}</p>
+  <div class="rules"><b>Habitat advantage:</b> ${typeTag('archerfish')} beats ${typeTag('fiddler')}, ${typeTag('fiddler')} beats ${typeTag('kite')}, ${typeTag('kite')} beats ${typeTag('archerfish')}. An animal with the advantage gives 30% more and takes 20% less.</div>`;
+  html+=`<div class="stagebig">${stageScene(h,false)}</div>`;
+  html+=teamRow(teamOf(h),`Holding the stage: ${h.holder_name||'Wetland Warden'}`+(hf?` (for ${hf})`:''));
+  if(mine)html+=`<p class="crownline">\u{1F451} You hold the stage. Other rangers have to beat your team to take it.</p>`;
+  if(own.length<3)html+=`<p>Win at least 3 animals to build a team, then come back. You have ${own.length}.</p>`;
   else if(Date.now()<stage.cool)html+=`<p>Your animals are resting. Try again in ${Math.ceil((stage.cool-Date.now())/1000)} seconds.</p>`;
-  else{html+=`<h3 class="gh">${mine?'Swap in a different animal':'Pick your challenger'}</h3><div class="pick">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk" data-pk="${id}">${A[id]()}<b>${byId[id].n}</b><span>Lv ${lv} · A ${st.atk} · D ${st.def} · E ${st.hp}</span></button>`;}).join('')}</div>`;}
+  else{html+=`<h3 class="gh">${mine?'Change your team':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk" data-pk="${id}"><span class="ord" hidden></span>${A[id]()}<b>${byId[id].n}</b><span>Lv ${lv} ${typeTag(id)}</span><span>A ${st.atk} · D ${st.def} · E ${st.hp}</span></button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place this team':'Start the contest'}</button>`;}
   $('stageBody').innerHTML=html;$('closeArena').focus();
 }
-async function claim(id){
-  const lv=S.found[id].lvl||1,row={holder_name:S.nick||'Ranger',species:id,lvl:lv};
+function togglePick(id){const i=stage.pick.indexOf(id);if(i>=0)stage.pick.splice(i,1);else if(stage.pick.length<3)stage.pick.push(id);
+  document.querySelectorAll('[data-pk]').forEach(b=>{const k=stage.pick.indexOf(b.dataset.pk),o=b.querySelector('.ord');b.classList.toggle('sel',k>=0);o.hidden=k<0;o.textContent=k+1;});
+  const g=$('goTeam');if(g){g.disabled=stage.pick.length!==3;}}
+async function claim(ids){
+  const team=ids.map(id=>({species:id,lvl:S.found[id].lvl||1})),row={holder_name:S.nick||'Ranger',team};
   if(LB.enabled){if(!S.nickLocked){toast('Join the leaderboard with a name first, so others can see who holds the stage.');return false;}try{await LB.claimStage(row);}catch(e){console.error('Stage claim failed',e);toast("Couldn't update the online stage: "+LB.why(e));return false;}}
-  else{S.stageLocal={...row,holder_id:null,mine:true};save();}
+  else{S.stageLocal={...row,holder_id:null,mine:true,since:new Date().toISOString()};save();}
   return true;
 }
-function startBattle(id){
-  const h=stage.holder,mine=LB.enabled?(LB.user&&h.holder_id===LB.user.id):(S.stageLocal&&S.stageLocal.mine);
-  if(mine){claim(id).then(ok=>{if(ok){toast(`Your ${byId[id].n.toLowerCase()} now holds ${STG.name}.`);openStage();}});return;}
-  const me={id,lvl:S.found[id].lvl||1},foe={id:h.species,lvl:h.lvl};
-  const a=W.statFor(me.id,me.lvl),b=W.statFor(foe.id,foe.lvl);
-  stage.b={me,foe,a,b,ea:a.hp,eb:b.hp,round:0,over:false};
-  $('stageBody').innerHTML=`<div class="vs"><div class="side"><div class="fart">${A[me.id]()}</div><b>Your ${byId[me.id].n.toLowerCase()}</b><div class="bar"><i id="ea" style="width:100%"></i></div><span id="eat"></span></div><div class="vsx">vs</div><div class="side"><div class="fart">${A[foe.id]()}</div><b>${esc(h.holder_name||'Wetland Warden')}'s ${byId[foe.id].n.toLowerCase()}</b><div class="bar"><i id="eb" style="width:100%"></i></div><span id="ebt"></span></div></div><p id="blog" class="blog">Choose a move. Whoever runs out of energy first steps aside, tired but fine.</p><div class="moves">${Object.entries(MOVES).map(([k,m])=>`<button data-mv="${k}">${m.n}</button>`).join('')}</div><p class="muted">Big splash hits harder but leaves you open. Hold firm takes less but gives less.</p>`;
-  bars();
+function goTeam(){
+  const h=stage.holder;if(stage.pick.length!==3)return;
+  if(isMine(h)){claim(stage.pick.slice()).then(ok=>{if(ok){toast('Your new team now holds the stage.');openStage();}});return;}
+  const mk=x=>{const st=W.statFor(x.species,x.lvl);return {id:x.species,lvl:x.lvl,st,e:st.hp};};
+  stage.b={me:stage.pick.map(id=>mk({species:id,lvl:S.found[id].lvl||1})),foe:teamOf(h).map(mk),i:0,j:0,round:0,over:false,foeName:h.holder_name||'Wetland Warden'};
+  drawBattle('Choose a move. When an animal runs out of energy it steps aside, tired but fine, and the next one comes on.');
 }
-function bars(){const s=stage.b;$('ea').style.width=Math.max(0,s.ea/s.a.hp*100)+'%';$('eb').style.width=Math.max(0,s.eb/s.b.hp*100)+'%';$('eat').textContent=`Energy ${Math.max(0,Math.round(s.ea))} of ${s.a.hp}`;$('ebt').textContent=`Energy ${Math.max(0,Math.round(s.eb))} of ${s.b.hp}`;}
-function hit(atk,def,give,take){return Math.max(4,Math.round((atk*give-def*.45)*(.85+Math.random()*.3)/3*take));}
+function adv(a,b){const t={water:'mud',mud:'air',air:'water'};return t[TYPE[a]]===TYPE[b]?1:t[TYPE[b]]===TYPE[a]?-1:0;}
+function dots2(team,k){return `<div class="tdots">${team.map((x,i)=>`<span class="${i<k?'out':i===k?'cur':''}">${A[x.id]()}</span>`).join('')}</div>`;}
+function drawBattle(msg){
+  const s=stage.b,a=s.me[s.i],b=s.foe[s.j],ad=adv(a.id,b.id);
+  const hint=ad>0?`Your ${TN2[TYPE[a.id]].toLowerCase()} animal has the advantage.`:ad<0?`Their ${TN2[TYPE[b.id]].toLowerCase()} animal has the advantage.`:'Neither side has a habitat advantage.';
+  $('stageBody').innerHTML=`<div class="vs"><div class="side">${dots2(s.me,s.i)}<div class="fart">${A[a.id]()}</div><b>Your ${byId[a.id].n.toLowerCase()}</b><span>Lv ${a.lvl} ${typeTag(a.id)}</span><div class="bar"><i style="width:${Math.max(0,a.e/a.st.hp*100)}%"></i></div><span>Energy ${Math.max(0,Math.round(a.e))} of ${a.st.hp}</span></div><div class="vsx">vs</div><div class="side">${dots2(s.foe,s.j)}<div class="fart">${A[b.id]()}</div><b>${esc(s.foeName)}'s ${byId[b.id].n.toLowerCase()}</b><span>Lv ${b.lvl} ${typeTag(b.id)}</span><div class="bar"><i style="width:${Math.max(0,b.e/b.st.hp*100)}%"></i></div><span>Energy ${Math.max(0,Math.round(b.e))} of ${b.st.hp}</span></div></div>
+  <p class="muted" style="margin:8px 0 0">${hint}</p><p id="blog" class="blog">${msg}</p>${s.over?'':`<div class="moves">${Object.entries(MOVES).map(([k,m])=>`<button data-mv="${k}">${m.n}</button>`).join('')}</div><p class="muted">Big splash gives more but leaves you open. Hold firm takes less but gives less.</p>`}`;
+}
+function hit(atk,def,give,take,ad){const m=ad>0?1.3:ad<0?.8:1,t=ad>0?.8:1;return Math.max(4,Math.round((atk*m*give-def*.45)*(.85+Math.random()*.3)/3*take*t));}
 function move(k){
   const s=stage.b;if(!s||s.over)return;s.round++;
-  const r=Math.random(),fk=r<.35?'power':r<.8?'steady':'brace',m=MOVES[k],f=MOVES[fk];
-  const toFoe=hit(s.a.atk,s.b.def,m.give,f.take),toMe=hit(s.b.atk,s.a.def,f.give,m.take);
-  s.eb-=toFoe;s.ea-=toMe;bars();
-  $('blog').textContent=`Round ${s.round}: your ${m.n.toLowerCase()} drains ${toFoe} energy. Their ${f.n.toLowerCase()} drains ${toMe}.`;
-  if(s.ea<=0||s.eb<=0){s.over=true;const win=s.eb<=0&&(s.ea>0||s.ea/s.a.hp>s.eb/s.b.hp);
-    document.querySelectorAll('[data-mv]').forEach(b=>b.disabled=true);
-    if(win){claim(s.me.id).then(ok=>{$('blog').textContent=ok?`You win! Your ${byId[s.me.id].n.toLowerCase()} now holds ${STG.name}.`:'You win, but the stage could not be updated online. Try again in a moment.';if(ok)S.stageWins=(S.stageWins||0)+1,save();$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');});}
-    else{stage.cool=Date.now()+30000;$('blog').textContent=`Your ${byId[s.me.id].n.toLowerCase()} is tired and steps aside. The holder keeps the stage. Rest for 30 seconds and try again.`;$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');}
-  }
+  const a=s.me[s.i],b=s.foe[s.j],ad=adv(a.id,b.id),r=Math.random(),fk=r<.35?'power':r<.8?'steady':'brace',m=MOVES[k],f=MOVES[fk];
+  const toFoe=hit(a.st.atk,b.st.def,m.give,f.take,ad),toMe=hit(b.st.atk,a.st.def,f.give,m.take,-ad);
+  b.e-=toFoe;a.e-=toMe;
+  let msg=`Round ${s.round}: your ${m.n.toLowerCase()} drains ${toFoe} energy, and their ${f.n.toLowerCase()} drains ${toMe}.`;
+  if(b.e<=0&&b.e<=a.e){msg+=` Their ${byId[b.id].n.toLowerCase()} steps aside.`;s.j++;if(a.e<=0){a.e=1;}}
+  else if(a.e<=0){msg+=` Your ${byId[a.id].n.toLowerCase()} steps aside.`;s.i++;if(b.e<=0)b.e=1;}
+  if(s.j>=s.foe.length){s.over=true;s.j=s.foe.length-1;finishBattle(true);return;}
+  if(s.i>=s.me.length){s.over=true;s.i=s.me.length-1;finishBattle(false,msg);return;}
+  drawBattle(msg);
+}
+function finishBattle(win,msg){
+  const s=stage.b;
+  if(win){claim(s.me.map(x=>x.id)).then(ok=>{
+    if(!ok){drawBattle('You won, but the stage could not be updated online. Try again in a moment.');$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');return;}
+    const before=BADGES.filter(b=>W.badgeEarned(b,S)).map(b=>b.id);S.stageWins=(S.stageWins||0)+1;save();syncScore();
+    const nb=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.includes(b.id));
+    $('stageBody').innerHTML=`<div class="win"><div class="confetti">${Array.from({length:24},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%8)*.15}s;background:${['#f2b93b','#ff8a3d','#2f8f6a','#0fa9cc','#d8322a'][i%5]}"></i>`).join('')}</div>
+      <svg class="trophy" viewBox="0 0 120 120"><path d="M30 20h60v20c0 22-14 36-30 36S30 62 30 40Z" fill="#f2b93b"/><path d="M30 26H14c0 18 8 26 18 28M90 26h16c0 18-8 26-18 28" fill="none" stroke="#f2b93b" stroke-width="6"/><rect x="52" y="76" width="16" height="16" fill="#c9861a"/><rect x="36" y="92" width="48" height="12" rx="3" fill="#0f4a3c"/><path d="M60 32l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="#fff3c4"/></svg>
+      <h2>You hold ${STG.name}!</h2><p>Your ${s.me.map(x=>byId[x.id].n.toLowerCase()).join(', ')} beat ${esc(s.foeName)}'s team. They now guard the stage, and the crown sits by your name on the leaderboard.</p>
+      <p class="bonus">+150 points on the leaderboard${nb.length?' · New badge: '+nb.map(b=>b.n).join(', '):''}</p>
+      <button class="next" id="stageDone">See the stage</button></div>`;
+  });}
+  else{stage.cool=Date.now()+30000;drawBattle((msg?msg+' ':'')+`Your team is tired and steps aside. ${esc(s.foeName)} keeps the stage. Rest for 30 seconds and try again.`);$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');}
 }
 /* ---------- events ---------- */
 function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s)return;if(dist(s.p,S.pos)<=RANGE)openCam(s);else toast('It slipped out of your circle. Walk a little closer.');}
@@ -368,7 +411,7 @@ $('openBoard').addEventListener('click',openBoard);$('toBoard').addEventListener
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
 $('openLearn').addEventListener('click',openLearn);
-$('stageBody').addEventListener('click',ev=>{const p=ev.target.closest('[data-pk]');if(p){startBattle(p.dataset.pk);return;}const m=ev.target.closest('[data-mv]');if(m){move(m.dataset.mv);return;}if(ev.target.id==='stageDone')openStage();});
+$('stageBody').addEventListener('click',ev=>{const p=ev.target.closest('[data-pk]');if(p){togglePick(p.dataset.pk);return;}if(ev.target.id==='goTeam'){goTeam();return;}const m=ev.target.closest('[data-mv]');if(m){move(m.dataset.mv);return;}if(ev.target.id==='stageDone')openStage();});
 $('closeArena').addEventListener('click',()=>$('arena').classList.remove('on'));
 
 addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else{$('guide').classList.remove('on');$('board').classList.remove('on');$('arena').classList.remove('on');$('ranger').classList.remove('on');}}});
@@ -382,7 +425,7 @@ function tick(){
   if(live<MAXLIVE&&Math.random()<.35)spawn();
   drawDynamic();panel();
 }
-load();chips();REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
+load();chips();if(LB.enabled){LB.init().then(()=>LB.me()).then(r=>{if(r&&r.nickname!==S.nick){S.nick=r.nickname;S.nickLocked=true;save();}}).catch(()=>{});LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else refreshStageLabel(holderNow());REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
 map.setView(toLL(S.pos),18);
 for(let i=0;i<MAXLIVE;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
 setTimeout(()=>setAvatar(false),0);
