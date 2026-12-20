@@ -128,8 +128,8 @@ const STATS={purpleheron:[7,5,6],littleegret:[5,4,5],chineseegret:[6,6,6],adjuta
 const TYPE={kite:'air',swallow:'air',collaredkf:'air',storkbillkf:'air',bulbul:'air',firefly:'air',littleegret:'air',chineseegret:'air',archerfish:'water',monitor:'water',purpleheron:'water',nightheron:'water',striatedheron:'water',horseshoe:'water',mudskipper:'mud',fiddler:'mud',mudlobster:'mud',adjutant:'mud',redshank:'mud',waterhen:'mud',weaverant:'mud'};
 const TIERM={Common:1,Uncommon:1.15,Rare:1.35};
 function statFor(id,lvl){const b=STATS[id];if(!b)return null;const sp=byId[id],m=(TIERM[sp.tier]||1)*(1+.12*((lvl||1)-1));return {atk:Math.round(b[0]*10*m),def:Math.round(b[1]*10*m),hp:Math.round(30+b[2]*12*m)};}
-const LEARN={name:'Learning Centre',where:'the Wetland Centre building by the entrance',p:[284,207],range:30};
-const STAGE={id:'bakau-stage',name:'Bakau Stage',where:'the amphitheatre by the Wetland Centre',p:[262,136],range:30};
+const LEARN={name:'Learning Centre',where:'the Wetland Centre building by the entrance',p:[284,207],range:35};
+const STAGE={id:'bakau-stage',name:'Bakau Stage',where:'the amphitheatre beside the Learning Centre, where the boardwalk path starts',p:[262,180],range:30};
 
 window.WG={TYPE,LEARN,STATS,TIERM,statFor,STAGE,SP,byId,WQ,QZ,QH,WQH,TIERQ,RANKS,BADGES,HAB,TIMES,SOURCES,rankFor,nextRank,badgeEarned,score};
 })();

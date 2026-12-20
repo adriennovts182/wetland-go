@@ -16,7 +16,7 @@ const WALKS=[
  [[235,169],[213,158],[205,148],[181,136],[189,98],[163,79],[140,67],[110,67],[76,31],[64,13],[55,-4],[29,-14],[-15,-34],[-54,-57],[-79,-121]],
  [[-185,-56],[-139,-96],[-79,-121],[-7,-155],[49,-157],[92,-185],[116,-213],[187,-214],[213,-212],[216,-32],[214,156],[213,158]],
  [[235,169],[262,186],[284,207]],
- [[235,169],[250,150],[262,136]]
+ [[262,186],[262,180]]
 ];
 const SEGS=[];for(const w of WALKS)for(let i=1;i<w.length;i++)SEGS.push([w[i-1],w[i]]);
 /* walking graph: vertices joined where paths meet */
@@ -312,7 +312,7 @@ function stageScene(h,small){
 const stageIcon0=nm=>L.divIcon({className:'',iconSize:[110,84],iconAnchor:[55,70],html:`<div class="stage"><svg viewBox="0 0 90 70"><ellipse cx="45" cy="62" rx="40" ry="7" fill="#000" fill-opacity=".18"/><path d="M8 56Q45 20 82 56Z" fill="#c9a227"/><path d="M16 56Q45 30 74 56Z" fill="#f2d16b"/><path d="M26 56Q45 40 64 56Z" fill="#fff3c4"/><path d="M45 6v22" stroke="#0f4a3c" stroke-width="3"/><path d="M45 7l16 5-16 5Z" fill="#ff8a3d"/></svg><span>${esc(nm)}</span></div>`});
 
 const LOCAL_HOLDER={holder_id:null,holder_name:'Wetland Warden',team:[{species:'purpleheron',lvl:3},{species:'fiddler',lvl:2},{species:'collaredkf',lvl:2}],since:null};
-const stageIcon=h=>L.divIcon({className:'',iconSize:[120,110],iconAnchor:[60,92],html:`<div class="stage">${stageScene(h,true)}<span>${STG.name}</span></div>`});
+const stageIcon=h=>L.divIcon({className:'',iconSize:[96,92],iconAnchor:[48,74],html:`<div class="stage">${stageScene(h,true)}<span>${STG.name}</span></div>`});
 const stageM=L.marker(toLL(STG.p),{icon:stageIcon(LOCAL_HOLDER),zIndexOffset:300}).addTo(map);
 stageM.on('click',()=>openStage());
 let stage={holder:null,cool:0,b:null,pick:[]};
