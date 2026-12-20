@@ -237,14 +237,14 @@ function finish(){
   const msgs=[];if(nowRank!==before.rank)msgs.push(`You're now a ${nowRank}!`);for(const b of newB)msgs.push(`New badge: ${b.n}.`);
   if(msgs.length){$('reward').textContent=msgs.join(' ');$('reward').classList.add('on');}
   if(pass)syncScore();
-  $('answers').innerHTML='<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
+  $('answers').innerHTML=(pass?nameForm(sp.id,'quiz')+'<p id="nameDone" class="muted"></p>':'')+'<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
 }
 function closeCam(){$('cam').classList.remove('on');$('reward').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
-$('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='nextQ'){const e=runtime.enc;if(e.i<e.n)renderQ();else finish();}else if(b.id==='backMap')closeCam();else if(b.dataset.a!==undefined)answer(+b.dataset.a);});
+$('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='nextQ'){const e=runtime.enc;if(e.i<e.n)renderQ();else finish();}else if(b.id==='backMap')closeCam();else if(b.dataset.name)saveName(b.dataset.name,'quiz');else if(b.dataset.a!==undefined)answer(+b.dataset.a);});
 /* ---------- guide ---------- */
 function openGuide(id){
   const groups=['Birds','Mud and water','Bugs and plants'];
-  $('glist').innerHTML=groups.map(g=>`<h3 class="gh">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'}" data-sp="${s.id}">${A[s.id]()}<b>${f?s.n:'Not found yet'}</b><span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars)+(f.lvl?' Lv '+f.lvl:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
+  $('glist').innerHTML=groups.map(g=>`<h3 class="gh">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'}" data-sp="${s.id}">${A[s.id]()}<b>${f?(nickOf(s.id)?esc(nickOf(s.id)):s.n):'Not found yet'}</b>${f&&nickOf(s.id)?`<span>${s.n}</span>`:''}<span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars)+(f.lvl?' Lv '+f.lvl:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
   $('gTitle').textContent=`Field guide: ${Object.keys(S.found).length} of ${SP.length}`;
   showDetail(id);$('guide').classList.add('on');$('closeGuide').focus();
 }
@@ -252,13 +252,24 @@ function showDetail(id){
   const d=$('detail');const s=byId[id];const f=s&&S.found[id];
   if(!f){d.classList.remove('on');return;}
   const when=s.t==='dykn'?'Any time':[...s.t].map(k=>TN[k]).join(', ');
-  d.innerHTML=`${A[s.id]()}<div><h3>${s.n}</h3><i>${s.s}</i><div><span class="tag c">${chanceText(s)}</span>${s.st?`<span class="tag">${s.st}</span>`:''}<span class="tag c">${'★'.repeat(f.stars)}${'☆'.repeat(3-f.stars)} best quiz score</span><span class="tag c">Highest level won: Lv ${f.lvl||1}</span>${W.statFor(s.id,f.lvl||1)?`<span class="tag">Attack ${W.statFor(s.id,f.lvl||1).atk} · Defence ${W.statFor(s.id,f.lvl||1).def} · Energy ${W.statFor(s.id,f.lvl||1).hp}</span>`:''}</div><p>${s.f}</p><p class="muted" style="color:#a9d3c6">Best time in the game: ${when}${s.tide?', '+s.tide+' tide':''}. Passed ${f.n} quiz${f.n>1?'zes':''}.</p></div>`;
+  d.innerHTML=`${A[s.id]()}<div><h3>${nickOf(id)?esc(nickOf(id)):s.n}</h3>${nickOf(id)?`<b>${s.n}</b><br>`:''}<i>${s.s}</i><div><span class="tag c">${chanceText(s)}</span>${s.st?`<span class="tag">${s.st}</span>`:''}<span class="tag c">${'★'.repeat(f.stars)}${'☆'.repeat(3-f.stars)} best quiz score</span><span class="tag c">Highest level won: Lv ${f.lvl||1}</span>${W.statFor(s.id,f.lvl||1)?`<span class="tag">Attack ${W.statFor(s.id,f.lvl||1).atk} · Defence ${W.statFor(s.id,f.lvl||1).def} · Energy ${W.statFor(s.id,f.lvl||1).hp}</span>`:''}</div><p>${s.f}</p><p class="muted" style="color:#a9d3c6">Best time in the game: ${when}${s.tide?', '+s.tide+' tide':''}. Passed ${f.n} quiz${f.n>1?'zes':''}.</p>${nameForm(id,'guide')}</div>`;
   d.classList.add('on');d.scrollIntoView({block:'nearest'});
 }
 
 
 /* ---------- ranger card, badges and leaderboard ---------- */
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* animal names: same rules as player names, checked again whenever one is shown */
+const petName=n=>{const v=n&&LB.validName(n);return v||'';};
+function nickOf(id){return petName(S.found[id]&&S.found[id].name);}
+/* "Bubbles the mudskipper" or "Mudskipper" */
+function called(species,name){const n=petName(name),s=byId[species].n;return n?`${esc(n)} the ${s.toLowerCase()}`:s;}
+function nameForm(id,where){const cur=nickOf(id);return `<div class="nameit"><label for="petName">${cur?'Rename':'Give a name to'} your ${byId[id].n.toLowerCase()}</label><div class="row"><input id="petName" maxlength="16" autocomplete="off" placeholder="3 to 16 letters or numbers" value="${esc(cur)}"><button class="next" data-name="${id}" data-where="${where}">Save name</button></div></div>`;}
+function saveName(id,where){const raw=$('petName').value.trim();const f=S.found[id];if(!f)return;
+  if(!raw){delete f.name;save();toast(`Your ${byId[id].n.toLowerCase()} has no name now.`);}
+  else{const v=LB.validName(raw);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}f.name=v;save();toast(`Say hello to ${v} the ${byId[id].n.toLowerCase()}!`);}
+  if(where==='guide'){openGuide(id);}else{const n=nickOf(id);$('nameDone').textContent=n?`Named ${n}.`:'';}
+  if(stage.holder&&isMine(stage.holder)&&teamOf(stage.holder).some(x=>x.species===id))toast('Place your defenders again on the stage to show the new name there.');}
 function badgeSvg(b){return `<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="25" fill="${b.c}"/><circle cx="28" cy="28" r="19" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><path d="M28 15l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff"/></svg>`;}
 function rankUI(){const n=Object.keys(S.found).length,r=W.rankFor(n),nx=W.nextRank(n);$('rankpill').textContent=r[1];return {n,r,nx};}
 function renderRanger(){
@@ -301,7 +312,7 @@ const STG=W.STAGE,TYPE=W.TYPE,TN2={water:'Water',mud:'Mud',air:'Air'};
 function stageScene(h,small){
   const team=teamOf(h),nm=h&&h.holder_name?h.holder_name:'Wetland Warden';
   const slots=[[32,77],[60,73],[88,77]];
-  const an=team.map((x,i)=>{const [cx,cy]=slots[i];return `<svg x="${cx-17}" y="${cy-30}" width="34" height="29" viewBox="0 0 120 100">${A[x.species]().replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</svg>`;}).join('');
+  const an=team.map((x,i)=>{const [cx,cy]=slots[i];const nm2=!small&&petName(x.name);return `<svg x="${cx-17}" y="${cy-30}" width="34" height="29" viewBox="0 0 120 100">${A[x.species]().replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</svg>`+(nm2?`<rect x="${cx-nm2.length*1.6-3}" y="${cy+0.5}" width="${nm2.length*3.2+6}" height="7.5" rx="3.7" fill="#fff" fill-opacity=".92"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="5.2" fill="#0f4a3c">${esc(nm2)}</text>`:'');}).join('');
   return `<svg class="${small?'mini':'big'}" viewBox="0 0 120 92" xmlns="${NS}">
   <ellipse cx="60" cy="86" rx="58" ry="6" fill="#000" fill-opacity=".15"/>
   <path d="M4 80Q60 18 116 80Z" fill="#b08a2a"/><path d="M12 80Q60 30 108 80Z" fill="#d9b14a"/><path d="M22 80Q60 42 98 80Z" fill="#efd27a"/>
@@ -324,7 +335,7 @@ function holderNow(){return S.stageLocal||LOCAL_HOLDER;}
 async function loadHolder(){if(LB.enabled){try{const h=await LB.getStage();if(h)return h;}catch(e){console.error('Stage load failed',e);}}return holderNow();}
 function isMine(h){return LB.enabled?!!(LB.user&&h.holder_id===LB.user.id):!!(S.stageLocal&&S.stageLocal.mine);}
 function heldFor(h){if(!h.since)return '';const m=Math.floor((Date.now()-Date.parse(h.since))/6e4);if(!(m>=0))return '';return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`;}
-function teamRow(team,label){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl);return `<div class="tmi"><span class="ord">${i+1}</span><div class="fart">${A[x.species]()}</div><b>${byId[x.species].n}</b><span>Lv ${x.lvl} ${typeTag(x.species)}</span><span class="st">A ${st.atk} · D ${st.def} · E ${st.hp}</span></div>`;}).join('')}</div></div>`;}
+function teamRow(team,label){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl);return `<div class="tmi"><span class="ord">${i+1}</span><div class="fart">${A[x.species]()}</div><b>${petName(x.name)?esc(petName(x.name)):byId[x.species].n}</b>${petName(x.name)?`<span>${byId[x.species].n}</span>`:''}<span>Lv ${x.lvl} ${typeTag(x.species)}</span><span class="st">A ${st.atk} · D ${st.def} · E ${st.hp}</span></div>`;}).join('')}</div></div>`;}
 function refreshStageLabel(h){stageM.setIcon(stageIcon(h||LOCAL_HOLDER));}
 async function openStage(){
   const d=dist(S.pos,STG.p);
@@ -339,14 +350,14 @@ async function openStage(){
   if(mine)html+=`<p class="crownline">\u{1F451} You hold the stage. Other rangers have to beat your 3 defenders to take it. You can't challenge your own stage, but you can change your defenders below.</p>`;
   if(own.length<3)html+=`<p>Win at least 3 animals to build a team, then come back. You have ${own.length}.</p>`;
   else if(Date.now()<stage.cool)html+=`<p>Your animals are resting. Try again in ${Math.ceil((stage.cool-Date.now())/1000)} seconds.</p>`;
-  else{html+=`<h3 class="gh">${mine?'Choose your 3 defenders, in order':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk" data-pk="${id}"><span class="ord" hidden></span>${A[id]()}<b>${byId[id].n}</b><span>Lv ${lv} ${typeTag(id)}</span><span>A ${st.atk} · D ${st.def} · E ${st.hp}</span></button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place my defenders':'Start the contest'}</button>`;}
+  else{html+=`<h3 class="gh">${mine?'Choose your 3 defenders, in order':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk" data-pk="${id}"><span class="ord" hidden></span>${A[id]()}<b>${nickOf(id)?esc(nickOf(id)):byId[id].n}</b>${nickOf(id)?`<span>${byId[id].n}</span>`:''}<span>Lv ${lv} ${typeTag(id)}</span><span>A ${st.atk} · D ${st.def} · E ${st.hp}</span></button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place my defenders':'Start the contest'}</button>`;}
   $('stageBody').innerHTML=html;$('closeArena').focus();
 }
 function togglePick(id){const i=stage.pick.indexOf(id);if(i>=0)stage.pick.splice(i,1);else if(stage.pick.length<3)stage.pick.push(id);
   document.querySelectorAll('[data-pk]').forEach(b=>{const k=stage.pick.indexOf(b.dataset.pk),o=b.querySelector('.ord');b.classList.toggle('sel',k>=0);o.hidden=k<0;o.textContent=k+1;});
   const g=$('goTeam');if(g){g.disabled=stage.pick.length!==3;}}
 async function claim(ids){
-  const team=ids.map(id=>({species:id,lvl:S.found[id].lvl||1})),row={holder_name:S.nick||'Ranger',team};
+  const team=ids.map(id=>{const t={species:id,lvl:S.found[id].lvl||1},n=nickOf(id);if(n)t.name=n;return t;}),row={holder_name:S.nick||'Ranger',team};
   if(LB.enabled){
     if(!S.nickLocked){stage.why='join the leaderboard with a name first, so others can see who holds the stage';return false;}
     try{await LB.claimStage(row);const h=await LB.getStage();if(!h||h.holder_id!==LB.user.id){stage.why='the online stage did not change. The 3 v 3 lines may still need running in Supabase';return false;}stage.holder=h;}
@@ -357,8 +368,8 @@ async function claim(ids){
 function goTeam(){
   const h=stage.holder;if(stage.pick.length!==3)return;
   if(isMine(h)){claim(stage.pick.slice()).then(ok=>{if(ok){toast('Your 3 defenders are on the stage.');openStage();}else toast("Couldn't place your defenders: "+stage.why);});return;}
-  const mk=x=>{const st=W.statFor(x.species,x.lvl);return {id:x.species,lvl:x.lvl,st,e:st.hp};};
-  stage.b={me:stage.pick.map(id=>mk({species:id,lvl:S.found[id].lvl||1})),foe:teamOf(h).map(mk),i:0,j:0,round:0,over:false,foeName:h.holder_name||'Wetland Warden'};
+  const mk=x=>{const st=W.statFor(x.species,x.lvl);return {id:x.species,lvl:x.lvl,name:petName(x.name),st,e:st.hp};};
+  stage.b={me:stage.pick.map(id=>mk({species:id,lvl:S.found[id].lvl||1,name:nickOf(id)})),foe:teamOf(h).map(mk),i:0,j:0,round:0,over:false,foeName:h.holder_name||'Wetland Warden'};
   drawBattle('Choose a move. When an animal runs out of energy it steps aside, tired but fine, and the next one comes on.');
 }
 function adv(a,b){const t={water:'mud',mud:'air',air:'water'};return t[TYPE[a]]===TYPE[b]?1:t[TYPE[b]]===TYPE[a]?-1:0;}
@@ -366,7 +377,7 @@ function dots2(team,k){return `<div class="tdots">${team.map((x,i)=>`<span class
 function drawBattle(msg){
   const s=stage.b,a=s.me[s.i],b=s.foe[s.j],ad=adv(a.id,b.id);
   const hint=ad>0?`Your ${TN2[TYPE[a.id]].toLowerCase()} animal has the advantage.`:ad<0?`Their ${TN2[TYPE[b.id]].toLowerCase()} animal has the advantage.`:'Neither side has a habitat advantage.';
-  $('stageBody').innerHTML=`<div class="vs"><div class="side">${dots2(s.me,s.i)}<div class="fart">${A[a.id]()}</div><b>Your ${byId[a.id].n.toLowerCase()}</b><span>Lv ${a.lvl} ${typeTag(a.id)}</span><div class="bar"><i style="width:${Math.max(0,a.e/a.st.hp*100)}%"></i></div><span>Energy ${Math.max(0,Math.round(a.e))} of ${a.st.hp}</span></div><div class="vsx">vs</div><div class="side">${dots2(s.foe,s.j)}<div class="fart">${A[b.id]()}</div><b>${esc(s.foeName)}'s ${byId[b.id].n.toLowerCase()}</b><span>Lv ${b.lvl} ${typeTag(b.id)}</span><div class="bar"><i style="width:${Math.max(0,b.e/b.st.hp*100)}%"></i></div><span>Energy ${Math.max(0,Math.round(b.e))} of ${b.st.hp}</span></div></div>
+  $('stageBody').innerHTML=`<div class="vs"><div class="side">${dots2(s.me,s.i)}<div class="fart">${A[a.id]()}</div><b>Your ${a.name?called(a.id,a.name):byId[a.id].n.toLowerCase()}</b><span>Lv ${a.lvl} ${typeTag(a.id)}</span><div class="bar"><i style="width:${Math.max(0,a.e/a.st.hp*100)}%"></i></div><span>Energy ${Math.max(0,Math.round(a.e))} of ${a.st.hp}</span></div><div class="vsx">vs</div><div class="side">${dots2(s.foe,s.j)}<div class="fart">${A[b.id]()}</div><b>${esc(s.foeName)}'s ${b.name?called(b.id,b.name):byId[b.id].n.toLowerCase()}</b><span>Lv ${b.lvl} ${typeTag(b.id)}</span><div class="bar"><i style="width:${Math.max(0,b.e/b.st.hp*100)}%"></i></div><span>Energy ${Math.max(0,Math.round(b.e))} of ${b.st.hp}</span></div></div>
   <p class="muted" style="margin:8px 0 0">${hint}</p><p id="blog" class="blog">${msg}</p>${s.over?'':`<div class="moves">${Object.entries(MOVES).map(([k,m])=>`<button data-mv="${k}">${m.n}</button>`).join('')}</div><p class="muted">Big splash gives more but leaves you open. Hold firm takes less but gives less.</p>`}`;
 }
 function hit(atk,def,give,take,ad){const m=ad>0?1.3:ad<0?.8:1,t=ad>0?.8:1;return Math.max(4,Math.round((atk*m*give-def*.45)*(.85+Math.random()*.3)/3*take*t));}
@@ -376,8 +387,8 @@ function move(k){
   const toFoe=hit(a.st.atk,b.st.def,m.give,f.take,ad),toMe=hit(b.st.atk,a.st.def,f.give,m.take,-ad);
   b.e-=toFoe;a.e-=toMe;
   let msg=`Round ${s.round}: your ${m.n.toLowerCase()} drains ${toFoe} energy, and their ${f.n.toLowerCase()} drains ${toMe}.`;
-  if(b.e<=0&&b.e<=a.e){msg+=` Their ${byId[b.id].n.toLowerCase()} steps aside.`;s.j++;if(a.e<=0){a.e=1;}}
-  else if(a.e<=0){msg+=` Your ${byId[a.id].n.toLowerCase()} steps aside.`;s.i++;if(b.e<=0)b.e=1;}
+  if(b.e<=0&&b.e<=a.e){msg+=` Their ${b.name?esc(b.name):byId[b.id].n.toLowerCase()} steps aside.`;s.j++;if(a.e<=0){a.e=1;}}
+  else if(a.e<=0){msg+=` Your ${a.name?esc(a.name):byId[a.id].n.toLowerCase()} steps aside.`;s.i++;if(b.e<=0)b.e=1;}
   if(s.j>=s.foe.length){s.over=true;s.j=s.foe.length-1;finishBattle(true);return;}
   if(s.i>=s.me.length){s.over=true;s.i=s.me.length-1;finishBattle(false,msg);return;}
   drawBattle(msg);
@@ -390,7 +401,7 @@ function finishBattle(win,msg){
     const nb=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.includes(b.id));
     $('stageBody').innerHTML=`<div class="win"><div class="confetti">${Array.from({length:24},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%8)*.15}s;background:${['#f2b93b','#ff8a3d','#2f8f6a','#0fa9cc','#d8322a'][i%5]}"></i>`).join('')}</div>
       <svg class="trophy" viewBox="0 0 120 120"><path d="M30 20h60v20c0 22-14 36-30 36S30 62 30 40Z" fill="#f2b93b"/><path d="M30 26H14c0 18 8 26 18 28M90 26h16c0 18-8 26-18 28" fill="none" stroke="#f2b93b" stroke-width="6"/><rect x="52" y="76" width="16" height="16" fill="#c9861a"/><rect x="36" y="92" width="48" height="12" rx="3" fill="#0f4a3c"/><path d="M60 32l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="#fff3c4"/></svg>
-      <h2>You hold ${STG.name}!</h2><p>Your ${s.me.map(x=>byId[x.id].n.toLowerCase()).join(', ')} beat ${esc(s.foeName)}'s team. They now guard the stage, and the crown sits by your name on the leaderboard.</p>
+      <h2>You hold ${STG.name}!</h2><p>Your ${s.me.map(x=>x.name?called(x.id,x.name):byId[x.id].n.toLowerCase()).join(', ')} beat ${esc(s.foeName)}'s team. They now guard the stage, and the crown sits by your name on the leaderboard.</p>
       <p class="bonus">+150 points on the leaderboard${nb.length?' · New badge: '+nb.map(b=>b.n).join(', '):''}</p>
       <p><b>Next, choose which 3 of your animals defend the stage.</b> Your contest team is guarding it until you do.</p>
       <button class="next" id="stageDone">Choose your 3 defenders</button></div>`;
@@ -413,6 +424,7 @@ $('openRanger').addEventListener('click',openRanger);$('rankpill').addEventListe
 $('closeRanger').addEventListener('click',()=>$('ranger').classList.remove('on'));
 function openBoard(){$('ranger').classList.remove('on');renderLB();$('board').classList.add('on');$('closeBoard').focus();}
 $('openBoard').addEventListener('click',openBoard);$('toBoard').addEventListener('click',openBoard);$('closeBoard').addEventListener('click',()=>$('board').classList.remove('on'));
+$('detail').addEventListener('click',ev=>{const b=ev.target.closest('[data-name]');if(b)saveName(b.dataset.name,'guide');});
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
 $('openLearn').addEventListener('click',openLearn);

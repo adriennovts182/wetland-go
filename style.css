@@ -197,3 +197,9 @@ main{position:relative;flex:1;min-height:0}
 @keyframes fall{to{transform:translateY(420px) rotate(540deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.confetti{display:none}.trophy{animation:none}}
 @media(max-width:480px){.tm{gap:6px}.tmi{padding:6px}}
+
+.nameit{margin:12px 0 4px;text-align:left}
+.nameit label{display:block;font-weight:800;margin-bottom:6px}
+.nameit .row{display:flex;gap:8px}
+.nameit input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#16302a}
+.nameit .next{width:auto;margin:0;padding:10px 14px}
