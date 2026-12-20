@@ -321,7 +321,7 @@ const LAT0=5.9856,LON0=116.0867,MLAT=111320,MLON=111320*Math.cos(LAT0*Math.PI/18
 const toLL=m=>[LAT0+m[1]/MLAT,LON0+m[0]/MLON];
 const toM=(lat,lon)=>[(lon-LON0)*MLON,(lat-LAT0)*MLAT];
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const RANGE=35;
+const RANGE=20,NOSPAWN=45; // metres: meet an animal within RANGE; new animals never appear closer than NOSPAWN
 /* boardwalk traced from the OpenStreetMap map, approximate */
 const WALKS=[
  [[242,168],[213,156],[189,141],[192,97],[141,65],[112,64],[67,14],[40,-10],[-13,-34],[-52,-55],[-72,-120]],
@@ -347,7 +347,7 @@ function migrants(){const m=new Date().getMonth();return m>=8||m<=3;}
 const map=L.map('map',{zoomControl:true,maxBounds:L.latLngBounds(toLL([-1500,-1500]),toLL([1500,1500])),minZoom:15,maxZoom:19}).setView(toLL(S.pos),18);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
 const shade=L.rectangle(L.latLngBounds(toLL([-3000,-3000]),toLL([3000,3000])),{stroke:false,fillColor:'#071433',fillOpacity:0,interactive:false}).addTo(map);
-const rangeC=L.circle(toLL(S.pos),{radius:RANGE,color:'#ff8a3d',weight:2,dashArray:'6 6',fillOpacity:.08,interactive:false}).addTo(map);
+const rangeC=L.circle(toLL(S.pos),{radius:RANGE,color:'#ff8a3d',weight:3,dashArray:'6 6',fillColor:'#ff8a3d',fillOpacity:.15,interactive:false}).addTo(map);
 const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68" rx="15" ry="4" fill="#0004"/><g class="flip"><g class="body">
 <g class="lg1"><rect x="20" y="44" width="7" height="18" rx="3" fill="#6f5a3a"/><path d="M18 61h10v5H17Z" fill="#2b2118"/></g><g class="lg2"><rect x="29" y="44" width="7" height="18" rx="3" fill="#7d6644"/><path d="M28 61h10v5H27Z" fill="#2b2118"/></g>
 <rect x="9" y="24" width="12" height="20" rx="4" fill="#e0782f"/>
@@ -395,7 +395,7 @@ function chanceText(sp){if(sp.id==='bruguiera')return 'Always there';const c=cha
 function pick(list){const tot=list.reduce((a,b)=>a+b[1],0);let x=Math.random()*tot;for(const [s,w] of list){if((x-=w)<=0)return s;}return list[0]?.[0];}
 function spawnAt(base){
   const ang=Math.random()*Math.PI*2,r=4+Math.random()*18,p=[base[0]+Math.cos(ang)*r,base[1]+Math.sin(ang)*r];
-  if(runtime.signs.some(s=>dist(s.p,p)<14))return false;
+  if(dist(p,S.pos)<NOSPAWN||runtime.signs.some(s=>dist(s.p,p)<14))return false;
   const z=zoneAt(p),spc=pick(eligible(z));if(!spc)return false;
   const skyOnly=spc.z.includes('sky')&&!spc.z.includes(z);
   runtime.signs.push({key:'s'+(keyN++),p,z:skyOnly?'sky':z,sp:spc.id,until:Date.now()+(120+Math.random()*120)*1000});return true;
@@ -404,8 +404,8 @@ function onSite(){return Math.hypot(S.pos[0]-20,S.pos[1]+20)<450;}
 function spawn(){
   for(let tries=0;tries<14;tries++){
     let base;
-    if(onSite()){const [a,b]=SEGS[Math.floor(Math.random()*SEGS.length)],t=Math.random();base=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];if(dist(base,S.pos)>130)continue;}
-    else{const ang=Math.random()*Math.PI*2,r=20+Math.random()*90;base=[S.pos[0]+Math.cos(ang)*r,S.pos[1]+Math.sin(ang)*r];}
+    if(onSite()){const [a,b]=SEGS[Math.floor(Math.random()*SEGS.length)],t=Math.random();base=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];{const db=dist(base,S.pos);if(db>130||db<NOSPAWN-10)continue;}}
+    else{const ang=Math.random()*Math.PI*2,r=55+Math.random()*75;base=[S.pos[0]+Math.cos(ang)*r,S.pos[1]+Math.sin(ang)*r];}
     if(spawnAt(base))return;
   }
 }
@@ -452,7 +452,7 @@ function panel(){
   const sig=list.map(o=>o.s.key+(o.d<=RANGE?'n':'f')+Math.round(o.d/5)).join();
   if(sig!==lastTrack){lastTrack=sig;
     $('strip').innerHTML=list.length?list.map(({s,d})=>{const sp=byId[s.sp],n=d<=RANGE,known=!!S.found[sp.id];return `<button class="tk ${n?'in':''} ${known?'':'unk'}" data-k="${s.key}" aria-label="${known?sp.n:'Unknown animal'}, ${Math.round(d)} metres">${known?'':'<span class="new">New</span>'}${sp.tier==='Rare'?'<span class="new" style="left:4px;right:auto;background:#ffd24a">Rare</span>':''}${A[sp.id]()}<small>${n?'In range':Math.round(d)+' m'}</small></button>`}).join(''):'<p class="muted" style="margin:6px 0">Nothing nearby yet. Keep walking along the boardwalk.</p>';
-    const inR=list.filter(o=>o.d<=RANGE).length;$('trackHint').textContent=inR?`${inR} in range, tap to meet it`:'Walk closer to meet one';
+    const inR=list.filter(o=>o.d<=RANGE).length;$('trackHint').textContent=inR?`${inR} in range, tap to meet it`:'Walk until it is inside your orange circle';
   }
   const t=timeNow(),td=tideNow();$('clock').textContent=TN[t];$('tidepill').textContent=td==='low'?'Low tide':'High tide';
   const n=Object.keys(S.found).length;$('sFound').textContent=n;$('sPhotos').textContent=S.photos;$('sWalk').textContent=(S.walked>=1000?(S.walked/1000).toFixed(1)+' km':Math.round(S.walked)+' m');
@@ -563,7 +563,7 @@ function showDetail(id){
 }
 
 /* ---------- events ---------- */
-function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s)return;const d=dist(s.p,S.pos);if(d<=RANGE)openCam(s);else if(runtime.fix){map.panTo(toLL(s.p));toast(`Walk about ${Math.round(d)} m ${bearing(S.pos,s.p)} to get close enough.`);}else walkTo(s.p);}
+function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s)return;const d=dist(s.p,S.pos);if(d<=RANGE)openCam(s);else if(runtime.fix){map.panTo(toLL(s.p));toast(`Walk about ${Math.round(d-RANGE)} m ${bearing(S.pos,s.p)} to get it inside your circle.`);}else{const k=(d-RANGE*.6)/d;walkTo([S.pos[0]+(s.p[0]-S.pos[0])*k,S.pos[1]+(s.p[1]-S.pos[1])*k]);toast('Walking over. Tap it again once it is inside your circle.');}}
 map.on('click',ev=>{if(runtime.fix){toast('GPS is on, so walk to move your ranger.');return;}walkTo(toM(ev.latlng.lat,ev.latlng.lng));});
 $('recenter').addEventListener('click',()=>map.setView(toLL(S.pos),Math.max(map.getZoom(),18)));
 $('strip').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)trySign(b.dataset.k);});
