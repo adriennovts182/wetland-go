@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f3d33">
+<title>Wetland Go</title>
+<meta name="claude:search" content="A GPS wildlife spotting game on a real street map of a mangrove wetland. Walk the site with your phone, find habitat spots, notice ripples and rustles, then line up a camera shot to photograph birds, crabs, mudskippers and lizards for a field guide. Time of day and tide change what appears. Similar to a nature photo safari or a location-based creature-collecting game.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f2,#0b1714);--panel:light-dark(#ffffff,#10221d);--ink:light-dark(#10241f,#e6f0ec);--soft:light-dark(#4d625b,#9fb6ae);--line:light-dark(#d9e3dd,#21372f);--deep:#0f3d33;--acc:#0fa9cc;--mud:#8a6a45;--warm:#ff8a3d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{background:var(--deep);color:#eaf6f1;display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-left,0px));flex-wrap:wrap}
+h1{font:800 26px/1.05 "Baloo 2",system-ui,sans-serif;margin:0;letter-spacing:0}
+h1 small{display:block;font:600 13px/1.2 Nunito,sans-serif;color:#a9d3c6}
+header .sp{flex:1}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;background:var(--acc);color:#04232b}
+button:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+button.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+button.chip{min-height:36px;border-radius:999px;padding:0 12px;background:var(--line);color:var(--ink);font-weight:700}
+button.chip[aria-pressed=true]{background:var(--deep);color:#fff}
+.pill{background:#ffffff1f;border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+#mapwrap{position:relative;background:#14442f;min-height:0}
+#map{width:100%;height:100%;display:block;touch-action:manipulation;cursor:pointer}
+#note{position:absolute;left:10px;bottom:8px;font-size:13px;color:#d9efe6;background:#0008;padding:2px 8px;border-radius:8px;pointer-events:none}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px}
+aside h2{font:800 18px/1.1 "Baloo 2",sans-serif;margin:0 0 6px}
+.where{font-size:17px;font-weight:800}
+.muted{color:var(--soft);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#near{display:flex;flex-direction:column;gap:8px}
+.ni{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.ni b{display:block}
+.ni .t{flex:1}
+.ni button{min-height:40px}
+.ni button.far{background:var(--line);color:var(--ink)}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats div{background:var(--bg);border-radius:12px;padding:8px 4px}
+.stats b{display:block;font:800 22px/1.1 "Baloo 2",sans-serif}
+.stats span{font-size:13px;color:var(--soft)}
+.tip{background:light-dark(#e6f6fa,#0d2d33);border-radius:12px;padding:10px 12px;font-size:15px}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:20;display:none;background:#05110ee6;color:#f0f7f4;overflow:auto}
+.ov.on{display:block}
+.ovin{max-width:980px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 40px}
+.ovhead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ovhead h2{font:800 28px/1.05 "Baloo 2",sans-serif;margin:0;flex:1}
+#scene{position:relative;height:min(58vh,460px);border-radius:20px;overflow:hidden;touch-action:none;user-select:none}
+#animal{position:absolute;left:0;top:0;width:150px;height:125px;will-change:transform}
+#animal svg{width:100%;height:100%}
+#ret{position:absolute;left:50%;top:50%;width:180px;height:150px;margin:-75px 0 0 -90px;border:3px solid #ffffffcc;border-radius:18px;pointer-events:none}
+#ret::before,#ret::after{content:"";position:absolute;left:50%;top:50%;background:#fff;width:18px;height:2px;margin:-1px 0 0 -9px}
+#ret::after{width:2px;height:18px;margin:-9px 0 0 -1px}
+#ret.sharp{border-color:var(--warm)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+#focus{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:10px;align-items:center;font-weight:800;font-size:14px}
+#focus .bar{flex:1;background:#ffffff33}
+#focus .bar i{background:var(--warm)}
+.camrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.camrow .big{min-height:56px;font-size:18px;padding:0 26px}
+#camsay{font-size:17px;font-weight:700;flex:1;min-width:200px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:#12302a;border-radius:16px;padding:10px;text-align:left;color:#eaf6f1;min-height:0;display:block;font-weight:700}
+.card svg{width:100%;height:auto;display:block;background:#1b4639;border-radius:10px}
+.card.no svg{filter:brightness(0) opacity(.45)}
+.card b{display:block;margin-top:6px;font-size:15px}
+.card span{font-size:13px;color:#a9d3c6}
+#detail{background:#12302a;border-radius:18px;padding:16px;margin-bottom:16px;display:none;gap:16px;grid-template-columns:minmax(0,220px) minmax(0,1fr)}
+#detail.on{display:grid}
+#detail svg{width:100%;background:#1b4639;border-radius:12px}
+#detail h3{font:800 26px/1.05 "Baloo 2",sans-serif;margin:0}
+#detail i{color:#a9d3c6}
+.tag{display:inline-block;background:#ff8a3d;color:#2b1200;border-radius:8px;padding:1px 8px;font-size:13px;font-weight:800;margin:6px 6px 0 0}
+.tag.c{background:#0fa9cc;color:#04232b}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0f3d33;color:#fff;padding:10px 16px;border-radius:14px;font-weight:800;z-index:30;display:none;max-width:90vw;box-shadow:0 6px 20px #0006}
+.sign{cursor:pointer}
+.pulse{animation:pu 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pu{50%{transform:scale(1.25);opacity:.6}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}#flash{transition:none}}
+@media(max-width:899px){main{display:flex;flex-direction:column;overflow:auto}#mapwrap{flex:none;height:min(62vh,100vw)}aside{border-left:0;overflow:visible}body{overflow:auto}}
+@media(max-width:560px){#detail.on{grid-template-columns:1fr}#detail svg{max-width:240px}}
+</style>
+<style>
+header{padding-top:max(10px,env(safe-area-inset-top,0px))}
+#map{background:#1d5a3d;cursor:crosshair}
+.leaflet-container{font:14px Nunito,system-ui,sans-serif}
+.hs{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px #0007;display:grid;place-items:center}
+.hs svg{width:18px;height:18px}
+.sg{width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
+.sg svg{width:44px;height:44px;overflow:visible}
+.me{width:22px;height:22px;border-radius:50%;background:#ff8a3d;border:4px solid #fff;box-shadow:0 0 0 2px #0f3d33}
+#mode{position:absolute;left:10px;top:10px;z-index:500;background:#0f3d33ee;color:#fff;border-radius:12px;padding:6px 12px;font-weight:800;font-size:14px;max-width:calc(100% - 80px)}
+#recenter{position:absolute;right:10px;bottom:28px;z-index:500}
+</style>
+</head>
+<body>
+<header>
+  <h1>Wetland Go<small>Kota Kinabalu Wetland, Sabah</small></h1>
+  <span class="sp"></span>
+  <span class="pill" id="clock">Day</span>
+  <span class="pill" id="tidepill">Low tide</span>
+  <button id="openGuide">Field guide</button>
+</header>
+<main>
+  <div id="mapwrap">
+    <div id="map" role="application" aria-label="Map of the wetland"></div>
+    <div id="mode">Starting up</div>
+    <button id="recenter">Centre on me</button>
+  </div>
+  <aside>
+    <section>
+      <div class="where" id="where">At the wetland</div>
+      <div class="muted" id="hint">Turn on GPS to play as you walk the boardwalk. Away from the wetland, tap the map to move.</div>
+    </section>
+    <section>
+      <div class="row"><button id="gps">Use my GPS</button><span class="muted" id="gpsnote">GPS is off.</span></div>
+    </section>
+    <section>
+      <h2>Nearby signs</h2>
+      <div id="near"></div>
+    </section>
+    <section>
+      <h2>Conditions</h2>
+      <div class="row" id="times"></div>
+      <div class="row" style="margin-top:8px" id="tides"></div>
+      <div class="muted" style="margin-top:6px" id="condnote"></div>
+    </section>
+    <section>
+      <h2>Your walk</h2>
+      <div class="stats"><div><b id="sFound">0</b><span>species</span></div><div><b id="sPhotos">0</b><span>photos</span></div><div><b id="sWalk">0 m</b><span>walked</span></div></div>
+      <div class="bar" style="margin-top:10px"><i id="prog" style="width:0%"></i></div>
+    </section>
+    <div class="tip" id="tip"></div>
+    <p class="muted">The coloured circles are habitat spots: water, mud, mangrove, ferns and gardens. Their places are rough for now. Stay on the boardwalk and don't disturb the animals.</p>
+  </aside>
+</main>
+
+<div class="ov" id="cam" role="dialog" aria-modal="true" aria-labelledby="camTitle">
+  <div class="ovin">
+    <div class="ovhead"><h2 id="camTitle">Something is moving</h2><button class="ghost" id="leave">Leave quietly</button></div>
+    <div id="scene"><div id="animal"></div><div id="ret"></div><div id="focus">Focus <span class="bar"><i id="fbar"></i></span></div><div id="flash"></div></div>
+    <div class="camrow"><button class="big" id="shoot">Take photo</button><div id="camsay">Keep it inside the frame and shoot when the focus bar is full.</div></div>
+  </div>
+</div>
+
+<div class="ov" id="guide" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="ovin">
+    <div class="ovhead"><h2 id="gTitle">Field guide</h2><button class="ghost" id="closeGuide">Back to the map</button></div>
+    <div id="detail"></div>
+    <div id="glist"></div>
+    <p class="muted" style="color:#a9d3c6">Species chosen from the wetland's Ramsar site record, the Sabah Tourism page and local guides. Times, tides and how often each one shows up are game settings, not survey data.</p>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+/* ---------- art ---------- */
+function bird(o){
+  const L=o.legs??.6,N=o.neck??.4,cy=80-L*32,cx=52,hr=o.hr??7;
+  const hx=cx+20+N*8,hy=cy-8-N*34,bill=o.bill??14,bt=o.bt??3;
+  const legc=o.legc||'#333',ground=o.perch?`<path d="M10 93Q60 86 112 95" stroke="#6b4a2a" stroke-width="6" fill="none" stroke-linecap="round"/>`:`<ellipse cx="55" cy="94" rx="28" ry="3.5" fill="#0003"/>`;
+  const legs=L>0?`<g stroke="${legc}" stroke-width="2.6" stroke-linecap="round"><path d="M${cx-3} ${cy+10}V${cy+12+L*32}"/><path d="M${cx+5} ${cy+10}L${cx+9} ${cy+12+L*32}"/></g><g stroke="${o.feet||legc}" stroke-width="2.6" stroke-linecap="round"><path d="M${cx-9} ${cy+12+L*32}H${cx+3}"/><path d="M${cx+4} ${cy+12+L*32}H${cx+16}"/></g>`:'';
+  const neck=N>0?`<path d="M${cx+14} ${cy-2}Q${hx-6} ${(cy+hy)/2+4} ${hx-2} ${hy+3}" stroke="${o.neckc||o.body}" stroke-width="${o.nw||9}" fill="none" stroke-linecap="round"/>`:'';
+  const stripe=o.stripe?`<path d="M${cx+16} ${cy-4}Q${hx-4} ${(cy+hy)/2+2} ${hx} ${hy+4}" stroke="${o.stripe}" stroke-width="2" fill="none"/>`:'';
+  const crest=o.crest?`<g stroke="${o.crest}" stroke-width="2" stroke-linecap="round"><path d="M${hx-4} ${hy-3}l-14 -4"/><path d="M${hx-4} ${hy-1}l-15 2"/><path d="M${hx-3} ${hy-5}l-10 -8"/></g>`:'';
+  const cap=o.cap?`<path d="M${hx-hr} ${hy}A${hr} ${hr} 0 0 1 ${hx+hr} ${hy}Z" fill="${o.cap}"/>`:'';
+  const collar=o.collar?`<path d="M${hx-hr+1} ${hy+hr-3}Q${hx} ${hy+hr+4} ${hx+hr-1} ${hy+hr-3}" stroke="${o.collar}" stroke-width="4" fill="none"/>`:'';
+  return `<svg viewBox="0 0 120 100" xmlns="${NS}">${ground}${legs}
+  <path d="M${cx-20} ${cy-2}L${cx-38} ${cy+5}L${cx-20} ${cy+9}Z" fill="${o.tail||o.wing||o.body}"/>
+  <ellipse cx="${cx}" cy="${cy}" rx="24" ry="13" fill="${o.body}" transform="rotate(-12 ${cx} ${cy})"/>
+  <path d="M${cx-18} ${cy+4}Q${cx} ${cy+18} ${cx+20} ${cy}" fill="${o.belly||o.body}"/>
+  ${o.vent?`<ellipse cx="${cx-14}" cy="${cy+7}" rx="6" ry="4" fill="${o.vent}"/>`:''}
+  <ellipse cx="${cx-4}" cy="${cy-3}" rx="18" ry="9" fill="${o.wing||o.body}" transform="rotate(-12 ${cx} ${cy})"/>
+  ${neck}${stripe}${crest}
+  <path d="M${hx+hr-3} ${hy-bt/2}L${hx+hr-3+bill} ${hy+1}L${hx+hr-3} ${hy+bt/2+1}Z" fill="${o.billc||'#222'}"/>
+  <circle cx="${hx}" cy="${hy}" r="${hr}" fill="${o.head||o.neckc||o.body}"/>${cap}${collar}
+  ${o.face?`<circle cx="${hx+2}" cy="${hy+1}" r="${hr*.7}" fill="${o.face}"/>`:''}
+  <circle cx="${hx+2}" cy="${hy-2}" r="1.8" fill="${o.eye||'#111'}"/>
+  ${o.extra||''}</svg>`;
+}
+function flyer(o){
+  return `<svg viewBox="0 0 120 100" xmlns="${NS}">
+  <path d="M60 50Q35 ${o.sw?25:30} 6 ${o.sw?40:36}Q30 48 52 56Z" fill="${o.wing}"/>
+  <path d="M60 50Q85 ${o.sw?25:30} 114 ${o.sw?40:36}Q90 48 68 56Z" fill="${o.wing}"/>
+  ${o.sw?`<path d="M56 60L48 86L60 68L72 86L64 60Z" fill="${o.wing}"/>`:`<path d="M54 60L50 80H70L66 60Z" fill="${o.tail}"/>`}
+  <ellipse cx="60" cy="56" rx="10" ry="16" fill="${o.body}"/>
+  <circle cx="60" cy="40" r="${o.sw?6:8}" fill="${o.head}"/>
+  ${o.throat?`<circle cx="60" cy="44" r="4" fill="${o.throat}"/>`:''}
+  <path d="M57 34L60 ${o.sw?28:29}L63 34Z" fill="${o.bill||'#e8c34a'}"/>
+  ${o.primaries?`<g stroke="#111" stroke-width="3" stroke-linecap="round"><path d="M8 36l8 4"/><path d="M112 36l-8 4"/></g>`:''}
+  </svg>`;
+}
+const A={
+ purpleheron:()=>bird({legs:.9,neck:1,body:'#6c6f7e',wing:'#5a5d6d',neckc:'#b4643a',stripe:'#2a1d18',cap:'#222',head:'#b4643a',bill:20,billc:'#c9a43a',legc:'#a08a3a',nw:7,hr:6}),
+ littleegret:()=>bird({legs:.9,neck:.9,body:'#fbfbf6',wing:'#ececE4',bill:16,billc:'#151515',legc:'#151515',feet:'#f2d43a',nw:7,hr:6,crest:'#ffffff'}),
+ chineseegret:()=>bird({legs:.8,neck:.85,body:'#fffefa',wing:'#efefe6',bill:15,billc:'#f2c230',legc:'#5d7b4a',nw:8,hr:6.5,crest:'#f4f4ee',extra:'<g stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M64 34l-16 -6"/><path d="M64 36l-18 0"/><path d="M63 32l-12 -10"/></g>'}),
+ adjutant:()=>bird({legs:.85,neck:.35,body:'#2f3734',wing:'#222a27',belly:'#e9e6dc',neckc:'#e2b9a0',head:'#e7c1a8',hr:8,bill:26,bt:9,billc:'#c9b48a',legc:'#8b8780',nw:8}),
+ nightheron:()=>bird({legs:.5,neck:.12,body:'#9ea7ae',wing:'#8a949b',belly:'#f1f3f1',head:'#f1f3f1',cap:'#1d2b33',hr:9,bill:13,bt:4,billc:'#1a1a1a',eye:'#d0202a',legc:'#d9c23a',extra:'<path d="M60 22q-14 2 -20 12" stroke="#fff" stroke-width="1.6" fill="none"/>'}),
+ striatedheron:()=>bird({legs:.35,neck:.15,body:'#55645c',wing:'#3f4c45',belly:'#9aa59f',cap:'#151a17',head:'#6b7a72',hr:7,bill:15,bt:3.4,billc:'#1b1b1b',eye:'#f2c530',legc:'#e3b23a',perch:1}),
+ collaredkf:()=>bird({legs:.22,neck:0,body:'#20a3c2',wing:'#1786a8',belly:'#ffffff',head:'#1c9ac0',collar:'#ffffff',hr:11,bill:18,bt:6,billc:'#1b1b1b',legc:'#555',perch:1,tail:'#127596'}),
+ storkbillkf:()=>bird({legs:.22,neck:0,body:'#e0a75a',wing:'#2e8fb3',belly:'#f0c27c',head:'#8b6b48',hr:12,bill:24,bt:8,billc:'#d8322a',legc:'#d8322a',perch:1,tail:'#2e8fb3'}),
+ waterhen:()=>bird({legs:.5,neck:.15,body:'#3a3f3e',wing:'#2b302f',belly:'#ffffff',head:'#3a3f3e',face:'#ffffff',hr:8,bill:9,bt:4,billc:'#d7c63a',legc:'#d7c63a',vent:'#c8562e'}),
+ kite:()=>flyer({wing:'#a2502b',tail:'#a2502b',body:'#a2502b',head:'#f5f1ea',throat:'#f5f1ea',primaries:1}),
+ redshank:()=>bird({legs:.6,neck:.25,body:'#7b7466',wing:'#6a6356',belly:'#e8e2d4',head:'#837b6d',hr:7,bill:16,bt:2.6,billc:'#c43b2a',legc:'#e5462f',extra:'<g fill="#5a5347"><circle cx="40" cy="58" r="1.5"/><circle cx="48" cy="55" r="1.5"/><circle cx="56" cy="56" r="1.5"/></g>'}),
+ swallow:()=>flyer({sw:1,wing:'#1f3554',body:'#1f3554',head:'#1f3554',throat:'#b9532e',bill:'#222'}),
+ bulbul:()=>bird({legs:.22,neck:0,body:'#a28c6a',wing:'#8a7454',belly:'#efe7d4',head:'#5a4a38',vent:'#f2cf2a',hr:8,bill:8,bt:3,billc:'#222',legc:'#333',perch:1,cap:'#3a2e22',extra:'<path d="M60 52l-6 -6" stroke="#222" stroke-width="2"/>'}),
+ mudskipper:()=>`<svg viewBox="0 0 120 100" xmlns="${NS}"><path d="M4 86Q60 72 116 88V100H4Z" fill="#7a5a3a"/><path d="M18 74Q50 50 92 62Q104 66 98 76Q80 84 40 82Q20 82 18 74Z" fill="#8d8571"/><path d="M38 58Q52 36 70 56Z" fill="#6aa7d6" stroke="#2c5f8a" stroke-width="2"/><path d="M18 74L6 64L8 82Z" fill="#776f5c"/><path d="M60 78Q66 92 76 88Q70 80 66 76Z" fill="#776f5c"/><circle cx="86" cy="56" r="7" fill="#d8d1bc"/><circle cx="87" cy="55" r="3.5" fill="#141414"/><g fill="#5b5444"><circle cx="40" cy="70" r="2"/><circle cx="54" cy="66" r="2"/><circle cx="66" cy="70" r="2"/><circle cx="48" cy="76" r="2"/></g></svg>`,
+ fiddler:()=>`<svg viewBox="0 0 120 100" xmlns="${NS}"><path d="M0 84Q60 76 120 86V100H0Z" fill="#7a5a3a"/><g stroke="#6a3c22" stroke-width="4" stroke-linecap="round" fill="none"><path d="M44 70l-14 12"/><path d="M48 72l-10 16"/><path d="M76 70l12 12"/><path d="M72 72l8 16"/></g><ellipse cx="60" cy="64" rx="22" ry="13" fill="#2d6f8a"/><path d="M42 60Q60 50 78 60" stroke="#9ad3e6" stroke-width="3" fill="none"/><g stroke="#333" stroke-width="3"><path d="M54 52V40"/><path d="M66 52V40"/></g><circle cx="54" cy="39" r="3" fill="#111"/><circle cx="66" cy="39" r="3" fill="#111"/><path d="M80 60Q98 40 108 50Q112 62 96 66Q90 66 82 66Z" fill="#f28a2a"/><path d="M96 50Q104 38 112 46" stroke="#f28a2a" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M40 62Q32 58 34 52" stroke="#e3a56b" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,
+ mudlobster:()=>`<svg viewBox="0 0 120 100" xmlns="${NS}"><path d="M60 14Q78 18 92 90H24Q42 18 60 14Z" fill="#6f4f30"/><circle cx="60" cy="18" r="6" fill="#3a2818"/><path d="M0 88H120V100H0Z" fill="#5a3f25"/><path d="M20 80Q50 66 86 74Q96 78 86 84Q50 90 20 86Z" fill="#c1622e"/><g stroke="#a44f23" stroke-width="2"><path d="M40 72v14"/><path d="M50 70v16"/><path d="M60 70v16"/><path d="M70 71v15"/></g><path d="M86 74Q102 62 110 68Q106 78 92 80Z" fill="#c1622e"/><path d="M20 80L8 74L10 88Z" fill="#a44f23"/></svg>`,
+ archerfish:()=>`<svg viewBox="0 0 120 100" xmlns="${NS}"><path d="M0 46H120V100H0Z" fill="#2f7f93" opacity=".6"/><path d="M88 52Q100 20 102 6" stroke="#cfeef6" stroke-width="3" stroke-dasharray="4 4" fill="none"/><path d="M14 60Q46 34 90 54Q46 84 14 60Z" fill="#d9d6b0"/><path d="M14 60L2 48L4 72Z" fill="#c8c49a"/><g fill="#1d1d1d"><path d="M36 46l6 0l-2 26l-6 -2Z"/><path d="M54 44l6 2l-2 26l-6 0Z"/><path d="M70 48l5 2l-2 20l-5 -1Z"/></g><circle cx="82" cy="54" r="3.4" fill="#111"/><path d="M50 44Q60 34 72 46" fill="#c8c49a"/></svg>`,
+ horseshoe:()=>`<svg viewBox="0 0 120 100" xmlns="${NS}"><path d="M0 82Q60 76 120 84V100H0Z" fill="#7a5a3a"/><path d="M20 66Q20 30 54 28Q88 30 88 66Q54 74 20 66Z" fill="#6b6a3a"/><path d="M30 60Q32 40 54 38Q76 40 78 60" stroke="#8c8a52" stroke-width="3" fill="none"/><path d="M54 30V66" stroke="#55542c" stroke-width="2"/><path d="M80 64Q96 70 116 56" stroke="#55542c" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="42" cy="46" r="2.4" fill="#222"/><circle cx="66" cy="46" r="2.4" fill="#222"/></svg>`,
+ monitor:()=>`<svg viewBox="0 0 120 100" xmlns="${NS}"><path d="M0 82Q60 74 120 84V100H0Z" fill="#6c7a4a"/><path d="M4 74Q30 60 52 68Q66 60 88 62Q104 62 112 68Q102 74 88 72Q66 76 52 76Q30 80 4 74Z" fill="#3d4130"/><g stroke="#3d4130" stroke-width="5" stroke-linecap="round"><path d="M58 72l-6 12"/><path d="M80 70l6 12"/></g><path d="M112 68l7 -1M112 68l7 2" stroke="#d9452c" stroke-width="1.5"/><g fill="#e8d36a"><circle cx="40" cy="69" r="1.8"/><circle cx="56" cy="68" r="1.8"/><circle cx="66" cy="66" r="1.8"/><circle cx="76" cy="66" r="1.8"/><circle cx="30" cy="70" r="1.6"/><circle cx="48" cy="72" r="1.6"/></g><circle cx="102" cy="65" r="1.8" fill="#111"/></svg>`,
+ firefly:()=>`<svg viewBox="0 0 120 100" xmlns="${NS}"><rect width="120" height="100" fill="#0c1a2a"/><path d="M0 40Q60 30 120 46" stroke="#2c4a30" stroke-width="6" fill="none"/><g fill="#f7f39a"><circle cx="20" cy="22" r="2.5"/><circle cx="96" cy="20" r="2.5"/><circle cx="104" cy="60" r="2"/><circle cx="14" cy="70" r="2"/></g><circle cx="62" cy="66" r="14" fill="#f7f39a" opacity=".25"/><ellipse cx="54" cy="60" rx="12" ry="6" fill="#3a2a20"/><ellipse cx="64" cy="64" rx="7" ry="6" fill="#f7f39a"/><circle cx="43" cy="58" r="4" fill="#d06a2a"/><path d="M50 54Q56 44 64 52" fill="#6b5a44" opacity=".8"/></svg>`,
+ weaverant:()=>`<svg viewBox="0 0 120 100" xmlns="${NS}"><path d="M10 40Q50 10 100 28Q80 70 30 66Q12 60 10 40Z" fill="#5c9a3a"/><path d="M16 46Q56 30 96 32" stroke="#3f7426" stroke-width="2" fill="none"/><g transform="translate(26 70)"><ellipse cx="14" cy="10" rx="9" ry="6" fill="#d9731f"/><ellipse cx="30" cy="10" rx="5" ry="4" fill="#c8641a"/><circle cx="42" cy="9" r="5" fill="#c8641a"/><g stroke="#8a4512" stroke-width="2" stroke-linecap="round"><path d="M28 12l-6 10"/><path d="M30 12l2 10"/><path d="M32 12l9 8"/><path d="M45 5l6 -6"/><path d="M45 6l9 -2"/></g></g><g transform="translate(64 58) scale(.7)"><ellipse cx="14" cy="10" rx="9" ry="6" fill="#d9731f"/><ellipse cx="30" cy="10" rx="5" ry="4" fill="#c8641a"/><circle cx="42" cy="9" r="5" fill="#c8641a"/></g></svg>`,
+ bruguiera:()=>`<svg viewBox="0 0 120 100" xmlns="${NS}"><ellipse cx="60" cy="94" rx="40" ry="4" fill="#0003"/><path d="M56 92V50M64 92V50" stroke="#6b4a2a" stroke-width="5"/><g stroke="#6b4a2a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M40 92q4 -10 8 0"/><path d="M72 92q4 -10 8 0"/><path d="M28 92q4 -8 8 0"/></g><circle cx="60" cy="34" r="26" fill="#2f7a3c"/><circle cx="40" cy="44" r="16" fill="#3b8a46"/><circle cx="80" cy="44" r="16" fill="#3b8a46"/><g fill="#d24b3a"><path d="M48 52l4 8l4 -8Z"/><path d="M70 48l4 8l4 -8Z"/></g><path d="M52 60v10M74 56v10" stroke="#3a5a2a" stroke-width="2.5"/></svg>`
+};
+/* ---------- species ---------- */
+/* zones: lagoon edge mud mangrove fern pond garden sky ; t: d=dawn y=day k=dusk n=night */
+const SP=[
+ {id:'purpleheron',n:'Purple heron',s:'Ardea purpurea',g:'Birds',z:['fern','edge'],t:'dyk',r:1,sp:.6,f:"A tall, shy heron with a rust-coloured neck striped in black. It nests in the mangrove fern beds here, which is why the bird hide looks over them."},
+ {id:'littleegret',n:'Little egret',s:'Egretta garzetta',g:'Birds',z:['mud','edge','pond'],t:'dyk',r:1,m:1,sp:.8,f:"Snow white, with a black bill, black legs and yellow feet. Most of the ones here are winter visitors, commonest from September to April."},
+ {id:'chineseegret',n:'Chinese egret',s:'Egretta eulophotes',g:'Birds',z:['mud'],t:'dy',tide:'low',r:.12,m:1,sp:.9,st:'Vulnerable',f:"One of the rarest egrets in the world. It breeds on small islands off East Asia and stops here on migration. Look for a yellow bill and a shaggy crest."},
+ {id:'adjutant',n:'Lesser adjutant',s:'Leptoptilos javanicus',g:'Birds',z:['mud','edge'],t:'dy',r:.12,sp:.4,st:'Vulnerable',f:"A big stork with a bare head and a heavy bill. It's a rare sight here, so count yourself lucky if one stalks across the mud."},
+ {id:'nightheron',n:'Black-crowned night heron',s:'Nycticorax nycticorax',g:'Birds',z:['edge','pond','mangrove'],t:'kn',r:.9,sp:.5,f:"Stocky, with a black cap and back and red eyes. It rests in the trees by day and comes out to fish at dusk and through the night."},
+ {id:'striatedheron',n:'Striated heron',s:'Butorides striata',g:'Birds',z:['edge','mangrove'],t:'dyk',r:.8,sp:.5,f:"A small heron that crouches very still at the water's edge. Some have been seen dropping bits of bait on the water to lure fish closer."},
+ {id:'collaredkf',n:'Collared kingfisher',s:'Todiramphus chloris',g:'Birds',z:['mangrove','edge'],t:'dy',r:.9,sp:1,f:"Bright turquoise with a white collar, and here all year round. In the mangroves it eats a lot of crabs as well as fish."},
+ {id:'storkbillkf',n:'Stork-billed kingfisher',s:'Pelargopsis capensis',g:'Birds',z:['edge','pond'],t:'dy',r:.4,sp:.9,f:"One of the biggest kingfishers, with a huge red bill. You often hear its loud, laughing call along the water before you see it."},
+ {id:'waterhen',n:'White-breasted waterhen',s:'Amaurornis phoenicurus',g:'Birds',z:['garden','pond','edge'],t:'dyk',r:1,sp:.8,f:"A common resident that walks the muddy edges, flicking its tail. Its white face and rusty red under the tail make it easy to pick out."},
+ {id:'kite',n:'Brahminy kite',s:'Haliastur indus',g:'Birds',z:['sky'],t:'y',r:.7,sp:1.3,f:"A chestnut bird of prey with a white head that soars over the coast and snatches food from the water. The observation tower gives the best view."},
+ {id:'redshank',n:'Common redshank',s:'Tringa totanus',g:'Birds',z:['mud'],t:'dyk',tide:'low',r:.8,m:1,sp:1,f:"A wader with bright orange-red legs. It breeds in Europe and northern Asia and spends the winter feeding on mudflats like these."},
+ {id:'swallow',n:'Pacific swallow',s:'Hirundo tahitica',g:'Birds',z:['sky'],t:'dyk',r:.9,sp:1.6,f:"A small resident swallow that hawks insects low over the water, often in pairs. Look for its rusty throat as it turns."},
+ {id:'bulbul',n:'Yellow-vented bulbul',s:'Pycnonotus goiavier',g:'Birds',z:['garden'],t:'dy',r:1,sp:1,f:"A cheerful, noisy garden bird with a yellow patch under its tail. It's often one of the first birds you hear in the morning."},
+ {id:'mudskipper',n:'Mudskipper',s:'Several species',g:'Mud and water',z:['mud'],t:'dyk',tide:'low',r:1,sp:1.2,f:"A fish that lives half out of water. It breathes through its wet skin and the lining of its mouth, and skips across the mud using its fins."},
+ {id:'fiddler',n:'Fiddler crab',s:'Several species',g:'Mud and water',z:['mud'],t:'dyk',tide:'low',r:1,sp:.9,f:"Males wave one giant claw to impress females and warn off rivals. They pop out of their burrows when the tide goes out."},
+ {id:'mudlobster',n:'Mud lobster',s:'Thalassina anomala',g:'Mud and water',z:['mangrove'],t:'kn',r:.5,sp:.3,f:"Rarely seen, but you'll spot its work: tall mounds of mud dug up from its burrows, some over a metre high. The digging brings nutrients up for the mangroves."},
+ {id:'archerfish',n:'Archerfish',s:'Toxotes sp.',g:'Mud and water',z:['lagoon','edge'],t:'dy',tide:'high',r:.6,sp:.7,f:"It spits a jet of water to knock insects off leaves above the surface, then gobbles them up when they fall."},
+ {id:'horseshoe',n:'Mangrove horseshoe crab',s:'Carcinoscorpius rotundicauda',g:'Mud and water',z:['mud'],t:'kn',tide:'low',r:.15,sp:.3,f:"Not a true crab at all. Horseshoe crabs have been around for over 400 million years and have blue blood. Recorded here, but rarely seen."},
+ {id:'monitor',n:'Asian water monitor',s:'Varanus salvator',g:'Mud and water',z:['lagoon','edge','mangrove'],t:'dy',r:.8,sp:.6,f:"One of the world's biggest lizards and a strong swimmer. It patrols the channels and banks looking for anything it can eat."},
+ {id:'firefly',n:'Fireflies',s:'Family Lampyridae',g:'Bugs and plants',z:['mangrove','edge'],t:'n',r:.9,sp:.5,f:"Small beetles that flash light to find a mate. In some mangroves whole trees blink together."},
+ {id:'weaverant',n:'Weaver ant',s:'Oecophylla smaragdina',g:'Bugs and plants',z:['garden','mangrove'],t:'dy',r:.7,sp:.5,f:"Teams of these ants pull leaves together while others glue them with silk from their larvae, building leaf nests in the trees."},
+ {id:'bruguiera',n:'Bruguiera hainesii',s:'Bruguiera hainesii',g:'Bugs and plants',z:['fixed'],t:'dykn',r:0,sp:0,st:'Critically endangered',f:"A very rare mangrove tree that has been planted at the wetland to help save it. It's one of the three threatened species that earned the site its Ramsar listing."}
+];
+const byId=Object.fromEntries(SP.map(s=>[s.id,s]));
+
+/* ---------- geography (metres east/north of the site centre) ---------- */
+const LAT0=5.9856,LON0=116.0867,MLAT=111320,MLON=111320*Math.cos(LAT0*Math.PI/180);
+const toLL=m=>[LAT0+m[1]/MLAT,LON0+m[0]/MLON];
+const toM=(lat,lon)=>[(lon-LON0)*MLON,(lat-LAT0)*MLAT];
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const RANGE=35; // metres to spot
+/* habitat spots: rough placements until real map data is available */
+const SPOTS=[
+ ['lagoon',-40,30],['lagoon',25,65],['edge',-95,10],['edge',65,-10],['edge',0,-55],
+ ['mud',-70,-30],['mud',45,105],['mangrove',150,120],['mangrove',-150,150],['mangrove',165,-80],
+ ['mangrove',-160,-125],['mangrove',85,185],['fern',-200,-40],['pond',190,-170],['garden',0,-210],['garden',-70,-200]
+].map(([z,x,y],i)=>({i,z,p:[x,y]}));
+const PLANT=[75,-75],TOWER=[120,130];
+const HC={lagoon:'#2f88a0',edge:'#5f8f45',mud:'#a9875c',mangrove:'#1f6b44',fern:'#7aa548',pond:'#3fa0b4',garden:'#9cc77a'};
+const ZN={lagoon:'open water',edge:'the water\u2019s edge',mud:'the mudflats',mangrove:'the mangrove forest',fern:'the fern beds',pond:'the pond',garden:'the gardens'};
+const SIGN={lagoon:'Ripples on the water',edge:'Movement at the edge',mud:'Something on the mud',mangrove:'A rustle in the mangroves',fern:'Ferns swaying',pond:'Ripples on the pond',garden:'A flutter in the trees',sky:'A shadow overhead',fixed:'A marked young tree'};
+function spotZone(sp){if(sp.z==='mud')return tideNow()==='low'?'mud':'edge';return sp.z;}
+function nearestSpot(p){let b=null;for(const s of SPOTS){const d=dist(s.p,p);if(!b||d<b.d)b={s,d};}return b;}
+/* ---------- state ---------- */
+let S={found:{},photos:0,walked:0,pos:[0,-205],time:'auto',tide:'auto'};
+const runtime={signs:[],walking:null,enc:null,gps:null,fix:null};
+function load(){try{const d=JSON.parse(localStorage.getItem('bakau-spotter-gps')||'null');if(d)S=Object.assign(S,d);}catch(e){}}
+function save(){try{localStorage.setItem('bakau-spotter-gps',JSON.stringify(S));}catch(e){}}
+/* ---------- conditions ---------- */
+function timeNow(){if(S.time!=='auto')return S.time;const h=new Date().getHours();return h<6||h>=19?'n':h<9?'d':h<17?'y':'k';}
+function tideNow(){if(S.tide!=='auto')return S.tide;const ph=(Date.now()/3.6e6%12.42)/12.42;return ph<.5?'low':'high';}
+const TN={d:'Dawn',y:'Day',k:'Dusk',n:'Night'};
+function migrants(){const m=new Date().getMonth();return m>=8||m<=3;}
+/* ---------- map ---------- */
+const map=L.map('map',{zoomControl:true,maxBounds:L.latLngBounds(toLL([-1500,-1500]),toLL([1500,1500])),minZoom:15,maxZoom:19}).setView(toLL([0,0]),17);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+const ICON={lagoon:'<circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="1.5"/>',pond:'<circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="1.5"/>',edge:'<path d="M4 18Q12 4 20 18" stroke="#fff" stroke-width="2.5" fill="none"/>',mud:'<circle cx="8" cy="13" r="3" fill="#fff"/><circle cx="15" cy="9" r="2.5" fill="#fff"/><circle cx="16" cy="16" r="2" fill="#fff"/>',mangrove:'<path d="M12 4Q20 8 18 14H6Q4 8 12 4Z" fill="#fff"/><path d="M12 14V20M8 20L12 15L16 20" stroke="#fff" stroke-width="2" fill="none"/>',fern:'<path d="M12 20V5M12 8L7 5M12 11L6 9M12 14L7 13M12 8L17 5M12 11L18 9M12 14L17 13" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>',garden:'<circle cx="12" cy="10" r="6" fill="#fff"/><path d="M12 16V21" stroke="#fff" stroke-width="2.5"/>'};
+for(const s of SPOTS){L.circle(toLL(s.p),{radius:22,color:HC[s.z],weight:2,fillOpacity:.25,interactive:false}).addTo(map);L.marker(toLL(s.p),{interactive:false,icon:L.divIcon({className:'',iconSize:[30,30],html:`<div class="hs" style="background:${HC[s.z]}"><svg viewBox="0 0 24 24">${ICON[s.z]}</svg></div>`})}).addTo(map);}
+L.marker(toLL(PLANT),{interactive:false,icon:L.divIcon({className:'',iconSize:[30,30],html:`<div class="hs" style="background:#2f7a4c"><svg viewBox="0 0 24 24"><path d="M9 20V4" stroke="#fff" stroke-width="2.5"/><path d="M10 4L20 8L10 12Z" fill="#ff8a3d"/></svg></div>`})}).addTo(map);
+const rangeC=L.circle(toLL(S.pos),{radius:RANGE,color:'#0fa9cc',weight:2,dashArray:'6 6',fillOpacity:.12,interactive:false}).addTo(map);
+const meM=L.marker(toLL(S.pos),{interactive:false,zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[22,22],html:'<div class="me"></div>'})}).addTo(map);
+const signLayer=L.layerGroup().addTo(map);
+const shade=L.rectangle(L.latLngBounds(toLL([-3000,-3000]),toLL([3000,3000])),{stroke:false,fillColor:'#071433',fillOpacity:0,interactive:false}).addTo(map);
+function signSvg(s,near){
+  let g='';
+  if(s.z==='lagoon'||s.z==='pond')g='<circle r="9" fill="none" stroke="#fff" stroke-width="3"/><circle r="18" fill="none" stroke="#fff" stroke-width="2" opacity=".7" class="pulse"/>';
+  else if(s.z==='mud')g='<circle r="7" cx="-8" fill="#f4e6c8" stroke="#5a3f25" stroke-width="1.5"/><circle r="5" cx="6" cy="-6" fill="#f4e6c8" stroke="#5a3f25" stroke-width="1.5"/><circle r="4" cx="7" cy="7" fill="#f4e6c8" stroke="#5a3f25" stroke-width="1.5"/>';
+  else if(s.z==='sky')g='<path d="M-22 0Q-10 -10 0 0Q10 -10 22 0Q10 -4 0 6Q-10 -4 -22 0Z" fill="#06130e" opacity=".7" class="pulse"/>';
+  else if(s.z==='fixed')g='<path d="M-3 14V-18" stroke="#fff" stroke-width="4"/><path d="M-1 -18L20 -11L-1 -4Z" fill="#ff8a3d"/>';
+  else g='<g class="pulse"><path d="M-14 6Q-14 -14 0 -16Q-2 0 -14 6Z" fill="#b9e07c" stroke="#1f4d2a" stroke-width="1.5"/><path d="M14 6Q14 -14 0 -16Q2 0 14 6Z" fill="#8fcf5a" stroke="#1f4d2a" stroke-width="1.5"/></g>';
+  const ring=near?'<circle r="24" fill="#ff8a3d33" stroke="#ff8a3d" stroke-width="4" class="pulse"/>':'<circle r="22" fill="#0f3d3366"/>';
+  return `<svg viewBox="-22 -22 44 44">${ring}${g}</svg>`;
+}
+let signSig='';
+function drawDynamic(){
+  const sig=runtime.signs.map(s=>s.key+(dist(s.p,S.pos)<=RANGE?'n':'')).join();
+  if(sig!==signSig){signSig=sig;signLayer.clearLayers();
+  for(const s of runtime.signs){
+    const near=dist(s.p,S.pos)<=RANGE;
+    const m=L.marker(toLL(s.p),{keyboard:false,icon:L.divIcon({className:'',iconSize:[44,44],html:`<div class="sg">${signSvg(s,near)}</div>`})});
+    m.on('click',()=>trySign(s.key));m.addTo(signLayer);
+  }}
+  meM.setLatLng(toLL(S.pos));rangeC.setLatLng(toLL(S.pos));
+  const t=timeNow(),op=t==='n'?.45:t==='y'?0:.15;
+  shade.setStyle({fillOpacity:op});
+}
+/* ---------- spawning ---------- */
+let keyN=0;
+function eligible(z,nearTower){
+  const t=timeNow(),td=tideNow(),mig=migrants();
+  return SP.filter(s=>s.r>0&&s.t.includes(t)&&(!s.tide||s.tide===td)&&(s.z.includes(z)||s.z.includes('sky'))).map(s=>{
+    let w=s.r*(s.z.includes(z)?1:.35);if(s.z.includes('sky')&&nearTower)w*=3;if(s.m&&!mig)w*=.1;if(!S.found[s.id])w*=1.4;return [s,w];});
+}
+function pick(list){const tot=list.reduce((a,b)=>a+b[1],0);let x=Math.random()*tot;for(const [s,w] of list){if((x-=w)<=0)return s;}return list[0]?.[0];}
+function spawn(){
+  const near=SPOTS.filter(s=>dist(s.p,S.pos)<170);if(!near.length)return;
+  for(let tries=0;tries<10;tries++){
+    const sp=near[Math.floor(Math.random()*near.length)];
+    const ang=Math.random()*Math.PI*2,r=4+Math.random()*16,p=[sp.p[0]+Math.cos(ang)*r,sp.p[1]+Math.sin(ang)*r];
+    if(runtime.signs.some(s=>dist(s.p,p)<12))continue;
+    const z=spotZone(sp),spc=pick(eligible(z,dist(p,TOWER)<120));if(!spc)continue;
+    const skyOnly=spc.z.includes('sky')&&!spc.z.includes(z);
+    runtime.signs.push({key:'s'+(keyN++),p,z:skyOnly?'sky':z,sp:spc.id,until:Date.now()+(90+Math.random()*90)*1000});return;
+  }
+}
+function ensureFixed(){if(!runtime.signs.some(s=>s.sp==='bruguiera')&&!runtime.recentPlant)runtime.signs.push({key:'fixed',p:PLANT.slice(),z:'fixed',sp:'bruguiera',until:Infinity});}
+/* ---------- moving ---------- */
+function walkTo(p){if(runtime.enc||runtime.fix)return;runtime.walking={to:p};}
+let last=performance.now();
+function frame(now){
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+  const w=runtime.walking;
+  if(w){const d=dist(S.pos,w.to),step=60*dt;if(d<=step){S.walked+=d;S.pos=w.to.slice();runtime.walking=null;save();}else{S.pos=[S.pos[0]+(w.to[0]-S.pos[0])/d*step,S.pos[1]+(w.to[1]-S.pos[1])/d*step];S.walked+=step;}
+    meM.setLatLng(toLL(S.pos));rangeC.setLatLng(toLL(S.pos));
+    if(now-(runtime.lastDraw||0)>400){runtime.lastDraw=now;drawDynamic();panel();}}
+  if(runtime.enc)camFrame(now,dt);
+  requestAnimationFrame(frame);
+}
+function setMode(){
+  const f=runtime.fix;
+  $('mode').textContent=f?`GPS on, accurate to about ${Math.round(f.acc)} m`:(runtime.gps!==null?'Waiting for GPS. Tap the map to move.':'Explore mode: tap the map to move');
+}
+function onFix(pos){
+  const m=toM(pos.coords.latitude,pos.coords.longitude),acc=pos.coords.accuracy||99;
+  const away=Math.hypot(...m);
+  if(away>1200){runtime.fix=null;$('gpsnote').textContent=`You're about ${(away/1000).toFixed(1)} km from the wetland, so tap the map to move.`;setMode();return;}
+  const prev=runtime.fix?S.pos:null;
+  runtime.fix={acc};runtime.walking=null;
+  if(prev){const d=dist(prev,m);if(d<60&&d>Math.min(8,acc/2))S.walked+=d;}
+  S.pos=m;save();
+  $('gpsnote').textContent=acc>40?'GPS signal is weak here. Open sky helps.':'Walk the boardwalk to move.';
+  if(!runtime.follow){runtime.follow=true;map.panTo(toLL(S.pos));}
+  setMode();drawDynamic();panel();
+}
+function useGPS(){
+  if(!navigator.geolocation){$('gpsnote').textContent="This browser can't share location, so tap the map to move.";return;}
+  if(runtime.gps!==null&&runtime.gps!==undefined)return;
+  $('gpsnote').textContent='Asking for your location...';
+  runtime.gps=navigator.geolocation.watchPosition(onFix,err=>{
+    runtime.gps=null;runtime.fix=null;
+    $('gpsnote').textContent=err.code===1?'Location is turned off for this site. Allow it in your browser settings, or tap the map to move.':"Couldn't get a GPS fix yet. Tap the map to move meanwhile.";setMode();
+  },{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+  setMode();
+}
+/* ---------- panel ---------- */
+function bearing(a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const dirs=['east','north-east','north','north-west','west','south-west','south','south-east'];return dirs[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];}
+let lastNear='';
+function panel(){
+  const ns=nearestSpot(S.pos);$('where').textContent=Math.hypot(...S.pos)>400?'Outside the wetland':ns.d<40?'Near '+ZN[spotZone(ns.s)]:'Between habitat spots';
+  const list=runtime.signs.map(s=>({s,d:dist(s.p,S.pos)})).filter(o=>o.d<180).sort((a,b)=>a.d-b.d).slice(0,5);
+  const sig=list.map(o=>o.s.key+(o.d<=RANGE?'n':'f')+Math.round(o.d/5)).join();
+  if(sig!==lastNear){lastNear=sig;
+    $('near').innerHTML=list.length?list.map(({s,d})=>{const n=d<=RANGE;return `<div class="ni"><div class="t"><b>${SIGN[s.z]}</b><span class="muted">${Math.round(d)} m ${bearing(S.pos,s.p)}</span></div><button data-k="${s.key}" class="${n?'':'far'}">${n?'Spot it':runtime.fix?'Show me':'Go there'}</button></div>`}).join(''):'<div class="muted">Nothing stirring close by. Walk towards a habitat spot, or try another time of day.</div>';
+  }
+  const t=timeNow(),td=tideNow();$('clock').textContent=TN[t];$('tidepill').textContent=td==='low'?'Low tide':'High tide';
+  const n=Object.keys(S.found).length;$('sFound').textContent=n;$('sPhotos').textContent=S.photos;$('sWalk').textContent=(S.walked>=1000?(S.walked/1000).toFixed(1)+' km':Math.round(S.walked)+' m');
+  $('prog').style.width=(n/SP.length*100)+'%';
+}
+function chips(){
+  const T=[['auto','Now'],['d','Dawn'],['y','Day'],['k','Dusk'],['n','Night']],D=[['auto','Tide auto'],['low','Low tide'],['high','High tide']];
+  $('times').innerHTML=T.map(([k,l])=>`<button class="chip" data-time="${k}" aria-pressed="${S.time===k}">${l}</button>`).join('');
+  $('tides').innerHTML=D.map(([k,l])=>`<button class="chip" data-tide="${k}" aria-pressed="${S.tide===k}">${l}</button>`).join('');
+  $('condnote').textContent=(S.time==='auto'?'Time follows your clock. ':'')+(S.tide==='auto'?'Tide is simulated on a 12.4 hour cycle, not real tide times. ':'')+(migrants()?'Migrant birds are in, September to April.':'Most migrant birds are away until September.');
+}
+const TIPS=["Low tide uncovers the mudflats: that's when mudskippers, fiddler crabs and waders come out.","The purple herons nest in the fern beds. The bird hide looks over them.","From the observation tower, watch the sky for birds of prey.","Night brings out night herons, mud lobsters and fireflies.","Look for the flag at the rare mangrove planting: it holds one of the site's threatened species.","Move slowly and quietly. Real animals here are easy to scare."];
+let tipI=0;function showTip(){$('tip').textContent=TIPS[tipI++%TIPS.length];}
+let tt;function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',3200);}
+/* ---------- camera ---------- */
+const SCN={lagoon:'linear-gradient(#7cc7d9,#2e7f93 55%,#22606f)',pond:'linear-gradient(#8fd0dd,#3a8f9c 55%,#2a6a74)',edge:'linear-gradient(#9fd3b5,#5f8f45 55%,#3d6a3a)',mud:'linear-gradient(#a7d6e0,#b89365 52%,#7a5a3a)',mangrove:'linear-gradient(#5b9a6a,#235c3e 60%,#163f2b)',fern:'linear-gradient(#a6d48a,#6f9e40 60%,#4d7a2c)',garden:'linear-gradient(#bfe4f0,#9cc77a 60%,#6f9e50)',sky:'linear-gradient(#5fb3e0,#a8dcf2)',fixed:'linear-gradient(#a6d4b8,#3b7a4c 60%,#2a5a38)'};
+function openCam(sign){
+  const sp=byId[sign.sp];runtime.walking=null;
+  const night=timeNow()==='n';
+  $('scene').style.background=(night&&sign.z!=='sky'?'linear-gradient(#0c1a2a,#0a2a24)':SCN[sign.z]);
+  $('animal').innerHTML=A[sp.id]();
+  $('camTitle').textContent=SIGN[sign.z];
+  $('camsay').textContent='Keep it inside the frame and shoot when the focus bar is full.';
+  const fixed=sp.sp===0;
+  runtime.enc={sign,sp,x:fixed?50:15+Math.random()*70,y:fixed?50:20+Math.random()*60,tx:50,ty:50,pause:0,shots:3,speed:sp.sp,ph:Math.random()*6,done:false,fixed};
+  newTarget();$('shoot').disabled=false;$('shoot').textContent='Take photo (3 left)';
+  $('cam').classList.add('on');$('shoot').focus();
+}
+function newTarget(){const e=runtime.enc;e.tx=10+Math.random()*80;e.ty=15+Math.random()*70;e.pause=Math.random()<.35?0.6+Math.random()*1.4:0;}
+function camFrame(now,dt){
+  const e=runtime.enc;if(e.done)return;
+  const sc=$('scene'),W=sc.clientWidth,H=sc.clientHeight;
+  if(!e.fixed){
+    if(e.pause>0)e.pause-=dt;else{const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy),v=e.speed*22*dt;if(d<v){e.x=e.tx;e.y=e.ty;newTarget();}else{e.x+=dx/d*v;e.y+=dy/d*v;}}
+  }
+  const ax=e.x/100*W-75,ay=e.y/100*H-62;
+  $('animal').style.transform=`translate(${ax.toFixed(1)}px,${ay.toFixed(1)}px)${e.tx<e.x?' scaleX(-1)':''}`;
+  const f=(Math.sin(now/1000*2.6+e.ph)+1)/2;e.f=f;
+  $('fbar').style.width=(f*100).toFixed(0)+'%';$('ret').classList.toggle('sharp',f>.8);
+}
+function shoot(){
+  const e=runtime.enc;if(!e||e.done||e.shots<=0)return;
+  const fl=$('flash');fl.style.opacity=.85;setTimeout(()=>fl.style.opacity=0,90);
+  e.shots--;const sc=$('scene');
+  const dx=(e.x-50)/100*sc.clientWidth,dy=(e.y-50)/100*sc.clientHeight;
+  const c=Math.max(0,1-Math.hypot(dx,dy)/120),q=c*(.45+.55*e.f);
+  const stars=q>.72?3:q>.48?2:q>.24?1:0;
+  if(stars){
+    e.done=true;const sp=e.sp,prev=S.found[sp.id];const isNew=!prev;
+    S.found[sp.id]={stars:Math.max(stars,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now()};S.photos++;save();
+    runtime.signs=runtime.signs.filter(s=>s!==e.sign);if(sp.id==='bruguiera'){runtime.recentPlant=Date.now();}
+    $('camTitle').textContent=sp.n;
+    $('camsay').innerHTML=`${'★'.repeat(stars)}${'☆'.repeat(3-stars)} ${isNew?'New for your field guide!':'Another photo for your collection.'}<br><span style="font-weight:400">${sp.f}</span>`;
+    $('shoot').textContent='Back to the map';$('shoot').disabled=false;e.close=true;
+  }else if(e.shots>0){
+    e.speed*=1.25;newTarget();
+    $('camsay').textContent=c<.2?'It was outside the frame. Wait for it to come back to the middle.':'Too blurry. Wait for the focus bar to fill.';
+    $('shoot').textContent=`Take photo (${e.shots} left)`;
+  }else{
+    e.done=true;runtime.signs=runtime.signs.filter(s=>s!==e.sign);
+    $('camsay').textContent='It slipped away into the mangroves. There will be others.';
+    $('shoot').textContent='Back to the map';e.close=true;
+  }
+  panel();
+}
+function closeCam(){$('cam').classList.remove('on');runtime.enc=null;drawDynamic();panel();}
+/* ---------- guide ---------- */
+function openGuide(id){
+  const groups=['Birds','Mud and water','Bugs and plants'];
+  $('glist').innerHTML=groups.map(g=>`<h3 style="font:800 20px 'Baloo 2',sans-serif;margin:18px 0 10px">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'}" data-sp="${s.id}">${A[s.id]()}<b>${f?s.n:'Not found yet'}</b><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
+  $('gTitle').textContent=`Field guide: ${Object.keys(S.found).length} of ${SP.length}`;
+  showDetail(id);$('guide').classList.add('on');$('closeGuide').focus();
+}
+function showDetail(id){
+  const d=$('detail');const s=byId[id];const f=s&&S.found[id];
+  if(!f){d.classList.remove('on');return;}
+  const when=s.t==='dykn'?'Any time':[...s.t].map(k=>TN[k]).join(', ');
+  d.innerHTML=`${A[s.id]()}<div><h3>${s.n}</h3><i>${s.s}</i><div>${s.st?`<span class="tag">${s.st}</span>`:''}<span class="tag c">${'★'.repeat(f.stars)}${'☆'.repeat(3-f.stars)} best photo</span></div><p>${s.f}</p><p class="muted" style="color:#a9d3c6">Best time in the game: ${when}${s.tide?', '+s.tide+' tide':''}. Photographed ${f.n} time${f.n>1?'s':''}.</p></div>`;
+  d.classList.add('on');d.scrollIntoView({block:'nearest'});
+}
+
+/* ---------- events ---------- */
+function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s)return;if(dist(s.p,S.pos)<=RANGE)openCam(s);else if(runtime.fix){map.panTo(toLL(s.p));toast(`Walk about ${Math.round(dist(s.p,S.pos))} m ${bearing(S.pos,s.p)} to get close enough.`);}else walkTo(s.p);}
+map.on('click',ev=>{if(runtime.fix){toast('GPS is on, so walk to move.');return;}walkTo(toM(ev.latlng.lat,ev.latlng.lng));});
+$('recenter').addEventListener('click',()=>map.panTo(toLL(S.pos)));
+$('near').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)trySign(b.dataset.k);});
+function resetSigns(){runtime.signs=runtime.signs.filter(s=>s.sp==='bruguiera');save();chips();for(let i=0;i<3;i++)spawn();drawDynamic();panel();}
+$('times').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.time=b.dataset.time;resetSigns();});
+$('tides').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.tide=b.dataset.tide;resetSigns();});
+$('shoot').addEventListener('click',()=>{if(runtime.enc?.close)closeCam();else shoot();});
+$('leave').addEventListener('click',closeCam);
+$('openGuide').addEventListener('click',()=>openGuide());
+$('closeGuide').addEventListener('click',()=>$('guide').classList.remove('on'));
+$('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
+$('gps').addEventListener('click',useGPS);
+addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else $('guide').classList.remove('on');}});
+/* ---------- loop ---------- */
+function tick(){
+  const now=Date.now();
+  if(runtime.recentPlant&&now-runtime.recentPlant>90000)runtime.recentPlant=0;
+  runtime.signs=runtime.signs.filter(s=>s.until>now||runtime.enc?.sign===s);
+  ensureFixed();
+  const close=runtime.signs.filter(s=>dist(s.p,S.pos)<170&&s.sp!=='bruguiera').length;
+  if(close<3||(runtime.signs.length<10&&Math.random()<.2))spawn();
+  drawDynamic();panel();
+}
+load();chips();showTip();setInterval(showTip,20000);setMode();
+for(let i=0;i<4;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
+if(!Object.keys(S.found).length)toast('Tap "Use my GPS" at the wetland, or tap the map to explore from anywhere.');
+}
+</script>
+</body>
+</html>
