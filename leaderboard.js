@@ -5,7 +5,7 @@ const LB={enabled:!!(C.supabaseUrl&&C.supabaseAnonKey),client:null,user:null,rea
 const BAD=['fuck','shit','bitch','cunt','dick','porn','sex','nazi','rape','babi','bodoh','pukimak','puki','sial','lancau','kontol','anjing'];
 /* 3 to 16 letters, numbers, spaces or underscores, with no rude words */
 LB.validName=function(n){n=(n||'').trim().replace(/\s+/g,' ');if(!/^[A-Za-z0-9 _]{3,16}$/.test(n))return null;const flat=n.toLowerCase().replace(/[^a-z]/g,'');if(BAD.some(b=>flat.includes(b)))return null;return n;};
-function loadLib(){return new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';s.onload=res;s.onerror=()=>rej(new Error('library'));document.head.appendChild(s);});}
+function loadLib(){return new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';s.onload=res;s.onerror=()=>rej(new Error('library'));document.head.appendChild(s);});}
 LB.init=function(){
   if(!LB.enabled)return Promise.resolve(false);
   if(!LB.ready)LB.ready=(async()=>{
