@@ -33,3 +33,14 @@ grant usage on schema public to anon, authenticated;
 grant select on public.leaderboard, public.arena to anon, authenticated;
 grant insert, update on public.leaderboard to authenticated;
 grant update on public.arena to authenticated;
+
+-- One name per player: names are unique (ignoring capitals) and can't be changed once chosen.
+create unique index if not exists leaderboard_nickname_unique on public.leaderboard (lower(nickname));
+create or replace function public.keep_nickname() returns trigger language plpgsql as $$
+begin
+  new.nickname := old.nickname;
+  new.id := old.id;
+  return new;
+end $$;
+drop trigger if exists keep_nickname on public.leaderboard;
+create trigger keep_nickname before update on public.leaderboard for each row execute function public.keep_nickname();

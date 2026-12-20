@@ -249,16 +249,22 @@ function renderRanger(){
   $('badges').innerHTML=BADGES.map(b=>{const ok=W.badgeEarned(b,S);const prog=b.set?` (${b.set.filter(id=>S.found[id]).length} of ${b.set.length})`:'';return `<div class="badge ${ok?'':'lock'}">${badgeSvg(b)}<b>${b.n}</b><span>${ok?'Earned':b.d+prog}</span></div>`;}).join('');
 }
 function myRow(){const n=Object.keys(S.found).length;return {nickname:S.nick,species:n,score:W.score(S),rank:W.rankFor(n)[1]};}
-function syncScore(){if(!LB.enabled||!S.nick)return;LB.submit(myRow()).catch(()=>{});}
+function syncScore(){if(!LB.enabled||!S.nickLocked)return;LB.submit(myRow()).catch(e=>console.error('Score sync failed',e));}
 async function renderLB(){
   const box=$('lbox'),n=Object.keys(S.found).length,sc=W.score(S);
-  $('mine').innerHTML=`<div class="mycard"><div class="place" id="myPlace">-</div><b>${esc(S.nick||'You')}</b><span>${W.rankFor(n)[1]} · ${n} animal${n===1?'':'s'} · score ${sc}</span></div>`;
-  if(!LB.enabled){$('myPlace').textContent='-';box.innerHTML='<p class="muted">The shared leaderboard switches on once its online scoreboard is connected. Your rank, badges and score are saved on this phone meanwhile.</p><p class="muted">Your score: <b>'+W.score(S)+'</b></p>';return;}
-  box.innerHTML=`<p class="muted">Pick a nickname to join the board. Use 3 to 16 letters or numbers, and keep it friendly.</p><div class="field"><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Your nickname" value="${esc(S.nick||'')}"><button id="saveNick">Save</button></div><div id="lbt" class="muted" style="margin-top:8px">Loading the leaderboard...</div>`;
-  $('saveNick').onclick=async()=>{const v=LB.validName($('nick').value);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}S.nick=v;save();try{await LB.submit(myRow());toast('You are on the leaderboard.');renderLB();}catch(e){console.error('Leaderboard save failed',e);toast("Couldn't save to the leaderboard: "+LB.why(e));}};
+  if(!LB.enabled){$('mine').innerHTML='';box.innerHTML='<p class="muted">The shared leaderboard switches on once its online scoreboard is connected. Your rank, badges and score are saved on this phone meanwhile.</p><p class="muted">Your score: <b>'+sc+'</b></p>';return;}
+  box.innerHTML='<div id="lbt" class="muted">Loading the leaderboard...</div>';
+  /* one name per player: once a row exists for this phone, the name is fixed */
+  if(!S.nickLocked){try{const r=await LB.me();if(r){S.nick=r.nickname;S.nickLocked=true;save();}}catch(e){}}
+  const card=nm=>`<div class="mycard"><div class="place" id="myPlace">-</div><b>${esc(nm)}</b><span>${W.rankFor(n)[1]} · ${n} animal${n===1?'':'s'} · score ${sc}</span></div>`;
+  if(S.nickLocked){$('mine').innerHTML=card(S.nick);syncScore();}
+  else{$('mine').innerHTML=`<div class="mycard"><div class="place" id="myPlace">?</div><b>Join the leaderboard</b><span>Pick a name once. It can't be changed later, so choose carefully. Use 3 to 16 letters or numbers, and keep it friendly.</span></div><div class="field" style="margin-bottom:12px"><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Your ranger name"><button id="saveNick">Join</button></div>`;
+    $('saveNick').onclick=async()=>{const v=LB.validName($('nick').value);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}
+      $('saveNick').disabled=true;try{await LB.join({...myRow(),nickname:v});S.nick=v;S.nickLocked=true;save();toast(`Welcome to the leaderboard, ${v}!`);renderLB();}
+      catch(e){console.error('Leaderboard join failed',e);$('saveNick').disabled=false;toast(LB.taken(e)?'That name is already taken. Try another one.':"Couldn't join the leaderboard: "+LB.why(e));}};}
   try{const rows=await LB.top();const me=LB.user&&LB.user.id;
     $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''} top${i+1}"><td>${i+1}</td><td>${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
-    if(S.nick){try{$('myPlace').textContent='#'+await LB.place(sc);}catch(e){}}else $('myPlace').textContent='?';
+    if(S.nickLocked){try{$('myPlace').textContent='#'+await LB.place(sc);}catch(e){}}
   }catch(e){console.error('Leaderboard load failed',e);$('lbt').textContent="Couldn't load the leaderboard: "+LB.why(e);}
 }
 /* ---------- Learning Centre: the animal guide opens only here ---------- */
@@ -298,7 +304,7 @@ async function openStage(){
 }
 async function claim(id){
   const lv=S.found[id].lvl||1,row={holder_name:S.nick||'Ranger',species:id,lvl:lv};
-  if(LB.enabled){if(!S.nick){toast('Pick a nickname on the Leaderboard screen first, so others can see who holds the stage.');return false;}try{await LB.claimStage(row);}catch(e){console.error('Stage claim failed',e);toast("Couldn't update the online stage: "+LB.why(e));return false;}}
+  if(LB.enabled){if(!S.nickLocked){toast('Join the leaderboard with a name first, so others can see who holds the stage.');return false;}try{await LB.claimStage(row);}catch(e){console.error('Stage claim failed',e);toast("Couldn't update the online stage: "+LB.why(e));return false;}}
   else{S.stageLocal={...row,holder_id:null,mine:true};save();}
   return true;
 }

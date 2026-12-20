@@ -17,7 +17,11 @@ LB.init=function(){
   })().catch(e=>{LB.ready=null;throw e;});
   return LB.ready;
 };
-LB.submit=async function(row){await LB.init();const {error}=await LB.client.from('leaderboard').upsert({id:LB.user.id,nickname:row.nickname,species:row.species,score:row.score,rank:row.rank,updated_at:new Date().toISOString()});if(error)throw error;};
+/* score updates only; the name stays as first chosen */
+LB.submit=async function(row){await LB.init();const {error}=await LB.client.from('leaderboard').update({species:row.species,score:row.score,rank:row.rank,updated_at:new Date().toISOString()}).eq('id',LB.user.id);if(error)throw error;};
+LB.me=async function(){await LB.init();const {data,error}=await LB.client.from('leaderboard').select('nickname').eq('id',LB.user.id).maybeSingle();if(error)throw error;return data;};
+LB.join=async function(row){await LB.init();const {error}=await LB.client.from('leaderboard').insert({id:LB.user.id,nickname:row.nickname,species:row.species,score:row.score,rank:row.rank});if(error)throw error;};
+LB.taken=e=>!!e&&(e.code==='23505'||/duplicate key|unique/i.test(String(e.message||'')));
 LB.top=async function(){await LB.init();const {data,error}=await LB.client.from('leaderboard').select('id,nickname,species,score,rank').order('score',{ascending:false}).limit(20);if(error)throw error;return data||[];};
 LB.getStage=async function(){await LB.init();const {data,error}=await LB.client.from('arena').select('holder_id,holder_name,species,lvl,since').eq('id','bakau-stage').maybeSingle();if(error)throw error;return data;};
 LB.claimStage=async function(row){await LB.init();const {error}=await LB.client.from('arena').update({holder_id:LB.user.id,holder_name:row.holder_name,species:row.species,lvl:row.lvl,since:new Date().toISOString()}).eq('id','bakau-stage');if(error)throw error;};
