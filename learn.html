@@ -8,7 +8,7 @@
 <meta name="description" content="Every animal you can find in Wetland Go at Kota Kinabalu Wetland: how rare it is, where and when to look, and true facts to learn before you play.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797752482">
+<link rel="stylesheet" href="style.css?v=1797752838">
 <style>
 body{overflow-x:clip}
 .hero{background:var(--deep);color:#fff;padding:max(18px,env(safe-area-inset-top,0px)) max(16px,5vw) 26px}
@@ -69,9 +69,11 @@ section.block>h2{font-size:28px}
   <section class="block">
     <h2>How finding animals works</h2>
     <div class="how">
-      <div><h3>Rarity</h3><p>Common animals turn up 10 times as often as rare ones, and uncommon ones 4 times as often. Time of day, the tide and the migrant season (September to April) change who is about.</p></div>
+      <div><h3>Rarity</h3><p>Common animals turn up 10 times as often as rare ones, and uncommon ones 4 times as often. The real time of day, the real tide and the migrant season (September to April) change who is about.</p></div>
       <div><h3>Questions</h3><p>Common animals ask 3 questions and you need 2 right. Uncommon ones ask 4 and you need 3. Rare ones ask 5 and you need 4, with harder questions.</p></div>
       <div><h3>Levels</h3><p>Each animal appears at level 1 to 5. Level 3 adds a harder question. At levels 4 and 5 you need every answer right, and level 5 adds one more question.</p></div>
+      <div><h3>Real time and tide</h3><p>Time of day follows sunrise and sunset in Kota Kinabalu, and the tide comes from a live ocean model, so low-tide animals show up when the real mudflats are out.</p></div>
+      <div><h3>Bakau Stage</h3><p>The amphitheatre by the Wetland Centre is a friendly contest spot. Place your strongest animal there, and others have to beat it to take the stage. Rarer animals and higher levels have more attack, defence and energy.</p></div>
       <div><h3>Ranks and badges</h3><p>Win animals to rise from Junior Ranger to Wetland Guardian. Finish sets, like all the herons, to earn badges.</p></div>
     </div>
   </section>
@@ -81,8 +83,8 @@ section.block>h2{font-size:28px}
     <ul class="src" id="src"></ul>
   </section>
 </div>
-<script src="art.js?v=1797752482"></script>
-<script src="data.js?v=1797752482"></script>
+<script src="art.js?v=1797752838"></script>
+<script src="data.js?v=1797752838"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -94,14 +96,14 @@ $('facts').innerHTML=facts.map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>
 function tierClass(t){return (t||'').split(' ')[0].toLowerCase();}
 function when(s){return s.t==='dykn'?'Any time':[...s.t].map(k=>W.TIMES[k]).join(', ');}
 function card(s){
-  const q=W.QZ[s.id][0];
+  const q=W.QZ[s.id][0],st=W.statFor(s.id,1);
   const where=s.z.map(z=>W.HAB[z]).join(', ');
   const tide=s.tide?`${s.tide[0].toUpperCase()+s.tide.slice(1)} tide only`:'Any tide';
   return `<article class="sp" data-g="${s.g}" data-r="${s.tier}">
     <div class="pic">${A[s.id]()}</div>
     <div><h2>${s.n}</h2><i>${s.s}</i></div>
     <div><span class="tag ${tierClass(s.tier)}">${s.tier}</span>${s.st?`<span class="tag status">${s.st}</span>`:''}${s.m?'<span class="tag">Migrant, September to April</span>':''}</div>
-    <dl><dt>Where</dt><dd>${where}</dd><dt>When</dt><dd>${when(s)}</dd><dt>Tide</dt><dd>${tide}</dd></dl>
+    <dl><dt>Where</dt><dd>${where}</dd><dt>When</dt><dd>${when(s)}</dd><dt>Tide</dt><dd>${tide}</dd>${st?`<dt>Contest</dt><dd>Attack ${st.atk}, defence ${st.def}, energy ${st.hp} at level 1</dd>`:''}</dl>
     <p>${s.f}</p>
     <div class="try"><button class="soft" data-try="${s.id}">Try a quiz question</button><div class="qbox" id="q-${s.id}" hidden><div class="q">${q[0]}</div><div class="opts">${[...q[1]].sort().map(o=>`<button data-o="${encodeURIComponent(o)}">${o}</button>`).join('')}</div><div class="ex"></div></div></div>
   </article>`;

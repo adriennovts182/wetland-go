@@ -133,3 +133,29 @@ main{position:relative;flex:1;min-height:0}
 #toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--deep);color:#fff;padding:10px 16px;border-radius:14px;font-weight:800;z-index:3000;display:none;max-width:90vw;box-shadow:0 6px 20px #0005;text-align:center}
 @media (prefers-reduced-motion:reduce){.mon .in,.mon .art,.av *,#scene #animal{animation:none!important}}
 @media(max-width:560px){#detail.on{grid-template-columns:1fr}#detail svg{max-width:240px}.top h1{font-size:20px}.top .pill.hide-s{display:none}}
+
+/* Bakau Stage */
+.stage{width:90px;height:84px;text-align:center;cursor:pointer}
+.stage svg{width:90px;height:70px;display:block}
+.stage span{display:inline-block;background:#fff;color:var(--deep);font:800 12px/1 Nunito,sans-serif;padding:3px 7px;border-radius:8px;box-shadow:0 2px 6px #0003;white-space:nowrap}
+.fighter{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 12px;align-items:center}
+.fighter .fart{grid-row:span 3;background:#e9f4ec;border-radius:14px}
+.fighter span{font-size:15px;color:var(--soft)}
+.fighter .st{font-weight:800;color:var(--deep)}
+.fart svg{width:100%;height:auto;display:block}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.pk{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:8px;text-align:left;height:auto;display:block}
+.pk svg{width:100%;height:auto;display:block;background:#e9f4ec;border-radius:10px}
+.pk b{display:block;margin-top:4px}
+.pk span{display:block;font-size:13px;color:var(--soft);font-weight:700}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.vs .side{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px;text-align:center}
+.vs .side .fart{background:#e9f4ec;border-radius:12px;margin-bottom:6px}
+.vs .side b{display:block;font-size:15px}
+.vs .side span{font-size:13px;color:var(--soft)}
+.vs .bar{margin:6px 0 2px}
+.vsx{font:800 24px "Baloo 2",sans-serif;color:var(--warm)}
+.blog{font-weight:800;margin:12px 0}
+.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.moves button{min-height:54px}
+@media(max-width:480px){.fighter{grid-template-columns:80px minmax(0,1fr)}.moves{grid-template-columns:1fr}}

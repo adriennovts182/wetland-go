@@ -27,10 +27,11 @@ const runtime={signs:[],walking:null,enc:null,gps:null,fix:null,face:1};
 function load(){try{const d=JSON.parse(localStorage.getItem('bakau-spotter-gps')||'null');if(d){S=Object.assign(S,d);if(!d.v2){S.pos=START.slice();S.v2=1;}}}catch(e){}}
 function save(){try{localStorage.setItem('bakau-spotter-gps',JSON.stringify(S));}catch(e){}}
 /* ---------- conditions ---------- */
-function timeNow(){if(S.time!=='auto')return S.time;const h=new Date().getHours();return h<6||h>=19?'n':h<9?'d':h<17?'y':'k';}
-function tideNow(){if(S.tide!=='auto')return S.tide;const ph=(Date.now()/3.6e6%12.42)/12.42;return ph<.5?'low':'high';}
+const REAL=window.WG_REAL,TEST=/[?&]test\b/.test(location.search||'');
+function timeNow(){if(TEST&&S.time&&S.time!=='auto')return S.time;return REAL.timeOfDay();}
+function tideNow(){if(TEST&&S.tide&&S.tide!=='auto')return S.tide;return REAL.tide.state().level;}
 const TN={d:'Dawn',y:'Day',k:'Dusk',n:'Night'};
-function migrants(){const m=new Date().getMonth();return m>=8||m<=3;}
+function migrants(){const m=new Date(Date.now()+8*3600e3).getUTCMonth();return m>=8||m<=3;}
 /* ---------- map ---------- */
 const map=L.map('map',{zoomControl:true,maxBounds:L.latLngBounds(toLL([-1500,-1500]),toLL([1500,1500])),minZoom:15,maxZoom:19}).setView(toLL(S.pos),18);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
@@ -147,15 +148,23 @@ function panel(){
     $('strip').innerHTML=list.length?list.map(({s,d})=>{const sp=byId[s.sp],n=d<=RANGE,known=!!S.found[sp.id];return `<button class="tk ${n?'in':''} ${known?'':'unk'}" data-k="${s.key}" aria-label="${known?sp.n:'Unknown animal'}, ${Math.round(d)} metres">${known?'':'<span class="new">New</span>'}${sp.tier==='Rare'?'<span class="new" style="left:4px;right:auto;background:#ffd24a">Rare</span>':''}${A[sp.id]()}<small>Lv ${s.lvl}</small></button>`}).join(''):`<p class="muted" style="margin:6px 0">${hid.length?`${hid.length===1?'Something is':hid.length+' animals are'} hiding nearby. The closest is to the ${bearing(S.pos,hid[0].s.p)}, so keep walking that way.`:'Nothing nearby yet. Keep walking along the boardwalk.'}</p>`;
     const inR=list.filter(o=>o.d<=RANGE).length;$('trackHint').textContent=inR?'Tap an animal to meet it':'Animals appear when you get close';
   }
-  rankUI();const t=timeNow(),td=tideNow();$('clock').textContent=TN[t];$('tidepill').textContent=td==='low'?'Low tide':'High tide';
+  rankUI();const t=timeNow(),td=tideNow();$('clock').textContent=TN[t];{const ts=REAL.tide.state();$('tidepill').textContent=(td==='low'?'Low tide':'High tide')+(!TEST&&ts.src==='live'?(ts.rising?', rising':', falling'):'');}
   const n=Object.keys(S.found).length;$('sFound').textContent=n;$('sPhotos').textContent=S.photos;$('sWalk').textContent=(S.walked>=1000?(S.walked/1000).toFixed(1)+' km':Math.round(S.walked)+' m');
   
 }
 function chips(){
-  const T=[['auto','Now'],['d','Dawn'],['y','Day'],['k','Dusk'],['n','Night']],D=[['auto','Tide auto'],['low','Low tide'],['high','High tide']];
-  $('times').innerHTML=T.map(([k,l])=>`<button class="chip" data-time="${k}" aria-pressed="${S.time===k}">${l}</button>`).join('');
-  $('tides').innerHTML=D.map(([k,l])=>`<button class="chip" data-tide="${k}" aria-pressed="${S.tide===k}">${l}</button>`).join('');
-  $('condnote').textContent=(S.time==='auto'?'Time follows your clock. ':'')+(S.tide==='auto'?'Tide is simulated on a 12.4 hour cycle, not real tide times. ':'')+(migrants()?'Migrant birds are in, September to April.':'Most migrant birds are away until September.');
+  const mig=migrants()?'Migrant birds are in, September to April.':'Most migrant birds are away until September.';
+  const sn=REAL.sun(new Date()),ts=REAL.tide.state(),T0={d:'Dawn',y:'Day',k:'Dusk',n:'Night'};
+  let tideTxt=ts.src==='live'?`${ts.level==='low'?'Low':'High'} tide, ${ts.rising?'rising':'falling'}.`+(ts.next?` Next ${ts.next.type} tide around ${REAL.fmt(ts.next.time)}.`:''):'Tide estimate only, because the live tide could not load.';
+  if(TEST){
+    const T=[['auto','Real'],['d','Dawn'],['y','Day'],['k','Dusk'],['n','Night']],D=[['auto','Real tide'],['low','Low tide'],['high','High tide']];
+    $('times').innerHTML=T.map(([k,l])=>`<button class="chip" data-time="${k}" aria-pressed="${(S.time||'auto')===k}">${l}</button>`).join('');
+    $('tides').innerHTML=D.map(([k,l])=>`<button class="chip" data-tide="${k}" aria-pressed="${(S.tide||'auto')===k}">${l}</button>`).join('');
+  }else{
+    $('times').innerHTML=`<p style="margin:0"><b>${T0[timeNow()]}</b> in Kota Kinabalu, ${REAL.fmt(new Date())}. Sunrise ${REAL.fmt(sn.rise)}, sunset ${REAL.fmt(sn.set)}.</p>`;
+    $('tides').innerHTML=`<p style="margin:0"><b>${tideTxt}</b></p>`;
+  }
+  $('condnote').innerHTML=`Tide times come from <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>, using the M\u00e9t\u00e9o-France SMOC ocean model. Its accuracy near the coast is limited, so treat them as approximate and never use them for boating. ${mig}`;
 }
 const TIPS=["Low tide uncovers the mudflats: that's when mudskippers, fiddler crabs and waders come out.","The purple herons nest in the fern beds by the bird hide.","Night brings out night herons, mud lobsters and fireflies.","Look for the rare young mangrove tree along the boardwalk: it's one of the site's threatened species.","Move slowly and quietly. Real animals here are easy to scare."];
 let tipI=0;function showTip(){$('tip').textContent=TIPS[tipI++%TIPS.length];}
@@ -224,7 +233,7 @@ function showDetail(id){
   const d=$('detail');const s=byId[id];const f=s&&S.found[id];
   if(!f){d.classList.remove('on');return;}
   const when=s.t==='dykn'?'Any time':[...s.t].map(k=>TN[k]).join(', ');
-  d.innerHTML=`${A[s.id]()}<div><h3>${s.n}</h3><i>${s.s}</i><div><span class="tag c">${chanceText(s)}</span>${s.st?`<span class="tag">${s.st}</span>`:''}<span class="tag c">${'★'.repeat(f.stars)}${'☆'.repeat(3-f.stars)} best quiz score</span><span class="tag c">Highest level won: Lv ${f.lvl||1}</span></div><p>${s.f}</p><p class="muted" style="color:#a9d3c6">Best time in the game: ${when}${s.tide?', '+s.tide+' tide':''}. Passed ${f.n} quiz${f.n>1?'zes':''}.</p></div>`;
+  d.innerHTML=`${A[s.id]()}<div><h3>${s.n}</h3><i>${s.s}</i><div><span class="tag c">${chanceText(s)}</span>${s.st?`<span class="tag">${s.st}</span>`:''}<span class="tag c">${'★'.repeat(f.stars)}${'☆'.repeat(3-f.stars)} best quiz score</span><span class="tag c">Highest level won: Lv ${f.lvl||1}</span>${W.statFor(s.id,f.lvl||1)?`<span class="tag">Attack ${W.statFor(s.id,f.lvl||1).atk} · Defence ${W.statFor(s.id,f.lvl||1).def} · Energy ${W.statFor(s.id,f.lvl||1).hp}</span>`:''}</div><p>${s.f}</p><p class="muted" style="color:#a9d3c6">Best time in the game: ${when}${s.tide?', '+s.tide+' tide':''}. Passed ${f.n} quiz${f.n>1?'zes':''}.</p></div>`;
   d.classList.add('on');d.scrollIntoView({block:'nearest'});
 }
 
@@ -251,6 +260,61 @@ async function renderLB(){
     $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''}"><td>${i+1}</td><td>${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
   }catch(e){$('lbt').textContent="Couldn't load the leaderboard right now.";}
 }
+/* ---------- Bakau Stage: friendly contest at the amphitheatre ---------- */
+const STG=W.STAGE;
+const stageIcon=L.divIcon({className:'',iconSize:[90,84],iconAnchor:[45,70],html:`<div class="stage"><svg viewBox="0 0 90 70"><ellipse cx="45" cy="62" rx="40" ry="7" fill="#000" fill-opacity=".18"/><path d="M8 56Q45 20 82 56Z" fill="#c9a227"/><path d="M16 56Q45 30 74 56Z" fill="#f2d16b"/><path d="M26 56Q45 40 64 56Z" fill="#fff3c4"/><path d="M45 6v22" stroke="#0f4a3c" stroke-width="3"/><path d="M45 7l16 5-16 5Z" fill="#ff8a3d"/></svg><span>${STG.name}</span></div>`});
+const stageM=L.marker(toLL(STG.p),{icon:stageIcon,zIndexOffset:300}).addTo(map);
+stageM.on('click',()=>openStage());
+const LOCAL_HOLDER={holder_id:null,holder_name:'Wetland Warden',species:'purpleheron',lvl:3};
+let stage={holder:null,cool:0,b:null};
+const MOVES={power:{n:'Big splash',give:1.3,take:1.25},steady:{n:'Steady move',give:1,take:1},brace:{n:'Hold firm',give:.6,take:.5}};
+function holderNow(){return S.stageLocal||LOCAL_HOLDER;}
+async function loadHolder(){if(LB.enabled){try{const h=await LB.getStage();if(h)return h;}catch(e){}}return holderNow();}
+function fighterCard(id,lvl,label){const st=W.statFor(id,lvl),sp=byId[id];return `<div class="fighter"><div class="fart">${A[id]()}</div><b>${esc(label)}</b><span>${sp.n}, Lv ${lvl}</span><span class="st">Attack ${st.atk} · Defence ${st.def} · Energy ${st.hp}</span></div>`;}
+async function openStage(){
+  const d=dist(S.pos,STG.p);
+  if(d>STG.range){toast(`${STG.name} is about ${Math.round(d)} m away, at ${STG.where}. Walk there to take part.`);if(!runtime.fix)walkTo(STG.p);return;}
+  $('arena').classList.add('on');$('stageBody').innerHTML='<p class="muted">Checking who holds the stage...</p>';
+  const h=await loadHolder();stage.holder=h;
+  const mine=LB.enabled?(LB.user&&h.holder_id===LB.user.id):(S.stageLocal&&S.stageLocal.mine);
+  const own=Object.keys(S.found).filter(id=>W.STATS[id]);
+  let html=`<p class="muted">${STG.name} is ${STG.where}. Place your strongest animal here, and anyone who wants the stage has to beat it in a friendly contest. ${LB.enabled?'Every player sees the same holder.':'Until the online scoreboard is connected, the stage is held on this phone only.'}</p>`;
+  html+=`<h3 class="gh">Holding the stage now</h3>`+fighterCard(h.species,h.lvl,h.holder_name||'Wetland Warden');
+  if(mine)html+=`<p><b>You hold the stage.</b> Other rangers have to beat your ${byId[h.species].n.toLowerCase()} to take it.</p>`;
+  if(!own.length)html+=`<p>Win an animal's quiz first, then come back to challenge the stage.</p>`;
+  else if(Date.now()<stage.cool)html+=`<p>Your animals are resting. Try again in ${Math.ceil((stage.cool-Date.now())/1000)} seconds.</p>`;
+  else{html+=`<h3 class="gh">${mine?'Swap in a different animal':'Pick your challenger'}</h3><div class="pick">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk" data-pk="${id}">${A[id]()}<b>${byId[id].n}</b><span>Lv ${lv} · A ${st.atk} · D ${st.def} · E ${st.hp}</span></button>`;}).join('')}</div>`;}
+  $('stageBody').innerHTML=html;$('closeArena').focus();
+}
+async function claim(id){
+  const lv=S.found[id].lvl||1,row={holder_name:S.nick||'Ranger',species:id,lvl:lv};
+  if(LB.enabled){if(!S.nick){toast('Pick a nickname on your Ranger card first, so others can see who holds the stage.');return false;}try{await LB.claimStage(row);}catch(e){toast("Couldn't reach the online stage. Try again in a moment.");return false;}}
+  else{S.stageLocal={...row,holder_id:null,mine:true};save();}
+  return true;
+}
+function startBattle(id){
+  const h=stage.holder,mine=LB.enabled?(LB.user&&h.holder_id===LB.user.id):(S.stageLocal&&S.stageLocal.mine);
+  if(mine){claim(id).then(ok=>{if(ok){toast(`Your ${byId[id].n.toLowerCase()} now holds ${STG.name}.`);openStage();}});return;}
+  const me={id,lvl:S.found[id].lvl||1},foe={id:h.species,lvl:h.lvl};
+  const a=W.statFor(me.id,me.lvl),b=W.statFor(foe.id,foe.lvl);
+  stage.b={me,foe,a,b,ea:a.hp,eb:b.hp,round:0,over:false};
+  $('stageBody').innerHTML=`<div class="vs"><div class="side"><div class="fart">${A[me.id]()}</div><b>Your ${byId[me.id].n.toLowerCase()}</b><div class="bar"><i id="ea" style="width:100%"></i></div><span id="eat"></span></div><div class="vsx">vs</div><div class="side"><div class="fart">${A[foe.id]()}</div><b>${esc(h.holder_name||'Wetland Warden')}'s ${byId[foe.id].n.toLowerCase()}</b><div class="bar"><i id="eb" style="width:100%"></i></div><span id="ebt"></span></div></div><p id="blog" class="blog">Choose a move. Whoever runs out of energy first steps aside, tired but fine.</p><div class="moves">${Object.entries(MOVES).map(([k,m])=>`<button data-mv="${k}">${m.n}</button>`).join('')}</div><p class="muted">Big splash hits harder but leaves you open. Hold firm takes less but gives less.</p>`;
+  bars();
+}
+function bars(){const s=stage.b;$('ea').style.width=Math.max(0,s.ea/s.a.hp*100)+'%';$('eb').style.width=Math.max(0,s.eb/s.b.hp*100)+'%';$('eat').textContent=`Energy ${Math.max(0,Math.round(s.ea))} of ${s.a.hp}`;$('ebt').textContent=`Energy ${Math.max(0,Math.round(s.eb))} of ${s.b.hp}`;}
+function hit(atk,def,give,take){return Math.max(4,Math.round((atk*give-def*.45)*(.85+Math.random()*.3)/3*take));}
+function move(k){
+  const s=stage.b;if(!s||s.over)return;s.round++;
+  const r=Math.random(),fk=r<.35?'power':r<.8?'steady':'brace',m=MOVES[k],f=MOVES[fk];
+  const toFoe=hit(s.a.atk,s.b.def,m.give,f.take),toMe=hit(s.b.atk,s.a.def,f.give,m.take);
+  s.eb-=toFoe;s.ea-=toMe;bars();
+  $('blog').textContent=`Round ${s.round}: your ${m.n.toLowerCase()} drains ${toFoe} energy. Their ${f.n.toLowerCase()} drains ${toMe}.`;
+  if(s.ea<=0||s.eb<=0){s.over=true;const win=s.eb<=0&&(s.ea>0||s.ea/s.a.hp>s.eb/s.b.hp);
+    document.querySelectorAll('[data-mv]').forEach(b=>b.disabled=true);
+    if(win){claim(s.me.id).then(ok=>{$('blog').textContent=ok?`You win! Your ${byId[s.me.id].n.toLowerCase()} now holds ${STG.name}.`:'You win, but the stage could not be updated online. Try again in a moment.';if(ok)S.stageWins=(S.stageWins||0)+1,save();$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');});}
+    else{stage.cool=Date.now()+30000;$('blog').textContent=`Your ${byId[s.me.id].n.toLowerCase()} is tired and steps aside. The holder keeps the stage. Rest for 30 seconds and try again.`;$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');}
+  }
+}
 /* ---------- events ---------- */
 function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s)return;if(dist(s.p,S.pos)<=RANGE)openCam(s);else toast('It slipped out of your circle. Walk a little closer.');}
 map.on('click',ev=>{if(runtime.fix){toast('GPS is on, so walk to move your ranger.');return;}walkTo(toM(ev.latlng.lat,ev.latlng.lng));});
@@ -267,7 +331,10 @@ $('openRanger').addEventListener('click',openRanger);$('rankpill').addEventListe
 $('closeRanger').addEventListener('click',()=>$('ranger').classList.remove('on'));
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
-addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else{$('guide').classList.remove('on');$('ranger').classList.remove('on');}}});
+$('stageBody').addEventListener('click',ev=>{const p=ev.target.closest('[data-pk]');if(p){startBattle(p.dataset.pk);return;}const m=ev.target.closest('[data-mv]');if(m){move(m.dataset.mv);return;}if(ev.target.id==='stageDone')openStage();});
+$('closeArena').addEventListener('click',()=>$('arena').classList.remove('on'));
+
+addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else{$('guide').classList.remove('on');$('arena').classList.remove('on');$('ranger').classList.remove('on');}}});
 /* ---------- loop ---------- */
 function tick(){
   const now=Date.now();
@@ -278,7 +345,7 @@ function tick(){
   if(live<MAXLIVE&&Math.random()<.35)spawn();
   drawDynamic();panel();
 }
-load();chips();showTip();setInterval(showTip,20000);setMode();
+load();chips();REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
 map.setView(toLL(S.pos),18);
 for(let i=0;i<MAXLIVE;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
 setTimeout(()=>setAvatar(false),0);

@@ -118,5 +118,13 @@ function rankFor(n){let r=RANKS[0];for(const x of RANKS)if(n>=x[0])r=x;return r;
 function nextRank(n){return RANKS.find(x=>x[0]>n)||null;}
 function badgeEarned(b,S){return b.test?b.test(S):b.set.every(id=>S.found[id]);}
 function score(S){const f=Object.values(S.found);return f.length*100+f.reduce((a,x)=>a+(x.lvl||1)*10,0)+BADGES.filter(b=>badgeEarned(b,S)).length*50;}
-window.WG={SP,byId,WQ,QZ,QH,WQH,TIERQ,RANKS,BADGES,HAB,TIMES,SOURCES,rankFor,nextRank,badgeEarned,score};
+
+
+/* contest stats: attack, defence, energy on a 1 to 10 scale (game settings, loosely based on size and habits) */
+const STATS={purpleheron:[7,5,6],littleegret:[5,4,5],chineseegret:[6,6,6],adjutant:[8,7,8],nightheron:[5,5,5],striatedheron:[6,4,4],collaredkf:[6,3,4],storkbillkf:[8,4,5],waterhen:[3,5,5],kite:[8,5,6],redshank:[4,4,4],swallow:[5,3,3],bulbul:[3,3,3],mudskipper:[3,5,4],fiddler:[5,6,3],mudlobster:[4,8,5],archerfish:[6,3,4],horseshoe:[3,10,7],monitor:[8,7,8],firefly:[2,3,3],weaverant:[5,5,3]};
+const TIERM={Common:1,Uncommon:1.15,Rare:1.35};
+function statFor(id,lvl){const b=STATS[id];if(!b)return null;const sp=byId[id],m=(TIERM[sp.tier]||1)*(1+.12*((lvl||1)-1));return {atk:Math.round(b[0]*10*m),def:Math.round(b[1]*10*m),hp:Math.round(30+b[2]*12*m)};}
+const STAGE={id:'bakau-stage',name:'Bakau Stage',where:'the amphitheatre by the Wetland Centre',p:[262,136],range:30};
+
+window.WG={STATS,TIERM,statFor,STAGE,SP,byId,WQ,QZ,QH,WQH,TIERQ,RANKS,BADGES,HAB,TIMES,SOURCES,rankFor,nextRank,badgeEarned,score};
 })();

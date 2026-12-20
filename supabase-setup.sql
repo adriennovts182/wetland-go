@@ -12,3 +12,17 @@ alter table public.leaderboard enable row level security;
 create policy "Anyone can read the leaderboard" on public.leaderboard for select using (true);
 create policy "Players add their own row" on public.leaderboard for insert to authenticated with check (auth.uid() = id);
 create policy "Players update their own row" on public.leaderboard for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+
+-- Bakau Stage: who holds the amphitheatre contest spot. One shared row.
+create table if not exists public.arena (
+  id text primary key check (id = 'bakau-stage'),
+  holder_id uuid references auth.users(id) on delete set null,
+  holder_name text check (holder_name ~ '^[A-Za-z0-9 _]{3,16}$'),
+  species text not null check (species ~ '^[a-z]{3,20}$'),
+  lvl int not null check (lvl between 1 and 5),
+  since timestamptz not null default now()
+);
+alter table public.arena enable row level security;
+create policy "Anyone can see who holds the stage" on public.arena for select using (true);
+create policy "Players can claim the stage for themselves" on public.arena for update to authenticated using (true) with check (holder_id = auth.uid());
+insert into public.arena (id, species, lvl) values ('bakau-stage', 'purpleheron', 3) on conflict (id) do nothing;
