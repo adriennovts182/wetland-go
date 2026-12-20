@@ -22,5 +22,13 @@ LB.top=async function(){await LB.init();const {data,error}=await LB.client.from(
 LB.getStage=async function(){await LB.init();const {data,error}=await LB.client.from('arena').select('holder_id,holder_name,species,lvl,since').eq('id','bakau-stage').maybeSingle();if(error)throw error;return data;};
 LB.claimStage=async function(row){await LB.init();const {error}=await LB.client.from('arena').update({holder_id:LB.user.id,holder_name:row.holder_name,species:row.species,lvl:row.lvl,since:new Date().toISOString()}).eq('id','bakau-stage');if(error)throw error;};
 LB.place=async function(score){await LB.init();const {count,error}=await LB.client.from('leaderboard').select('id',{count:'exact',head:true}).gt('score',score);if(error)throw error;return (count||0)+1;};
+/* a short, readable reason for an error, shown to the player */
+LB.why=function(e){const m=String((e&&(e.message||e.error_description||e.msg))||e||'unknown error');
+  if(/anonymous sign-ins are disabled/i.test(m))return 'anonymous sign-ins are turned off in Supabase.';
+  if(/library/.test(m))return 'the Supabase library could not load.';
+  if(/relation .* does not exist|Could not find the table/i.test(m))return 'the leaderboard table is missing. Run supabase-setup.sql.';
+  if(/row-level security|violates/i.test(m))return 'the database refused the save ('+m.slice(0,80)+').';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'no connection to Supabase.';
+  return m.slice(0,120);};
 window.WG_LB=LB;
 })();

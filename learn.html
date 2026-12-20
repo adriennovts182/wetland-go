@@ -8,7 +8,7 @@
 <meta name="description" content="Every animal you can find in Wetland Go at Kota Kinabalu Wetland: how rare it is, where and when to look, and true facts to learn before you play.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797753805">
+<link rel="stylesheet" href="style.css?v=1797753947">
 <style>
 body{overflow-x:clip}
 .hero{background:var(--deep);color:#fff;padding:max(18px,env(safe-area-inset-top,0px)) max(16px,5vw) 26px}
@@ -83,11 +83,15 @@ section.block>h2{font-size:28px}
     <ul class="src" id="src"></ul>
   </section>
 </div>
-<script src="art.js?v=1797753805"></script>
-<script src="data.js?v=1797753805"></script>
+<script src="art.js?v=1797753947"></script>
+<script src="data.js?v=1797753947"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
+/* the guide opens only after visiting the Learning Centre in the game (good for 30 minutes) */
+let ok=false;try{const t=+(sessionStorage.getItem('wg-learn')||localStorage.getItem('wg-learn')||0);ok=Date.now()-t<30*60e3;}catch(e){ok=true;}
+if(!ok){document.querySelector('.wrap').innerHTML='<section class="block" style="text-align:center"><h2>The animal guide is at the Learning Centre</h2><p>Walk your ranger to the Learning Centre by the Wetland Centre entrance, then tap Learn to open it.</p><a class="cta" href="index.html">Go to the game</a></section>';}
+else{
 const W=window.WG,A=window.WG_ART;
 const G=['All','Birds','Mud and water','Bugs and plants'],RT=['Any rarity','Common','Uncommon','Rare'];
 let fg='All',fr='Any rarity';
@@ -126,6 +130,7 @@ $('cards').addEventListener('click',e=>{
 });
 $('src').innerHTML=W.SOURCES.map(([n,u])=>`<li><a href="${u}" rel="noopener">${n}</a></li>`).join('');
 draw();
+}
 }
 </script>
 </body>

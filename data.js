@@ -124,7 +124,8 @@ function score(S){const f=Object.values(S.found);return f.length*100+f.reduce((a
 const STATS={purpleheron:[7,5,6],littleegret:[5,4,5],chineseegret:[6,6,6],adjutant:[8,7,8],nightheron:[5,5,5],striatedheron:[6,4,4],collaredkf:[6,3,4],storkbillkf:[8,4,5],waterhen:[3,5,5],kite:[8,5,6],redshank:[4,4,4],swallow:[5,3,3],bulbul:[3,3,3],mudskipper:[3,5,4],fiddler:[5,6,3],mudlobster:[4,8,5],archerfish:[6,3,4],horseshoe:[3,10,7],monitor:[8,7,8],firefly:[2,3,3],weaverant:[5,5,3]};
 const TIERM={Common:1,Uncommon:1.15,Rare:1.35};
 function statFor(id,lvl){const b=STATS[id];if(!b)return null;const sp=byId[id],m=(TIERM[sp.tier]||1)*(1+.12*((lvl||1)-1));return {atk:Math.round(b[0]*10*m),def:Math.round(b[1]*10*m),hp:Math.round(30+b[2]*12*m)};}
+const LEARN={name:'Learning Centre',where:'the Wetland Centre building by the entrance',p:[284,207],range:30};
 const STAGE={id:'bakau-stage',name:'Bakau Stage',where:'the amphitheatre by the Wetland Centre',p:[262,136],range:30};
 
-window.WG={STATS,TIERM,statFor,STAGE,SP,byId,WQ,QZ,QH,WQH,TIERQ,RANKS,BADGES,HAB,TIMES,SOURCES,rankFor,nextRank,badgeEarned,score};
+window.WG={LEARN,STATS,TIERM,statFor,STAGE,SP,byId,WQ,QZ,QH,WQH,TIERQ,RANKS,BADGES,HAB,TIMES,SOURCES,rankFor,nextRank,badgeEarned,score};
 })();

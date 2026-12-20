@@ -255,11 +255,20 @@ async function renderLB(){
   $('mine').innerHTML=`<div class="mycard"><div class="place" id="myPlace">-</div><b>${esc(S.nick||'You')}</b><span>${W.rankFor(n)[1]} · ${n} animal${n===1?'':'s'} · score ${sc}</span></div>`;
   if(!LB.enabled){$('myPlace').textContent='-';box.innerHTML='<p class="muted">The shared leaderboard switches on once its online scoreboard is connected. Your rank, badges and score are saved on this phone meanwhile.</p><p class="muted">Your score: <b>'+W.score(S)+'</b></p>';return;}
   box.innerHTML=`<p class="muted">Pick a nickname to join the board. Use 3 to 16 letters or numbers, and keep it friendly.</p><div class="field"><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Your nickname" value="${esc(S.nick||'')}"><button id="saveNick">Save</button></div><div id="lbt" class="muted" style="margin-top:8px">Loading the leaderboard...</div>`;
-  $('saveNick').onclick=async()=>{const v=LB.validName($('nick').value);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}S.nick=v;save();try{await LB.submit(myRow());toast('You are on the leaderboard.');renderLB();}catch(e){toast("Couldn't reach the leaderboard. Try again in a moment.");}};
+  $('saveNick').onclick=async()=>{const v=LB.validName($('nick').value);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}S.nick=v;save();try{await LB.submit(myRow());toast('You are on the leaderboard.');renderLB();}catch(e){console.error('Leaderboard save failed',e);toast("Couldn't save to the leaderboard: "+LB.why(e));}};
   try{const rows=await LB.top();const me=LB.user&&LB.user.id;
     $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''} top${i+1}"><td>${i+1}</td><td>${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
     if(S.nick){try{$('myPlace').textContent='#'+await LB.place(sc);}catch(e){}}else $('myPlace').textContent='?';
-  }catch(e){$('lbt').textContent="Couldn't load the leaderboard right now.";}
+  }catch(e){console.error('Leaderboard load failed',e);$('lbt').textContent="Couldn't load the leaderboard: "+LB.why(e);}
+}
+/* ---------- Learning Centre: the animal guide opens only here ---------- */
+const LRN=W.LEARN;
+L.marker(toLL(LRN.p),{zIndexOffset:250,icon:L.divIcon({className:'',iconSize:[110,70],iconAnchor:[55,56],html:`<div class="stage"><svg viewBox="0 0 90 56" style="height:56px"><ellipse cx="45" cy="50" rx="30" ry="5" fill="#000" fill-opacity=".18"/><rect x="18" y="20" width="54" height="28" rx="4" fill="#fff"/><path d="M12 22L45 4L78 22Z" fill="#2f8f6a"/><path d="M32 30h11v12H32zM47 30h11v12H47z" fill="#e6f1ea" stroke="#0f4a3c" stroke-width="2"/><path d="M45 30v12" stroke="#0f4a3c" stroke-width="2"/></svg><span>${LRN.name}</span></div>`})}).on('click',()=>openLearn()).addTo(map);
+function openLearn(){
+  const d=dist(S.pos,LRN.p);
+  if(d<=LRN.range){try{sessionStorage.setItem('wg-learn',String(Date.now()));localStorage.setItem('wg-learn',String(Date.now()));}catch(e){}location.href='learn.html';return;}
+  toast(`The ${LRN.name} is about ${Math.round(d)} m away, in ${LRN.where}. Walk there to open the animal guide.`);
+  if(!runtime.fix)walkTo(LRN.p);
 }
 /* ---------- Bakau Stage: friendly contest at the amphitheatre ---------- */
 const STG=W.STAGE;
@@ -289,7 +298,7 @@ async function openStage(){
 }
 async function claim(id){
   const lv=S.found[id].lvl||1,row={holder_name:S.nick||'Ranger',species:id,lvl:lv};
-  if(LB.enabled){if(!S.nick){toast('Pick a nickname on the Leaderboard screen first, so others can see who holds the stage.');return false;}try{await LB.claimStage(row);}catch(e){toast("Couldn't reach the online stage. Try again in a moment.");return false;}}
+  if(LB.enabled){if(!S.nick){toast('Pick a nickname on the Leaderboard screen first, so others can see who holds the stage.');return false;}try{await LB.claimStage(row);}catch(e){console.error('Stage claim failed',e);toast("Couldn't update the online stage: "+LB.why(e));return false;}}
   else{S.stageLocal={...row,holder_id:null,mine:true};save();}
   return true;
 }
@@ -334,6 +343,7 @@ function openBoard(){$('ranger').classList.remove('on');renderLB();$('board').cl
 $('openBoard').addEventListener('click',openBoard);$('toBoard').addEventListener('click',openBoard);$('closeBoard').addEventListener('click',()=>$('board').classList.remove('on'));
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
+$('openLearn').addEventListener('click',openLearn);
 $('stageBody').addEventListener('click',ev=>{const p=ev.target.closest('[data-pk]');if(p){startBattle(p.dataset.pk);return;}const m=ev.target.closest('[data-mv]');if(m){move(m.dataset.mv);return;}if(ev.target.id==='stageDone')openStage();});
 $('closeArena').addEventListener('click',()=>$('arena').classList.remove('on'));
 
