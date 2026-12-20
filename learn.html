@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f4a3c">
+<title>Wetland Go animal guide</title>
+<meta name="description" content="Every animal you can find in Wetland Go at Kota Kinabalu Wetland: how rare it is, where and when to look, and true facts to learn before you play.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1797752482">
+<style>
+body{overflow-x:clip}
+.hero{background:var(--deep);color:#fff;padding:max(18px,env(safe-area-inset-top,0px)) max(16px,5vw) 26px}
+.hero .in{max-width:1100px;margin:0 auto}
+.hero a.back{color:#bfe6d6;font-weight:800;text-decoration:none;display:inline-block;margin-bottom:10px;min-height:44px;line-height:44px}
+.hero h1{font-size:clamp(32px,6vw,48px);line-height:1.05}
+.hero p{max-width:640px;font-size:17px;color:#d8efe6;margin:10px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+.facts div{background:#ffffff14;border-radius:16px;padding:10px 12px}
+.facts b{display:block;font:800 26px/1.1 "Baloo 2",sans-serif;color:#ffd56b}
+.facts span{font-size:14px;color:#d8efe6}
+.wrap{max-width:1100px;margin:0 auto;padding:16px max(16px,4vw) 40px}
+.filters{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;flex-direction:column;gap:8px}
+.filters .row{overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
+.filters .chip{flex:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;margin-top:8px}
+.sp{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.sp .pic{background:radial-gradient(circle at 50% 60%,#e9f4ec,#d3eadb);border-radius:16px;padding:8px}
+.sp .pic svg{width:100%;height:auto;display:block;max-height:200px}
+.sp h2{font-size:24px}
+.sp i{color:var(--soft)}
+.sp dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:0;font-size:15px}
+.sp dt{font-weight:800;color:var(--soft)}
+.sp dd{margin:0}
+.sp p{margin:0}
+.try{margin-top:auto}
+.try .q{font-weight:800;margin:6px 0}
+.try .opts{display:grid;gap:6px}
+.try .opts button{background:var(--bg);color:var(--ink);border:2px solid var(--line);text-align:left;font-weight:700}
+.try .opts button.right{background:#dcf6e6;border-color:#3fcf7a}
+.try .opts button.wrong{background:#ffe3df;border-color:#ff6a5a}
+.try .ex{font-size:15px;margin-top:6px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.how div{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px}
+.how h3{font-size:20px}
+section.block{margin-top:30px}
+section.block>h2{font-size:28px}
+.src li{margin:6px 0}
+.cta{display:inline-flex;align-items:center;justify-content:center;background:var(--warm);color:#2b1200;border-radius:14px;min-height:48px;padding:0 20px;font-weight:800;text-decoration:none;margin-top:16px}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+  <a class="back" href="index.html">Back to the game</a>
+  <h1>Meet the animals of Kota Kinabalu Wetland</h1>
+  <p>Every animal you can find in Wetland Go lives at this mangrove wetland in Likas, Sabah. Learn how rare each one is, where and when to look, and the facts its quiz will ask about.</p>
+  <div class="facts" id="facts"></div>
+  <a class="cta" href="index.html">Start playing</a>
+</div></header>
+<div class="wrap">
+  <div class="filters">
+    <div class="row" id="fg" role="group" aria-label="Filter by group"></div>
+    <div class="row" id="fr" role="group" aria-label="Filter by rarity"></div>
+  </div>
+  <p class="muted" id="count"></p>
+  <div class="cards" id="cards"></div>
+
+  <section class="block">
+    <h2>How finding animals works</h2>
+    <div class="how">
+      <div><h3>Rarity</h3><p>Common animals turn up 10 times as often as rare ones, and uncommon ones 4 times as often. Time of day, the tide and the migrant season (September to April) change who is about.</p></div>
+      <div><h3>Questions</h3><p>Common animals ask 3 questions and you need 2 right. Uncommon ones ask 4 and you need 3. Rare ones ask 5 and you need 4, with harder questions.</p></div>
+      <div><h3>Levels</h3><p>Each animal appears at level 1 to 5. Level 3 adds a harder question. At levels 4 and 5 you need every answer right, and level 5 adds one more question.</p></div>
+      <div><h3>Ranks and badges</h3><p>Win animals to rise from Junior Ranger to Wetland Guardian. Finish sets, like all the herons, to earn badges.</p></div>
+    </div>
+  </section>
+  <section class="block">
+    <h2>Where these facts come from</h2>
+    <p class="muted">Species and wetland facts come from these sources and from widely known natural history. How often each animal appears in the game, and at what times, are game settings rather than survey counts.</p>
+    <ul class="src" id="src"></ul>
+  </section>
+</div>
+<script src="art.js?v=1797752482"></script>
+<script src="data.js?v=1797752482"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const W=window.WG,A=window.WG_ART;
+const G=['All','Birds','Mud and water','Bugs and plants'],RT=['Any rarity','Common','Uncommon','Rare'];
+let fg='All',fr='Any rarity';
+const facts=[['24 ha','of mangrove forest'],['1.5 km','of boardwalk'],['2016','listed as a Ramsar site'],[String(W.SP.length),'animals and plants to find']];
+$('facts').innerHTML=facts.map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+function tierClass(t){return (t||'').split(' ')[0].toLowerCase();}
+function when(s){return s.t==='dykn'?'Any time':[...s.t].map(k=>W.TIMES[k]).join(', ');}
+function card(s){
+  const q=W.QZ[s.id][0];
+  const where=s.z.map(z=>W.HAB[z]).join(', ');
+  const tide=s.tide?`${s.tide[0].toUpperCase()+s.tide.slice(1)} tide only`:'Any tide';
+  return `<article class="sp" data-g="${s.g}" data-r="${s.tier}">
+    <div class="pic">${A[s.id]()}</div>
+    <div><h2>${s.n}</h2><i>${s.s}</i></div>
+    <div><span class="tag ${tierClass(s.tier)}">${s.tier}</span>${s.st?`<span class="tag status">${s.st}</span>`:''}${s.m?'<span class="tag">Migrant, September to April</span>':''}</div>
+    <dl><dt>Where</dt><dd>${where}</dd><dt>When</dt><dd>${when(s)}</dd><dt>Tide</dt><dd>${tide}</dd></dl>
+    <p>${s.f}</p>
+    <div class="try"><button class="soft" data-try="${s.id}">Try a quiz question</button><div class="qbox" id="q-${s.id}" hidden><div class="q">${q[0]}</div><div class="opts">${[...q[1]].sort().map(o=>`<button data-o="${encodeURIComponent(o)}">${o}</button>`).join('')}</div><div class="ex"></div></div></div>
+  </article>`;
+}
+function draw(){
+  const list=W.SP.filter(s=>(fg==='All'||s.g===fg)&&(fr==='Any rarity'||s.tier===fr));
+  $('cards').innerHTML=list.map(card).join('');
+  $('count').textContent=`Showing ${list.length} of ${W.SP.length}`;
+  $('fg').innerHTML=G.map(x=>`<button class="chip" aria-pressed="${x===fg}" data-fg="${x}">${x}</button>`).join('');
+  $('fr').innerHTML=RT.map(x=>`<button class="chip" aria-pressed="${x===fr}" data-fr="${x}">${x}</button>`).join('');
+}
+$('fg').addEventListener('click',e=>{const b=e.target.closest('[data-fg]');if(b){fg=b.dataset.fg;draw();}});
+$('fr').addEventListener('click',e=>{const b=e.target.closest('[data-fr]');if(b){fr=b.dataset.fr;draw();}});
+$('cards').addEventListener('click',e=>{
+  const t=e.target.closest('[data-try]');if(t){const box=$('q-'+t.dataset.try);box.hidden=!box.hidden;t.textContent=box.hidden?'Try a quiz question':'Hide the question';return;}
+  const o=e.target.closest('[data-o]');if(!o)return;const art=o.closest('.sp');const id=art.querySelector('[data-try]').dataset.try;const q=W.QZ[id][0];
+  const pick=decodeURIComponent(o.dataset.o),ok=pick===q[1][0];
+  art.querySelectorAll('[data-o]').forEach(b=>{b.disabled=true;const v=decodeURIComponent(b.dataset.o);if(v===q[1][0])b.classList.add('right');else if(b===o)b.classList.add('wrong');});
+  art.querySelector('.ex').textContent=(ok?'Correct! ':'Not quite. ')+q[2];
+});
+$('src').innerHTML=W.SOURCES.map(([n,u])=>`<li><a href="${u}" rel="noopener">${n}</a></li>`).join('');
+draw();
+}
+</script>
+</body>
+</html>
