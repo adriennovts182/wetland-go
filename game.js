@@ -119,7 +119,8 @@ function spawn(){
     if(spawnAt(base))return;
   }
 }
-function pickLvl(){const x=Math.random();return x<.35?1:x<.65?2:x<.85?3:x<.95?4:5;}
+/* level odds: Lv1 55%, Lv2 27%, Lv3 12%, Lv4 5%, Lv5 1% */
+function pickLvl(){const x=Math.random();return x<.55?1:x<.82?2:x<.94?3:x<.99?4:5;}
 function ensureFixed(){if(!runtime.signs.some(s=>s.sp==='bruguiera')&&!runtime.recentPlant)runtime.signs.push({key:'fixed',p:PLANT.slice(),z:'fixed',sp:'bruguiera',lvl:1,until:Infinity});}
 /* ---------- moving ---------- */
 function walkTo(p){if(runtime.enc||runtime.fix)return;const path=route(snap(S.pos),snap(p));if(path.length<2)return;runtime.walking={path,i:1};setAvatar(true);}
@@ -335,10 +336,10 @@ async function openStage(){
   <div class="rules"><b>Habitat advantage:</b> ${typeTag('archerfish')} beats ${typeTag('fiddler')}, ${typeTag('fiddler')} beats ${typeTag('kite')}, ${typeTag('kite')} beats ${typeTag('archerfish')}. An animal with the advantage gives 30% more and takes 20% less.</div>`;
   html+=`<div class="stagebig">${stageScene(h,false)}</div>`;
   html+=teamRow(teamOf(h),`Holding the stage: ${h.holder_name||'Wetland Warden'}`+(hf?` (for ${hf})`:''));
-  if(mine)html+=`<p class="crownline">\u{1F451} You hold the stage. Other rangers have to beat your team to take it.</p>`;
+  if(mine)html+=`<p class="crownline">\u{1F451} You hold the stage. Other rangers have to beat your 3 defenders to take it. You can't challenge your own stage, but you can change your defenders below.</p>`;
   if(own.length<3)html+=`<p>Win at least 3 animals to build a team, then come back. You have ${own.length}.</p>`;
   else if(Date.now()<stage.cool)html+=`<p>Your animals are resting. Try again in ${Math.ceil((stage.cool-Date.now())/1000)} seconds.</p>`;
-  else{html+=`<h3 class="gh">${mine?'Change your team':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk" data-pk="${id}"><span class="ord" hidden></span>${A[id]()}<b>${byId[id].n}</b><span>Lv ${lv} ${typeTag(id)}</span><span>A ${st.atk} · D ${st.def} · E ${st.hp}</span></button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place this team':'Start the contest'}</button>`;}
+  else{html+=`<h3 class="gh">${mine?'Choose your 3 defenders, in order':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk" data-pk="${id}"><span class="ord" hidden></span>${A[id]()}<b>${byId[id].n}</b><span>Lv ${lv} ${typeTag(id)}</span><span>A ${st.atk} · D ${st.def} · E ${st.hp}</span></button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place my defenders':'Start the contest'}</button>`;}
   $('stageBody').innerHTML=html;$('closeArena').focus();
 }
 function togglePick(id){const i=stage.pick.indexOf(id);if(i>=0)stage.pick.splice(i,1);else if(stage.pick.length<3)stage.pick.push(id);
@@ -346,13 +347,16 @@ function togglePick(id){const i=stage.pick.indexOf(id);if(i>=0)stage.pick.splice
   const g=$('goTeam');if(g){g.disabled=stage.pick.length!==3;}}
 async function claim(ids){
   const team=ids.map(id=>({species:id,lvl:S.found[id].lvl||1})),row={holder_name:S.nick||'Ranger',team};
-  if(LB.enabled){if(!S.nickLocked){toast('Join the leaderboard with a name first, so others can see who holds the stage.');return false;}try{await LB.claimStage(row);}catch(e){console.error('Stage claim failed',e);toast("Couldn't update the online stage: "+LB.why(e));return false;}}
+  if(LB.enabled){
+    if(!S.nickLocked){stage.why='join the leaderboard with a name first, so others can see who holds the stage';return false;}
+    try{await LB.claimStage(row);const h=await LB.getStage();if(!h||h.holder_id!==LB.user.id){stage.why='the online stage did not change. The 3 v 3 lines may still need running in Supabase';return false;}stage.holder=h;}
+    catch(e){console.error('Stage claim failed',e);stage.why=LB.why(e);return false;}}
   else{S.stageLocal={...row,holder_id:null,mine:true,since:new Date().toISOString()};save();}
   return true;
 }
 function goTeam(){
   const h=stage.holder;if(stage.pick.length!==3)return;
-  if(isMine(h)){claim(stage.pick.slice()).then(ok=>{if(ok){toast('Your new team now holds the stage.');openStage();}});return;}
+  if(isMine(h)){claim(stage.pick.slice()).then(ok=>{if(ok){toast('Your 3 defenders are on the stage.');openStage();}else toast("Couldn't place your defenders: "+stage.why);});return;}
   const mk=x=>{const st=W.statFor(x.species,x.lvl);return {id:x.species,lvl:x.lvl,st,e:st.hp};};
   stage.b={me:stage.pick.map(id=>mk({species:id,lvl:S.found[id].lvl||1})),foe:teamOf(h).map(mk),i:0,j:0,round:0,over:false,foeName:h.holder_name||'Wetland Warden'};
   drawBattle('Choose a move. When an animal runs out of energy it steps aside, tired but fine, and the next one comes on.');
@@ -381,14 +385,15 @@ function move(k){
 function finishBattle(win,msg){
   const s=stage.b;
   if(win){claim(s.me.map(x=>x.id)).then(ok=>{
-    if(!ok){drawBattle('You won, but the stage could not be updated online. Try again in a moment.');$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');return;}
+    if(!ok){drawBattle(`You won! But the stage couldn't be taken: ${esc(stage.why||'unknown problem')}.`);$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');return;}
     const before=BADGES.filter(b=>W.badgeEarned(b,S)).map(b=>b.id);S.stageWins=(S.stageWins||0)+1;save();syncScore();
     const nb=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.includes(b.id));
     $('stageBody').innerHTML=`<div class="win"><div class="confetti">${Array.from({length:24},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%8)*.15}s;background:${['#f2b93b','#ff8a3d','#2f8f6a','#0fa9cc','#d8322a'][i%5]}"></i>`).join('')}</div>
       <svg class="trophy" viewBox="0 0 120 120"><path d="M30 20h60v20c0 22-14 36-30 36S30 62 30 40Z" fill="#f2b93b"/><path d="M30 26H14c0 18 8 26 18 28M90 26h16c0 18-8 26-18 28" fill="none" stroke="#f2b93b" stroke-width="6"/><rect x="52" y="76" width="16" height="16" fill="#c9861a"/><rect x="36" y="92" width="48" height="12" rx="3" fill="#0f4a3c"/><path d="M60 32l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="#fff3c4"/></svg>
       <h2>You hold ${STG.name}!</h2><p>Your ${s.me.map(x=>byId[x.id].n.toLowerCase()).join(', ')} beat ${esc(s.foeName)}'s team. They now guard the stage, and the crown sits by your name on the leaderboard.</p>
       <p class="bonus">+150 points on the leaderboard${nb.length?' · New badge: '+nb.map(b=>b.n).join(', '):''}</p>
-      <button class="next" id="stageDone">See the stage</button></div>`;
+      <p><b>Next, choose which 3 of your animals defend the stage.</b> Your contest team is guarding it until you do.</p>
+      <button class="next" id="stageDone">Choose your 3 defenders</button></div>`;
   });}
   else{stage.cool=Date.now()+30000;drawBattle((msg?msg+' ':'')+`Your team is tired and steps aside. ${esc(s.foeName)} keeps the stage. Rest for 30 seconds and try again.`);$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');}
 }
