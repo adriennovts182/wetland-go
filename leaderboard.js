@@ -26,10 +26,20 @@ LB.top=async function(){await LB.init();const {data,error}=await LB.client.from(
 LB.getStage=async function(){await LB.init();const {data,error}=await LB.client.from('arena').select('holder_id,holder_name,species,lvl,team,since').eq('id','bakau-stage').maybeSingle();if(error)throw error;return data;};
 LB.claimStage=async function(row){await LB.init();const {error}=await LB.client.from('arena').update({holder_id:LB.user.id,holder_name:row.holder_name,species:row.team[0].species,lvl:row.team[0].lvl,team:row.team,since:new Date().toISOString()}).eq('id','bakau-stage');if(error)throw error;};
 LB.place=async function(score){await LB.init();const {count,error}=await LB.client.from('leaderboard').select('id',{count:'exact',head:true}).gt('score',score);if(error)throw error;return (count||0)+1;};
+/* prize points: the database works out and stores every point */
+LB.rpc=async function(fn,args){await LB.init();const {data,error}=await LB.client.rpc(fn,args);if(error)throw error;return data;};
+LB.award=(species,lvl)=>LB.rpc('award_animal',{p_species:species,p_lvl:lvl});
+LB.checkIn=hut=>LB.rpc('check_in',{p_hut:hut});
+LB.redeem=prize=>LB.rpc('redeem',{p_prize:prize});
+LB.kkDay=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+LB.myPoints=async function(){await LB.init();const {data,error}=await LB.client.from('points').select('balance').eq('user_id',LB.user.id).maybeSingle();if(error)throw error;return data?data.balance:0;};
+LB.todayCheckins=async function(){await LB.init();const {data,error}=await LB.client.from('checkins').select('hut').eq('user_id',LB.user.id).eq('day',LB.kkDay());if(error)throw error;return (data||[]).map(x=>x.hut);};
+LB.myCodes=async function(){await LB.init();const {data,error}=await LB.client.from('redemptions').select('code,prize,created_at,used_at').eq('user_id',LB.user.id).order('created_at',{ascending:false}).limit(20);if(error)throw error;return data||[];};
 /* a short, readable reason for an error, shown to the player */
 LB.why=function(e){const m=String((e&&(e.message||e.error_description||e.msg))||e||'unknown error');
   if(/anonymous sign-ins are disabled/i.test(m))return 'anonymous sign-ins are turned off in Supabase.';
   if(/library/.test(m))return 'the Supabase library could not load.';
+  if(/award_animal|check_in|redeem|relation "public\.(points|checkins|redemptions)"|table 'public\.(points|checkins|redemptions)'|PGRST202/i.test(m+(e&&e.code||'')))return 'the prize points lines still need running in Supabase (supabase-prizes.sql).';
   if(/relation .* does not exist|Could not find the table/i.test(m))return 'the leaderboard table is missing. Run supabase-setup.sql.';
   if(/permission denied/i.test(m)||(e&&e.code==='42501'))return 'players have no access to the table yet. Run the grant lines in supabase-setup.sql.';
   if(/row-level security|violates/i.test(m))return 'the database refused the save ('+m.slice(0,80)+').';

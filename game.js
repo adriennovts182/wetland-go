@@ -236,7 +236,7 @@ function finish(){
   const nowRank=W.rankFor(Object.keys(S.found).length)[1],newB=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.badges.includes(b.id));
   const msgs=[];if(nowRank!==before.rank)msgs.push(`You're now a ${nowRank}!`);for(const b of newB)msgs.push(`New badge: ${b.n}.`);
   if(msgs.length){$('reward').textContent=msgs.join(' ');$('reward').classList.add('on');}
-  if(pass)syncScore();
+  if(pass){syncScore();awardAnimal(sp.id,e.lvl);}
   $('answers').innerHTML=(pass?nameForm(sp.id,'quiz')+'<p id="nameDone" class="muted"></p>':'')+'<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
 }
 function closeCam(){$('cam').classList.remove('on');$('reward').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
@@ -276,6 +276,9 @@ function renderRanger(){
   const {n,r,nx}=rankUI();$('rName').textContent=r[1];
   $('rNext').textContent=nx?`Win ${nx[0]-n} more animal${nx[0]-n>1?'s':''} to become a ${nx[1]}.`:'You have every animal. You are a Wetland Guardian!';
   $('rBar').style.width=(nx?((n-r[0])/(nx[0]-r[0]))*100:100)+'%';
+  $('ranks').innerHTML=RANKS.map((x,i)=>{const got=n>=x[0],cur=x===r;const nxt=RANKS[i+1];return `<div class="rk${got?' got':''}${cur?' cur':''}"><span class="rkn">${i+1}</span><div><b>${x[1]}</b><span>${x[0]===0?'Where every ranger starts':`Win ${x[0]} different animals`}${nxt?'':', every animal in the game'}</span></div><span class="rks">${cur?'You are here':got?'Earned':`${x[0]-n} to go`}</span></div>`;}).join('');
+  $('rPoints').textContent=!LB.enabled?'Prize points need the online scoreboard.':!S.nickLocked?'Join the leaderboard with a name to collect prize points.':PTS.balance==null?'Loading...':`${fmt(PTS.balance)} points. Swap them for prizes at the Learning Centre: animal card 10,000, notebook 15,000, water bottle 20,000, plushie 30,000.`;
+  if(canEarn()&&PTS.balance==null)loadPoints().then(()=>{if($('ranger').classList.contains('on'))renderRanger();});
   $('badges').innerHTML=BADGES.map(b=>{const ok=W.badgeEarned(b,S);const prog=b.set?` (${b.set.filter(id=>S.found[id]).length} of ${b.set.length})`:'';return `<div class="badge ${ok?'':'lock'}">${badgeSvg(b)}<b>${b.n}</b><span>${ok?'Earned':b.d+prog}</span></div>`;}).join('');
 }
 function myRow(){const n=Object.keys(S.found).length;return {nickname:S.nick,species:n,score:W.score(S),rank:W.rankFor(n)[1]};}
@@ -290,7 +293,7 @@ async function renderLB(){
   if(S.nickLocked){$('mine').innerHTML=card(S.nick);syncScore();}
   else{$('mine').innerHTML=`<div class="mycard"><div class="place" id="myPlace">?</div><b>Join the leaderboard</b><span>Pick a name once. It can't be changed later, so choose carefully. Use 3 to 16 letters or numbers, and keep it friendly.</span></div><div class="field" style="margin-bottom:12px"><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Your ranger name"><button id="saveNick">Join</button></div>`;
     $('saveNick').onclick=async()=>{const v=LB.validName($('nick').value);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}
-      $('saveNick').disabled=true;try{await LB.join({...myRow(),nickname:v});S.nick=v;S.nickLocked=true;save();toast(`Welcome to the leaderboard, ${v}!`);renderLB();}
+      $('saveNick').disabled=true;try{await LB.join({...myRow(),nickname:v});S.nick=v;S.nickLocked=true;save();toast(`Welcome to the leaderboard, ${v}!`);renderLB();loadPoints();}
       catch(e){console.error('Leaderboard join failed',e);$('saveNick').disabled=false;toast(LB.taken(e)?'That name is already taken. Try another one.':"Couldn't join the leaderboard: "+LB.why(e));}};}
   try{const rows=await LB.top();const me=LB.user&&LB.user.id;let crownId=null;try{const h=await LB.getStage();crownId=h&&h.holder_id;}catch(e){}
     $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''} top${i+1}"><td>${i+1}</td><td>${x.id===crownId?'<span title="Holds Bakau Stage">\u{1F451}</span> ':''}${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
@@ -302,9 +305,63 @@ const LRN=W.LEARN;
 L.marker(toLL(LRN.p),{zIndexOffset:250,icon:L.divIcon({className:'',iconSize:[110,70],iconAnchor:[55,56],html:`<div class="stage"><svg viewBox="0 0 90 56" style="height:56px"><ellipse cx="45" cy="50" rx="30" ry="5" fill="#000" fill-opacity=".18"/><rect x="18" y="20" width="54" height="28" rx="4" fill="#fff"/><path d="M12 22L45 4L78 22Z" fill="#2f8f6a"/><path d="M32 30h11v12H32zM47 30h11v12H47z" fill="#e6f1ea" stroke="#0f4a3c" stroke-width="2"/><path d="M45 30v12" stroke="#0f4a3c" stroke-width="2"/></svg><span>${LRN.name}</span></div>`})}).on('click',()=>openLearn()).addTo(map);
 function openLearn(){
   const d=dist(S.pos,LRN.p);
-  if(d<=LRN.range){try{sessionStorage.setItem('wg-learn',String(Date.now()));localStorage.setItem('wg-learn',String(Date.now()));}catch(e){}location.href='learn.html';return;}
-  toast(`The ${LRN.name} is about ${Math.round(d)} m away, in ${LRN.where}. Walk there to open the animal guide.`);
+  if(d<=LRN.range){$('lc').classList.add('on');renderPrizes();$('closeLc').focus();return;}
+  toast(`The ${LRN.name} is about ${Math.round(d)} m away, in ${LRN.where}. Walk there to open the animal guide and the prize counter.`);
   if(!runtime.fix)walkTo(LRN.p);
+}
+function goLearn(){try{sessionStorage.setItem('wg-learn',String(Date.now()));localStorage.setItem('wg-learn',String(Date.now()));}catch(e){}location.href='learn.html';}
+/* ---------- prize points, hut check-ins and the prize counter ---------- */
+const PTS={balance:null,today:[],codes:[],confirm:null,err:''};
+const fmt=n=>Number(n).toLocaleString('en-US');
+const canEarn=()=>LB.enabled&&S.nickLocked;
+async function loadPoints(){if(!canEarn())return;try{const [b,t]=await Promise.all([LB.myPoints(),LB.todayCheckins()]);PTS.balance=b;PTS.today=t;PTS.err='';}catch(e){console.error('Points load failed',e);PTS.err=LB.why(e);}drawHuts();}
+function ptsMsg(e){const m=String(e&&e.message||e);if(/too soon/.test(m))return 'soon';if(/daily limit/.test(m))return `You've reached today's limit for animal points (${fmt(W.DAYCAP)}, with at most 5 rare animals and 3 at level 4 or 5). Hut check-ins still count.`;if(/already checked in/.test(m))return 'You already checked in here today. Come back tomorrow.';if(/join the leaderboard/.test(m))return 'Join the leaderboard with a name to collect prize points.';if(/not enough points/.test(m))return "You don't have enough points for that prize yet.";return "Couldn't save your points: "+LB.why(e);}
+/* award points for an animal; if the database says it was too soon after the last one, try again shortly */
+async function awardAnimal(id,lvl,quiet){
+  if(!canEarn()){if(LB.enabled&&!quiet)toast('Join the leaderboard with a name to start collecting prize points.');return;}
+  try{const r=await LB.award(id,lvl);PTS.balance=r.balance;toast(`+${fmt(r.pts)} prize points. You have ${fmt(r.balance)}.`);}
+  catch(e){const m=ptsMsg(e);const net=/connection|fetch/i.test(LB.why(e));
+    if(m==='soon'||net){S.pend=(S.pend||[]).slice(-4);S.pend.push([id,lvl]);save();}
+    else{console.error('Award failed',e);toast(m);}}
+}
+let pendBusy=false;async function flushPending(){if(pendBusy||!canEarn()||!(S.pend&&S.pend.length))return;pendBusy=true;const [id,lvl]=S.pend.shift();save();await awardAnimal(id,lvl,true);pendBusy=false;}
+const HUTS=W.HUTS.map(h=>({...h,p:snap(h.p).q})),HUTR=15;
+const hutIcon=(h,done)=>L.divIcon({className:'',iconSize:[70,52],iconAnchor:[35,40],html:`<div class="hutm${done?' done':''}"><svg viewBox="0 0 40 34"><ellipse cx="20" cy="31" rx="13" ry="3" fill="#000" fill-opacity=".18"/><path d="M5 15L20 4l15 11z" fill="${done?'#2f8f6a':'#a0522d'}"/><rect x="9" y="15" width="22" height="14" rx="2" fill="#f6e7b8" stroke="#8a6440" stroke-width="1.5"/>${done?'<path d="M14 22l4 4 8-8" fill="none" stroke="#2f8f6a" stroke-width="3" stroke-linecap="round"/>':'<text x="20" y="26" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="9" fill="#8a6440">+'+W.HUTPTS+'</text>'}</svg><span>${h.n}</span></div>`});
+const hutM=HUTS.map(h=>L.marker(toLL(h.p),{icon:hutIcon(h,false),zIndexOffset:200}).on('click',()=>tryHut(h)).addTo(map));
+function drawHuts(){HUTS.forEach((h,i)=>hutM[i].setIcon(hutIcon(h,PTS.today.includes(h.id))));}
+async function tryHut(h){
+  const d=dist(S.pos,h.p);
+  if(d>HUTR){toast(`${h.n} is about ${Math.round(d)} m away. Walk there to check in for ${W.HUTPTS} points.`);if(!runtime.fix)walkTo(h.p);return;}
+  if(!LB.enabled){toast('Prize points need the online scoreboard.');return;}
+  if(!S.nickLocked){toast('Join the leaderboard with a name to collect prize points.');openBoard();return;}
+  if(PTS.today.includes(h.id)){toast(`You already checked in at ${h.n} today. Come back tomorrow.`);return;}
+  try{const r=await LB.checkIn(h.id);PTS.balance=r.balance;PTS.today.push(h.id);drawHuts();toast(`Checked in at ${h.n}: +${r.pts} points. You have ${fmt(r.balance)}. ${PTS.today.length} of ${HUTS.length} places visited today.`);}
+  catch(e){const m=ptsMsg(e);if(m==='soon')toast('Take a moment to look around first. You can check in again in a few seconds.');else{if(/already/.test(m)){PTS.today.push(h.id);drawHuts();}toast(m);}}
+}
+async function renderPrizes(){
+  const b=$('prizeBody');
+  if(!LB.enabled){b.innerHTML='<p>The prize counter needs the online scoreboard.</p>';return;}
+  if(!S.nickLocked){b.innerHTML='<p>Join the leaderboard with a name to start collecting prize points. Your name goes on every prize code.</p><button class="soft" id="lcJoin" style="width:100%">Choose my name</button>';return;}
+  b.innerHTML='<p class="muted">Checking your points...</p>';
+  try{const [bal,codes,today]=await Promise.all([LB.myPoints(),LB.myCodes(),LB.todayCheckins()]);PTS.balance=bal;PTS.codes=codes;PTS.today=today;drawHuts();}
+  catch(e){b.innerHTML=`<p>Couldn't load your points: ${esc(LB.why(e))}</p>`;return;}
+  const bal=PTS.balance;
+  b.innerHTML=`<div class="ptsbig"><b>${fmt(bal)}</b><span>prize points, ${esc(S.nick)}</span></div>
+  <p class="muted">Win animals (Common 100, Uncommon 300, Rare 1,000, times 1.5 to 5 for higher levels) and check in at every hut and the Bird Hide (${W.HUTPTS} each, once a day). Today: ${PTS.today.length} of ${HUTS.length} places visited.</p>
+  <div class="prizes">${W.PRIZES.map(p=>{const ok=bal>=p.cost,conf=PTS.confirm===p.id;return `<div class="prize${ok?'':' lock'}">${PRIZEART[p.id]}<b>${p.n}</b><span>${fmt(p.cost)} points</span>${ok?`<button class="${conf?'next':'soft'}" data-prize="${p.id}">${conf?'Tap again to swap':'Swap for this'}</button>`:`<span class="need">${fmt(p.cost-bal)} more to go</span>`}</div>`;}).join('')}</div>
+  <p class="muted">Your points belong to this phone's browser. Clearing its site data or switching phones starts you from zero, so keep playing on the same phone.</p>
+  <h3 class="gh">My prize codes</h3>${PTS.codes.length?PTS.codes.map(c=>codeCard(c)).join(''):'<p class="muted">No prizes yet. Your codes will appear here.</p>'}`;
+}
+const PRIZEART={card:'<svg viewBox="0 0 60 48"><rect x="12" y="4" width="36" height="40" rx="4" fill="#fff" stroke="#2f8f6a" stroke-width="3"/><circle cx="30" cy="20" r="8" fill="#0fa9cc"/><path d="M18 36h24" stroke="#2f8f6a" stroke-width="3"/></svg>',notebook:'<svg viewBox="0 0 60 48"><rect x="14" y="4" width="32" height="40" rx="3" fill="#2f8f6a"/><path d="M20 4v40" stroke="#0f4a3c" stroke-width="3"/><rect x="25" y="12" width="15" height="8" rx="2" fill="#fff3c4"/></svg>',bottle:'<svg viewBox="0 0 60 48"><rect x="25" y="2" width="10" height="6" rx="2" fill="#0f4a3c"/><path d="M23 10h14v32a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4z" fill="#0fa9cc"/><path d="M23 22h14" stroke="#fff" stroke-width="2"/></svg>',plushie:'<svg viewBox="0 0 60 48"><circle cx="30" cy="28" r="15" fill="#c9861a"/><circle cx="18" cy="14" r="6" fill="#c9861a"/><circle cx="42" cy="14" r="6" fill="#c9861a"/><circle cx="25" cy="26" r="2" fill="#16302a"/><circle cx="35" cy="26" r="2" fill="#16302a"/><ellipse cx="30" cy="33" rx="5" ry="3.5" fill="#f6e7b8"/></svg>'};
+const prizeName=id=>(W.PRIZES.find(p=>p.id===id)||{n:id}).n;
+const kkTime=t=>new Date(Date.parse(t)+8*3600e3).toISOString().replace('T',' ').slice(0,16);
+function codeCard(c){return `<div class="code${c.used_at?' used':''}"><b>${esc(c.code)}</b><span>${esc(prizeName(c.prize))} for ${esc(S.nick)}, ${kkTime(c.created_at)}</span><span class="st">${c.used_at?'Handed over '+kkTime(c.used_at):'Ready: show this to Learning Centre staff'}</span></div>`;}
+async function doRedeem(id){
+  if(dist(S.pos,LRN.p)>LRN.range){toast(`Walk to the ${LRN.name} to swap points for prizes.`);return;}
+  if(PTS.confirm!==id){PTS.confirm=id;renderPrizes();return;}
+  PTS.confirm=null;
+  try{const r=await LB.redeem(id);PTS.balance=r.balance;toast(`Your ${prizeName(id).toLowerCase()} code is ready. Show it to Learning Centre staff.`);await renderPrizes();$('prizeBody').insertAdjacentHTML('afterbegin',`<div class="win small"><h2>${esc(r.code)}</h2><p><b>${esc(prizeName(id))}</b> for ${esc(r.nickname)}</p><p>Show this code to Learning Centre staff to collect your prize. It works once.</p></div>`);}
+  catch(e){console.error('Redeem failed',e);toast(ptsMsg(e));renderPrizes();}
 }
 /* ---------- Bakau Stage: friendly 3 v 3 contest at the amphitheatre ---------- */
 const STG=W.STAGE,TYPE=W.TYPE,TN2={water:'Water',mud:'Mud',air:'Air'};
@@ -428,6 +485,8 @@ $('detail').addEventListener('click',ev=>{const b=ev.target.closest('[data-name]
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
 $('openLearn').addEventListener('click',openLearn);
+$('goLearn').addEventListener('click',goLearn);$('closeLc').addEventListener('click',()=>{PTS.confirm=null;$('lc').classList.remove('on');});
+$('prizeBody').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.prize)doRedeem(b.dataset.prize);else if(b.id==='lcJoin'){$('lc').classList.remove('on');openBoard();}});
 $('stageBody').addEventListener('click',ev=>{const p=ev.target.closest('[data-pk]');if(p){togglePick(p.dataset.pk);return;}if(ev.target.id==='goTeam'){goTeam();return;}const m=ev.target.closest('[data-mv]');if(m){move(m.dataset.mv);return;}if(ev.target.id==='stageDone')openStage();});
 $('closeArena').addEventListener('click',()=>$('arena').classList.remove('on'));
 
@@ -442,7 +501,7 @@ function tick(){
   if(live<MAXLIVE&&Math.random()<.35)spawn();
   drawDynamic();panel();
 }
-load();chips();if(LB.enabled){LB.init().then(()=>LB.me()).then(r=>{if(r&&r.nickname!==S.nick){S.nick=r.nickname;S.nickLocked=true;save();}}).catch(()=>{});LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else refreshStageLabel(holderNow());REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
+load();chips();if(LB.enabled){LB.init().then(()=>LB.me()).then(r=>{if(r&&(r.nickname!==S.nick||!S.nickLocked)){S.nick=r.nickname;S.nickLocked=true;save();}return loadPoints();}).catch(()=>{});setInterval(flushPending,20000);LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else refreshStageLabel(holderNow());REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
 map.setView(toLL(S.pos),18);
 for(let i=0;i<MAXLIVE;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
 setTimeout(()=>setAvatar(false),0);

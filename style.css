@@ -203,3 +203,44 @@ main{position:relative;flex:1;min-height:0}
 .nameit .row{display:flex;gap:8px}
 .nameit input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#16302a}
 .nameit .next{width:auto;margin:0;padding:10px 14px}
+
+/* hut check-ins */
+.hutm{width:70px;text-align:center;cursor:pointer}
+.hutm svg{width:40px;height:34px;display:block;margin:0 auto}
+.hutm span{display:inline-block;background:#fff;color:#5b3a1e;border-radius:8px;padding:0 6px;font-size:11px;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.hutm.done span{background:#e6f4ec;color:#0f4a3c}
+/* prize counter */
+.ptsbig{background:#0f4a3c;color:#fff;border-radius:18px;padding:14px;text-align:center;margin:6px 0 8px}
+.ptsbig b{display:block;font-size:34px;line-height:1.1}
+.ptsbig span{font-size:14px;opacity:.85}
+.prizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:10px 0}
+.prize{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px;text-align:center}
+.prize svg{width:60px;height:48px}
+.prize b{display:block}
+.prize span{display:block;font-size:13px;color:var(--soft);font-weight:700}
+.prize button{width:100%;margin-top:8px}
+.prize.lock{opacity:.7}
+.prize .need{margin-top:8px;color:#a0522d}
+.code{background:#fff3c4;border:2px dashed #c9a227;border-radius:14px;padding:10px;margin:8px 0}
+.code b{display:block;font-size:20px;letter-spacing:1px;font-family:ui-monospace,Menlo,monospace}
+.code span{display:block;font-size:13px}
+.code .st{font-weight:800;color:#0f4a3c}
+.code.used{background:#eef2ef;border-color:#b9c7bf;opacity:.8}
+.win.small{padding:14px;margin-bottom:10px}
+.win.small h2{font-family:ui-monospace,Menlo,monospace;letter-spacing:1px}
+/* ranks list */
+.ranks{display:grid;gap:6px}
+.rk{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 10px;opacity:.75}
+.rk>div{flex:1}
+.rk b{display:block}
+.rk span{font-size:13px;color:var(--soft)}
+.rk .rkn{width:28px;height:28px;border-radius:50%;background:#e6f1ea;display:grid;place-items:center;font-weight:900;color:#0f4a3c;font-size:14px}
+.rk .rks{font-weight:800;white-space:nowrap}
+.rk.got{opacity:1}
+.rk.got .rkn{background:#f2b93b;color:#fff}
+.rk.cur{border-color:#f2b93b;background:#fff8e1}
+.rk.cur .rks{color:#c9861a}
+/* staff page */
+.staffbox{max-width:480px;margin:0 auto;padding:16px}
+.staffbox input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--line);margin:6px 0 10px;box-sizing:border-box}
+.staffbox .res{margin-top:14px}

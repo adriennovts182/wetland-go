@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f4a3c">
+<title>Wetland Go prize desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1797756386">
+</head>
+<body>
+<div class="staffbox">
+  <h1>Prize desk</h1>
+  <p class="muted">For Learning Centre staff. Type the player's prize code, check that the name matches the player and the code says Ready, hand over the prize, then mark it as handed over. Each code works once.</p>
+  <label for="pin"><b>Staff PIN</b></label>
+  <input id="pin" type="password" autocomplete="off">
+  <label for="code"><b>Prize code</b></label>
+  <input id="code" autocomplete="off" autocapitalize="characters" placeholder="WG-XXXXXX-XXXXXX">
+  <button class="next" id="check" style="width:100%">Check code</button>
+  <div class="res" id="res"></div>
+</div>
+<script src="config.js?v=1797756386"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+(function(){
+const C=window.WG_CONFIG||{},$=id=>document.getElementById(id);
+const PRIZE={card:'Animal card',notebook:'Notebook',bottle:'Water bottle',plushie:'Plushie'};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kk=t=>new Date(Date.parse(t)+8*3600e3).toISOString().replace('T',' ').slice(0,16);
+if(!C.supabaseUrl||!window.supabase){$('res').textContent='The online scoreboard is not connected.';return;}
+const db=window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}});
+async function run(use){
+  const code=$('code').value.trim().toUpperCase(),pin=$('pin').value;
+  if(!pin||!code){$('res').textContent='Type the staff PIN and the code.';return;}
+  $('res').textContent='Checking...';
+  const {data,error}=await db.rpc('staff_code',{p_pin:pin,p_code:code,p_use:!!use});
+  if(error){const m=String(error.message||error);$('res').innerHTML=`<div class="code used"><b>Not checked</b><span>${esc(/wrong staff PIN/.test(m)?'The staff PIN is wrong.':/set a staff PIN/.test(m)?'No staff PIN has been set yet. Set one in Supabase first.':/staff_code|PGRST202/.test(m+(error.code||''))?'The prize lines have not been run in Supabase yet.':m)}</span></div>`;return;}
+  if(!data.found){$('res').innerHTML='<div class="code used"><b>No such code</b><span>Check the spelling with the player. Codes look like WG-1A2B3C-4D5E6F.</span></div>';return;}
+  const ready=!data.used_at;
+  $('res').innerHTML=`<div class="code${ready?'':' used'}"><b>${esc(data.code)}</b><span><b style="font-size:18px;letter-spacing:0;font-family:inherit">${esc(PRIZE[data.prize]||data.prize)}</b> for player <b style="font-size:16px;letter-spacing:0;font-family:inherit;display:inline">${esc(data.nickname)}</b></span><span>Made ${kk(data.created_at)}</span><span class="st">${data.just_used?'Marked as handed over just now.':ready?'Ready to hand over':'Already handed over '+kk(data.used_at)+'. Do not give another prize.'}</span></div>${ready?'<button class="next" id="use" style="width:100%">I handed it over: mark as used</button>':''}`;
+  if(ready)$('use').onclick=()=>run(true);
+}
+$('check').onclick=()=>run(false);
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')run(false);});
+})();
+</script>
+</body>
+</html>
