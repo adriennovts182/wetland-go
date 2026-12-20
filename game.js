@@ -50,8 +50,21 @@ function tideNow(){if(TEST&&S.tide&&S.tide!=='auto')return S.tide;return REAL.ti
 const TN={d:'Dawn',y:'Day',k:'Dusk',n:'Night'};
 function migrants(){const m=new Date(Date.now()+8*3600e3).getUTCMonth();return m>=8||m<=3;}
 /* ---------- map ---------- */
-const map=L.map('map',{zoomControl:true,maxBounds:L.latLngBounds(toLL([-1500,-1500]),toLL([1500,1500])),minZoom:15,maxZoom:19}).setView(toLL(S.pos),18);
+/* the play area: the wetland itself, drawn round the boardwalk, huts, Learning Centre and Bakau Stage with a margin */
+const AREA=(()=>{const pts=[];WALKS.forEach(w=>w.forEach(q=>pts.push(q)));SPOTS.forEach(o=>pts.push(o.p));window.WG.HUTS.forEach(h=>pts.push(h.p||h[2]));pts.push(window.WG.LEARN.p,window.WG.STAGE.p);
+  const R=55,ring=[];pts.forEach(q=>{for(let k=0;k<16;k++){const a=k*Math.PI/8;ring.push([q[0]+R*Math.cos(a),q[1]+R*Math.sin(a)]);}});
+  ring.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+  for(const q of ring){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q);}
+  for(let i=ring.length-1;i>=0;i--){const q=ring[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
+  const hull=lo.slice(0,-1).concat(up.slice(0,-1));const xs=hull.map(q=>q[0]),ys=hull.map(q=>q[1]);
+  return {hull,min:[Math.min(...xs),Math.min(...ys)],max:[Math.max(...xs),Math.max(...ys)]};})();
+function inArea(m){let c=false;const h=AREA.hull;for(let i=0,j=h.length-1;i<h.length;j=i++){const a=h[i],b=h[j];if((a[1]>m[1])!==(b[1]>m[1])&&m[0]<(b[0]-a[0])*(m[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+const AREAB=L.latLngBounds(toLL([AREA.min[0]-40,AREA.min[1]-40]),toLL([AREA.max[0]+40,AREA.max[1]+40]));
+const map=L.map('map',{zoomControl:true,maxBounds:AREAB,maxBoundsViscosity:1,minZoom:16,maxZoom:19,bounceAtZoomLimits:false}).setView(toLL(S.pos),18);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+/* everything outside the wetland is covered, so only the wetland shows */
+L.polygon([[toLL([-6000,-6000]),toLL([6000,-6000]),toLL([6000,6000]),toLL([-6000,6000])],AREA.hull.map(toLL)],{stroke:false,fillColor:'#dfeee2',fillOpacity:1,interactive:false}).addTo(map);
+L.polygon(AREA.hull.map(toLL),{color:'#2f8f6a',weight:3,opacity:.7,fill:false,dashArray:'2 8',lineCap:'round',interactive:false}).addTo(map);
 const shade=L.rectangle(L.latLngBounds(toLL([-3000,-3000]),toLL([3000,3000])),{stroke:false,fillColor:'#071433',fillOpacity:0,interactive:false}).addTo(map);
 const rangeC=L.circle(toLL(S.pos),{radius:RANGE,color:'#ff8a3d',weight:3,dashArray:'6 6',fillColor:'#ff8a3d',fillOpacity:.15,interactive:false}).addTo(map);
 const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68" rx="15" ry="4" fill="#0004"/><g class="flip"><g class="body">
@@ -140,7 +153,7 @@ function setMode(){const f=runtime.fix;$('mode').textContent=f?`GPS on, accurate
 let stillT=0;
 function onFix(pos){
   const m=toM(pos.coords.latitude,pos.coords.longitude),acc=pos.coords.accuracy||99,away=Math.hypot(...m);
-  if(away>1200){runtime.fix=null;$('gpsnote').textContent=`You're about ${(away/1000).toFixed(1)} km from the wetland, so tap the map to walk your ranger.`;setMode();toast(`You're about ${(away/1000).toFixed(1)} km away, so tap the map to explore.`);return;}
+  if(!inArea(m)){runtime.fix=null;const far=Math.max(0,snap(m).d),kmTxt=far>=1000?`about ${(far/1000).toFixed(1)} km`:`about ${Math.round(far/10)*10} m`;const msg=`Come to the wetland to play with GPS. You're ${kmTxt} away. Until then, tap the map to walk your ranger.`;$('gpsnote').textContent=msg;setMode();if(!runtime.awayT||Date.now()-runtime.awayT>120000){runtime.awayT=Date.now();toast(msg);}return;}
   const prev=runtime.fix?S.pos:null;runtime.fix={acc};runtime.walking=null;
   if(prev){const d=dist(prev,m);if(d<60&&d>Math.min(6,acc/2)){S.walked+=d;runtime.face=m[0]<prev[0]?-1:1;setAvatar(true);clearTimeout(stillT);stillT=setTimeout(()=>setAvatar(false),2500);}}
   S.pos=m;save();
@@ -509,6 +522,7 @@ function tick(){
   drawDynamic();panel();
 }
 load();chips();if(LB.enabled){LB.init().then(()=>LB.me()).then(r=>{if(r&&(r.nickname!==S.nick||!S.nickLocked)){S.nick=r.nickname;S.nickLocked=true;save();}return loadPoints();}).catch(()=>{});setInterval(flushPending,20000);LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else refreshStageLabel(holderNow());REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
+if(!inArea(S.pos)){S.pos=snap(START).q;save();}
 map.setView(toLL(S.pos),18);
 for(let i=0;i<MAXLIVE;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
 setTimeout(()=>setAvatar(false),0);
