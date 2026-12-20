@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797753636">
+<link rel="stylesheet" href="style.css?v=1797753805">
 </head>
 <body class="game">
 <header class="top">
@@ -33,6 +33,7 @@
       <div class="nav">
         <button id="openGuide"><svg viewBox="0 0 24 24"><path d="M4 4h7v16H4zM13 4h7v16h-7z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Field guide</button>
         <button id="openRanger"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 13l-2 8 6-3 6 3-2-8" fill="none" stroke="currentColor" stroke-width="2"/></svg>Ranger</button>
+        <button id="openBoard"><svg viewBox="0 0 24 24"><path d="M4 20V12h4v8M10 20V6h4v14M16 20v-10h4v10" fill="none" stroke="currentColor" stroke-width="2"/></svg>Leaderboard</button>
         <a href="learn.html"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM7 9v6c0 2 10 2 10 0V9" fill="none" stroke="currentColor" stroke-width="2"/></svg>Learn</a>
       </div>
     </div>
@@ -45,13 +46,22 @@
     <div class="rankcard"><svg class="medal" viewBox="0 0 72 72"><path d="M22 4h12l-6 22zM38 4h12l-6 22z" fill="#d8322a"/><circle cx="36" cy="44" r="22" fill="#f2b93b"/><circle cx="36" cy="44" r="16" fill="#ffd56b"/><path d="M36 32l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#c9861a"/></svg>
       <div style="flex:1"><h3 id="rName">Junior Ranger</h3><div id="rNext">Win 3 animals to become a Trail Ranger.</div><div class="bar"><i id="rBar" style="width:0%"></i></div></div></div>
     <div class="sec"><h3>Badges</h3><div class="badges" id="badges"></div></div>
-    <div class="sec"><h3>Leaderboard</h3><div id="lbox"></div></div>
+    <div class="sec"><button class="soft" id="toBoard" style="width:100%">See the leaderboard</button></div>
     <div class="sec"><h3>Your walk</h3>
       <div class="stats"><div><b id="sFound">0</b><span>species</span></div><div><b id="sPhotos">0</b><span>quizzes passed</span></div><div><b id="sWalk">0 m</b><span>walked</span></div></div>
     </div>
     <div class="sec"><h3>Right now at the wetland</h3><div class="row" id="times"></div><div class="row" style="margin-top:6px" id="tides"></div><p class="muted" id="condnote"></p></div>
     <div class="sec"><h3>GPS</h3><p class="muted" id="gpsnote">GPS is off. Tap the map to walk your ranger.</p><div class="tip" id="tip"></div></div>
     <p class="muted">Please stay on the boardwalk and keep your distance from real wildlife.</p>
+  </div>
+</div>
+
+<div class="ov" id="board" role="dialog" aria-modal="true" aria-labelledby="lTitle">
+  <div class="panel">
+    <div class="phead"><h2 id="lTitle">Leaderboard</h2><button class="ghost" id="closeBoard">Back to the map</button></div>
+    <div id="mine"></div>
+    <div id="lbox"></div>
+    <p class="muted">Score adds 100 for each animal, 10 for each level you've won it at, and 50 for each badge.</p>
   </div>
 </div>
 
@@ -83,11 +93,11 @@
 <div id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="config.js?v=1797753636"></script>
-<script src="art.js?v=1797753636"></script>
-<script src="data.js?v=1797753636"></script>
-<script src="leaderboard.js?v=1797753636"></script>
-<script src="real.js?v=1797753636"></script>
-<script src="game.js?v=1797753636"></script>
+<script src="config.js?v=1797753805"></script>
+<script src="art.js?v=1797753805"></script>
+<script src="data.js?v=1797753805"></script>
+<script src="leaderboard.js?v=1797753805"></script>
+<script src="real.js?v=1797753805"></script>
+<script src="game.js?v=1797753805"></script>
 </body>
 </html>

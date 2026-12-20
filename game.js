@@ -247,17 +247,18 @@ function renderRanger(){
   $('rNext').textContent=nx?`Win ${nx[0]-n} more animal${nx[0]-n>1?'s':''} to become a ${nx[1]}.`:'You have every animal. You are a Wetland Guardian!';
   $('rBar').style.width=(nx?((n-r[0])/(nx[0]-r[0]))*100:100)+'%';
   $('badges').innerHTML=BADGES.map(b=>{const ok=W.badgeEarned(b,S);const prog=b.set?` (${b.set.filter(id=>S.found[id]).length} of ${b.set.length})`:'';return `<div class="badge ${ok?'':'lock'}">${badgeSvg(b)}<b>${b.n}</b><span>${ok?'Earned':b.d+prog}</span></div>`;}).join('');
-  renderLB();
 }
 function myRow(){const n=Object.keys(S.found).length;return {nickname:S.nick,species:n,score:W.score(S),rank:W.rankFor(n)[1]};}
 function syncScore(){if(!LB.enabled||!S.nick)return;LB.submit(myRow()).catch(()=>{});}
 async function renderLB(){
-  const box=$('lbox');
-  if(!LB.enabled){box.innerHTML='<p class="muted">The shared leaderboard switches on once its online scoreboard is connected. Your rank, badges and score are saved on this phone meanwhile.</p><p class="muted">Your score: <b>'+W.score(S)+'</b></p>';return;}
+  const box=$('lbox'),n=Object.keys(S.found).length,sc=W.score(S);
+  $('mine').innerHTML=`<div class="mycard"><div class="place" id="myPlace">-</div><b>${esc(S.nick||'You')}</b><span>${W.rankFor(n)[1]} · ${n} animal${n===1?'':'s'} · score ${sc}</span></div>`;
+  if(!LB.enabled){$('myPlace').textContent='-';box.innerHTML='<p class="muted">The shared leaderboard switches on once its online scoreboard is connected. Your rank, badges and score are saved on this phone meanwhile.</p><p class="muted">Your score: <b>'+W.score(S)+'</b></p>';return;}
   box.innerHTML=`<p class="muted">Pick a nickname to join the board. Use 3 to 16 letters or numbers, and keep it friendly.</p><div class="field"><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Your nickname" value="${esc(S.nick||'')}"><button id="saveNick">Save</button></div><div id="lbt" class="muted" style="margin-top:8px">Loading the leaderboard...</div>`;
   $('saveNick').onclick=async()=>{const v=LB.validName($('nick').value);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}S.nick=v;save();try{await LB.submit(myRow());toast('You are on the leaderboard.');renderLB();}catch(e){toast("Couldn't reach the leaderboard. Try again in a moment.");}};
   try{const rows=await LB.top();const me=LB.user&&LB.user.id;
-    $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''}"><td>${i+1}</td><td>${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
+    $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''} top${i+1}"><td>${i+1}</td><td>${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
+    if(S.nick){try{$('myPlace').textContent='#'+await LB.place(sc);}catch(e){}}else $('myPlace').textContent='?';
   }catch(e){$('lbt').textContent="Couldn't load the leaderboard right now.";}
 }
 /* ---------- Bakau Stage: friendly contest at the amphitheatre ---------- */
@@ -288,7 +289,7 @@ async function openStage(){
 }
 async function claim(id){
   const lv=S.found[id].lvl||1,row={holder_name:S.nick||'Ranger',species:id,lvl:lv};
-  if(LB.enabled){if(!S.nick){toast('Pick a nickname on your Ranger card first, so others can see who holds the stage.');return false;}try{await LB.claimStage(row);}catch(e){toast("Couldn't reach the online stage. Try again in a moment.");return false;}}
+  if(LB.enabled){if(!S.nick){toast('Pick a nickname on the Leaderboard screen first, so others can see who holds the stage.');return false;}try{await LB.claimStage(row);}catch(e){toast("Couldn't reach the online stage. Try again in a moment.");return false;}}
   else{S.stageLocal={...row,holder_id:null,mine:true};save();}
   return true;
 }
@@ -329,12 +330,14 @@ $('closeGuide').addEventListener('click',()=>$('guide').classList.remove('on'));
 function openRanger(){renderRanger();$('ranger').classList.add('on');$('closeRanger').focus();}
 $('openRanger').addEventListener('click',openRanger);$('rankpill').addEventListener('click',openRanger);
 $('closeRanger').addEventListener('click',()=>$('ranger').classList.remove('on'));
+function openBoard(){$('ranger').classList.remove('on');renderLB();$('board').classList.add('on');$('closeBoard').focus();}
+$('openBoard').addEventListener('click',openBoard);$('toBoard').addEventListener('click',openBoard);$('closeBoard').addEventListener('click',()=>$('board').classList.remove('on'));
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
 $('stageBody').addEventListener('click',ev=>{const p=ev.target.closest('[data-pk]');if(p){startBattle(p.dataset.pk);return;}const m=ev.target.closest('[data-mv]');if(m){move(m.dataset.mv);return;}if(ev.target.id==='stageDone')openStage();});
 $('closeArena').addEventListener('click',()=>$('arena').classList.remove('on'));
 
-addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else{$('guide').classList.remove('on');$('arena').classList.remove('on');$('ranger').classList.remove('on');}}});
+addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else{$('guide').classList.remove('on');$('board').classList.remove('on');$('arena').classList.remove('on');$('ranger').classList.remove('on');}}});
 /* ---------- loop ---------- */
 function tick(){
   const now=Date.now();

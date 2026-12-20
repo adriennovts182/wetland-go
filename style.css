@@ -43,8 +43,8 @@ main{position:relative;flex:1;min-height:0}
 .tk .new{position:absolute;top:2px;right:4px;background:var(--acc);color:#04232b;border-radius:6px;font-size:11px;padding:0 5px}
 .tk.unk svg{filter:brightness(0) opacity(.45)}
 #hint{margin:2px 0;font-size:15px;color:var(--soft)}
-.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.nav button,.nav a{min-height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:800;background:#e6f1ea;color:var(--deep);font-size:15px}
+.nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.nav button,.nav a{min-height:54px;padding:4px 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;font-weight:800;background:#e6f1ea;color:var(--deep);font-size:13px;line-height:1.1;text-align:center}
 .nav svg{width:20px;height:20px}
 /* avatar */
 .av{width:56px;height:72px;position:relative}
@@ -159,3 +159,9 @@ main{position:relative;flex:1;min-height:0}
 .moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .moves button{min-height:54px}
 @media(max-width:480px){.fighter{grid-template-columns:80px minmax(0,1fr)}.moves{grid-template-columns:1fr}}
+
+.mycard{background:linear-gradient(135deg,var(--deep),var(--leaf));color:#fff;border-radius:20px;padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;margin-bottom:12px}
+.mycard .place{grid-row:span 2;font:800 40px/1 "Baloo 2",sans-serif;color:var(--gold)}
+.mycard b{font-size:18px}
+.lb td:first-child{font-weight:800;width:2.5em}
+.lb .top1 td:first-child{color:#c9a227}.lb .top2 td:first-child{color:#8a96a0}.lb .top3 td:first-child{color:#b0703a}
