@@ -62,16 +62,90 @@ function inArea(m){let c=false;const h=AREA.hull;for(let i=0,j=h.length-1;i<h.le
 const map=L.map('map').setView(toLL(S.pos),18);
 map.world({walks:WALKS,hull:AREA.hull,spots:SPOTS,stage:W.STAGE.p,range:RANGE,keep:[...W.HUTS.map(h=>[h.p[0],h.p[1],9]),[W.LEARN.p[0],W.LEARN.p[1],24],[W.STAGE.p[0],W.STAGE.p[1],16]],t:timeNow(),tide:tideNow()});
 const rangeC=L.circle(toLL(S.pos),{radius:RANGE}).addTo(map);
-const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68" rx="15" ry="4" fill="#0004"/><g class="flip"><g class="body">
-<g class="lg1"><rect x="20" y="44" width="7" height="18" rx="3" fill="#6f5a3a"/><path d="M18 61h10v5H17Z" fill="#2b2118"/></g><g class="lg2"><rect x="29" y="44" width="7" height="18" rx="3" fill="#7d6644"/><path d="M28 61h10v5H27Z" fill="#2b2118"/></g>
-<rect x="9" y="24" width="12" height="20" rx="4" fill="#e0782f"/>
-<rect class="ar1" x="12" y="26" width="6" height="16" rx="3" fill="#2f8f6a"/>
-<rect x="16" y="22" width="24" height="25" rx="8" fill="#2f8f6a"/><path d="M19 30h18" stroke="#1f6b4e" stroke-width="2"/>
-<rect class="ar2" x="38" y="26" width="6" height="16" rx="3" fill="#2f8f6a"/>
-<rect x="30" y="33" width="9" height="6" rx="2" fill="#1d2b33"/><circle cx="32" cy="36" r="2" fill="#6fc3d6"/><circle cx="37" cy="36" r="2" fill="#6fc3d6"/>
-<circle cx="28" cy="15" r="9" fill="#c98a5b"/><circle cx="31" cy="15" r="1.6" fill="#1a1a1a"/><path d="M30 19q2 1.5 4 0" stroke="#7a4a2a" stroke-width="1.4" fill="none"/>
-<path d="M14 10h28l-3 2H17Z" fill="#b8924f"/><path d="M19 10q1 -8 9 -8t9 8Z" fill="#d1ab62"/><path d="M19 9h18" stroke="#7a5a2a" stroke-width="2"/>
+const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68" rx="15" ry="4" fill="#000" fill-opacity=".25"/><g class="flip"><g class="body">
+<path d="M10 25h10v18H11a3 3 0 0 1-3-3V28a3 3 0 0 1 2-3Z" fill="#b8612c"/><path d="M10 31h9" stroke="#8a4520" stroke-width="1.6"/><rect x="11" y="34" width="6" height="5" rx="1.5" fill="#d07a3c"/>
+<g class="lg1"><rect x="19" y="44" width="8" height="15" rx="3" fill="#4d5b3b"/><path d="M17.5 58h10.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-9Z" fill="#3a2616"/></g>
+<g class="lg2"><rect x="29" y="44" width="8" height="15" rx="3" fill="#5a6a46"/><path d="M28 58h10.5a2 2 0 0 1 2 2v2.5a1.5 1.5 0 0 1-1.5 1.5H28Z" fill="#4a311d"/></g>
+<g class="ar1"><rect x="14" y="25" width="6.5" height="15" rx="3.2" fill="#bba26a"/><circle cx="17.2" cy="40.5" r="2.6" fill="#c98a5b"/></g>
+<path d="M17 24h22a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V27a3 3 0 0 1 3-3Z" fill="#cdb67e"/>
+<path d="M14 41h28v3H14Z" fill="#5e3d24"/><rect x="26" y="41" width="4" height="3" rx=".6" fill="#d9b85a"/>
+<path d="M28 24v17" stroke="#b39c66" stroke-width="1"/><rect x="31" y="29" width="7" height="6" rx="1" fill="none" stroke="#b39c66" stroke-width="1"/>
+<circle cx="21.5" cy="29.5" r="1.8" fill="#f2b93b"/>
+<path d="M21 23l7 7 7-7Z" fill="#1c7c6b"/><path d="M26 28l2 4 2-4Z" fill="#14604f"/>
+<path d="M20 24c3 6 13 6 16 0" fill="none" stroke="#3a2a1a" stroke-width="1"/>
+<rect x="23.5" y="31" width="4" height="6" rx="1.6" fill="#24303a"/><rect x="28.5" y="31" width="4" height="6" rx="1.6" fill="#24303a"/><rect x="26.5" y="32.5" width="3" height="2" fill="#24303a"/><circle cx="25.5" cy="36.3" r="1.1" fill="#7fc1d6"/><circle cx="30.5" cy="36.3" r="1.1" fill="#7fc1d6"/>
+<g class="ar2"><rect x="36" y="25" width="6.5" height="15" rx="3.2" fill="#d4bf8a"/><circle cx="39.2" cy="40.5" r="2.6" fill="#d09566"/></g>
+<rect x="25" y="19" width="6" height="5" fill="#b57a4e"/>
+<circle cx="28" cy="13.5" r="8.5" fill="#c98a5b"/><path d="M19.6 13c0-3 2-5 4-6 0 3 2 4 5 4" fill="#3a2418"/>
+<circle cx="20.6" cy="14.2" r="1.8" fill="#b57a4e"/>
+<circle cx="31.2" cy="13.6" r="1.3" fill="#1a1a1a"/><circle cx="31.6" cy="13.1" r=".4" fill="#fff"/>
+<path d="M29.5 17.4q2.2 1.6 4.2-.2" stroke="#7a4a2a" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="34" cy="15.6" r="1.4" fill="#e39a7a" opacity=".6"/>
+<ellipse cx="28" cy="8.6" rx="15" ry="3.4" fill="#8a6a3a"/><ellipse cx="28" cy="8" rx="15" ry="2.8" fill="#a8844e"/>
+<path d="M20 8q0-7 8-7t8 7Z" fill="#b8925a"/><path d="M28 1.2q-2 3 0 6" stroke="#8a6a3a" stroke-width="1" fill="none"/>
+<path d="M20.2 6.6h15.6v1.8H20.2Z" fill="#1c7c6b"/>
 </g></g></svg>`;
+/* ---------- buildings on the map ---------- */
+const BLD={
+hut(done,pts){return `<svg viewBox="0 0 64 60" xmlns="${NS}">
+<ellipse cx="32" cy="55" rx="24" ry="4.5" fill="#000" fill-opacity=".22"/>
+<path d="M12 52V34M52 52V34M20 55V37M44 55V37" stroke="#4b3220" stroke-width="3" stroke-linecap="round"/>
+<path d="M8 36h48l-4 6H12Z" fill="#8a5a32"/><path d="M8 36h48l-2 3H10Z" fill="#c08a55"/>
+<path d="M14 37.5v3.5M20 37.5v3.5M26 37.5v3.5M32 37.5v3.5M38 37.5v3.5M44 37.5v3.5M50 37.5v3.5" stroke="#8a5a32" stroke-width=".8"/>
+<path d="M13 22v14M51 22v14M24 24v12M40 24v12" stroke="#5e3d24" stroke-width="2.4"/>
+<path d="M13 31h38" stroke="#7a5232" stroke-width="1.6"/>
+<path d="M21 33h22v3H21Z" fill="#a8743f"/>
+<path d="M2 25 32 6l30 19-4 2H6Z" fill="#9a7440"/>
+<path d="M2 25 32 6l30 19" fill="none" stroke="#6e5028" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M8 22.5h48M13 19h38M18 15.5h28M23 12h18" stroke="#c9a063" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M6 27c4 2 8-1 12 1s8-1 12 1 8-1 12 1 8-1 12 1" fill="none" stroke="#6e5028" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M32 3v5" stroke="#6e5028" stroke-width="2" stroke-linecap="round"/>
+${done?`<circle cx="53" cy="9" r="9" fill="#1c7c6b" stroke="#fff" stroke-width="2.2"/><path d="M48.5 9l3 3 5.5-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
+:`<circle cx="52" cy="9" r="9.5" fill="#ffc83d" stroke="#fff" stroke-width="2.2"/><text x="52" y="12" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="8" fill="#5a3d00" textLength="15" lengthAdjust="spacingAndGlyphs">+${pts}</text>`}
+</svg>`;},
+hide(done,pts){return `<svg viewBox="0 0 64 60" xmlns="${NS}">
+<ellipse cx="32" cy="55" rx="24" ry="4.5" fill="#000" fill-opacity=".22"/>
+<path d="M14 53V40M50 53V40M24 55V42M40 55V42" stroke="#4b3220" stroke-width="3" stroke-linecap="round"/>
+<path d="M9 40h46l-3 5H12Z" fill="#8a5a32"/>
+<path d="M11 18h42v22H11Z" fill="#a8743f"/>
+<path d="M11 22h42M11 26.5h42M11 35h42" stroke="#8a5a32" stroke-width="1.1"/>
+<path d="M11 18h42v22H11Z" fill="none" stroke="#5e3d24" stroke-width="1.6"/>
+<rect x="15" y="28.5" width="34" height="4" rx="1.5" fill="#1f160e"/>
+<path d="M15 28.5h34" stroke="#d9b07a" stroke-width=".9"/>
+<path d="M34 28.6c1.6-1.3 3-1.3 4 0 1-.9 2.4-.9 3 0" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".7"/>
+<path d="M4 20 10 9h44l6 11Z" fill="#5f7d5a"/><path d="M4 20 10 9h44l6 11" fill="none" stroke="#3e5a3b" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M14 9 11 20M22 9l-2 11M30 9v11M38 9l1 11M46 9l2 11M54 9l3 11" stroke="#7d9c77" stroke-width="1.3"/>
+<path d="M24 47h16" stroke="#5e3d24" stroke-width="1.6"/>
+${done?`<circle cx="53" cy="9" r="9" fill="#1c7c6b" stroke="#fff" stroke-width="2.2"/><path d="M48.5 9l3 3 5.5-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
+:`<circle cx="52" cy="9" r="9.5" fill="#ffc83d" stroke="#fff" stroke-width="2.2"/><text x="52" y="12" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="8" fill="#5a3d00" textLength="15" lengthAdjust="spacingAndGlyphs">+${pts}</text>`}
+</svg>`;},
+centre(){return `<svg viewBox="0 0 120 84" xmlns="${NS}">
+<ellipse cx="60" cy="78" rx="56" ry="6" fill="#000" fill-opacity=".2"/>
+<path d="M10 76h100v-4H10Z" fill="#b9b2a2"/>
+<path d="M14 44h92v30H14Z" fill="#f4efe3"/><path d="M14 44h92v30H14Z" fill="none" stroke="#c9bfa8" stroke-width="1.2"/>
+<path d="M14 66h92v8H14Z" fill="#e2d8c2"/>
+<g fill="#7fc1d6" stroke="#5e8a96" stroke-width="1"><rect x="20" y="50" width="12" height="10" rx="1"/><rect x="36" y="50" width="12" height="10" rx="1"/><rect x="72" y="50" width="12" height="10" rx="1"/><rect x="88" y="50" width="12" height="10" rx="1"/></g>
+<path d="M26 50v10M42 50v10M78 50v10M94 50v10" stroke="#5e8a96" stroke-width=".9"/>
+<path d="M52 52h16v22H52Z" fill="#1c7c6b"/><path d="M60 52v22" stroke="#0f4a3c" stroke-width="1.2"/><circle cx="57.5" cy="64" r=".9" fill="#ffc83d"/><circle cx="62.5" cy="64" r=".9" fill="#ffc83d"/>
+<path d="M48 74h24l3 4H45Z" fill="#cfc6b2"/>
+<path d="M2 46 22 24h76l20 22Z" fill="#1c7c6b"/><path d="M2 46 22 24h76l20 22" fill="none" stroke="#0f4a3c" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M30 24 18 46M42 24l-6 22M54 24l-2 22M66 24l2 22M78 24l6 22M90 24l12 22" stroke="#2f9a73" stroke-width="1.4"/>
+<path d="M22 24 38 10h44l16 14Z" fill="#2f9a73"/><path d="M22 24 38 10h44l16 14" fill="none" stroke="#0f4a3c" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="30" y="27" width="60" height="11" rx="2.5" fill="#fff8e8" stroke="#8a5a32" stroke-width="1.2"/>
+<text x="60" y="35" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="6.5" fill="#0f4a3c" textLength="52" lengthAdjust="spacingAndGlyphs">LEARNING CENTRE</text>
+<path d="M60 10V2" stroke="#4b3220" stroke-width="1.6"/><path d="M60 2.5l9 2.5-9 2.5Z" fill="#ff8a3d"/>
+<circle cx="8" cy="66" r="7" fill="#4f9a3f"/><circle cx="6" cy="63" r="3" fill="#7cc35a"/><circle cx="112" cy="66" r="7" fill="#4f9a3f"/><circle cx="110" cy="63" r="3" fill="#7cc35a"/>
+</svg>`;},
+amph(an,banner,cls){return `<svg class="${cls}" viewBox="0 0 120 92" xmlns="${NS}">
+<ellipse cx="60" cy="86" rx="58" ry="6" fill="#000" fill-opacity=".18"/>
+<path d="M2 80Q60 -22 118 80Z" fill="#9c8a6a"/><path d="M4 80Q60 -16 116 80Z" fill="#ddd2b8"/><path d="M11 80Q60 -4 109 80Z" fill="#9c8a6a"/><path d="M13 80Q60 2 107 80Z" fill="#e6dcc4"/><path d="M20 80Q60 14 100 80Z" fill="#9c8a6a"/><path d="M22 80Q60 20 98 80Z" fill="#ede4cf"/><path d="M29 80Q60 32 91 80Z" fill="#9c8a6a"/><path d="M31 80Q60 38 89 80Z" fill="#f4eddc"/>
+<path d="M14 80h92v5H14Z" fill="#6e5028"/>
+<ellipse cx="60" cy="74" rx="44" ry="11" fill="#c08a55"/><ellipse cx="60" cy="72.5" rx="44" ry="10" fill="#d9a86c"/>
+<path d="M24 69q36 7 72 0M20 73q40 7 80 0M24 77q36 6 72 0" fill="none" stroke="#b07a46" stroke-width=".9"/>
+<ellipse cx="60" cy="72.5" rx="44" ry="10" fill="none" stroke="#8a5a32" stroke-width="1.4"/>
+<path d="M6 82V40M114 82V40" stroke="#4b3220" stroke-width="2.2" stroke-linecap="round"/><path d="M6 41l9 3-9 3Z" fill="#ff8a3d"/><path d="M114 41l-9 3 9 3Z" fill="#ffc83d"/>
+${an}
+${banner}</svg>`;}
+};
 {const hv=document.querySelector('#rankpill .hav');if(hv)hv.innerHTML=AVATAR;}
 const meM=L.marker(toLL(S.pos),{interactive:false,follow:true,zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[56,72],iconAnchor:[28,68],html:`<div class="av" id="av">${AVATAR}</div>`})}).addTo(map);
 const monLayer=L.layerGroup().addTo(map);
@@ -132,13 +206,14 @@ function spawn(){
 function pickLvl(){const x=Math.random();return x<.55?1:x<.82?2:x<.94?3:x<.99?4:5;}
 function ensureFixed(){if(!runtime.signs.some(s=>s.sp==='bruguiera')&&!runtime.recentPlant)runtime.signs.push({key:'fixed',p:PLANT.slice(),z:'fixed',sp:'bruguiera',lvl:1,until:Infinity});}
 /* ---------- moving ---------- */
+function faceTo(a,b){const pa=map.project(a),pb=map.project(b);if(pa&&pb&&Math.abs(pb.x-pa.x)>.5)return pb.x<pa.x?-1:1;return runtime.face;}
 function walkTo(p){if(runtime.enc||runtime.fix)return;const path=route(snap(S.pos),snap(p));if(path.length<2)return;runtime.walking={path,i:1};setAvatar(true);}
 let last=performance.now();
 function frame(now){
   const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
   const w=runtime.walking;
   if(w){let step=14*dt;
-    while(step>0&&w.i<w.path.length){const tg=w.path[w.i],d=dist(S.pos,tg);const f=tg[0]<S.pos[0]-.01?-1:tg[0]>S.pos[0]+.01?1:runtime.face;if(f!==runtime.face){runtime.face=f;setAvatar(true);}
+    while(step>0&&w.i<w.path.length){const tg=w.path[w.i],d=dist(S.pos,tg);const f=faceTo(S.pos,tg);if(f!==runtime.face){runtime.face=f;setAvatar(true);}
       if(d<=step){S.walked+=d;S.pos=tg.slice();step-=d;w.i++;}else{S.pos=[S.pos[0]+(tg[0]-S.pos[0])/d*step,S.pos[1]+(tg[1]-S.pos[1])/d*step];S.walked+=step;step=0;}}
     if(w.i>=w.path.length){runtime.walking=null;setAvatar(false);save();drawDynamic();panel();}
     meM.setLatLng(toLL(S.pos));rangeC.setLatLng(toLL(S.pos));
@@ -151,7 +226,7 @@ function onFix(pos){
   const m=toM(pos.coords.latitude,pos.coords.longitude),acc=pos.coords.accuracy||99,away=Math.hypot(...m);
   if(!inArea(m)){runtime.fix=null;const far=Math.max(0,snap(m).d),kmTxt=far>=1000?`about ${(far/1000).toFixed(1)} km`:`about ${Math.round(far/10)*10} m`;const msg=`Come to the wetland to play with GPS. You're ${kmTxt} away. Until then, tap the map to walk your ranger.`;$('gpsnote').textContent=msg;setMode();if(!runtime.awayT||Date.now()-runtime.awayT>120000){runtime.awayT=Date.now();toast(msg);}return;}
   const prev=runtime.fix?S.pos:null;runtime.fix={acc};runtime.walking=null;
-  if(prev){const d=dist(prev,m);if(d<60&&d>Math.min(6,acc/2)){S.walked+=d;runtime.face=m[0]<prev[0]?-1:1;setAvatar(true);clearTimeout(stillT);stillT=setTimeout(()=>setAvatar(false),2500);}}
+  if(prev){const d=dist(prev,m);if(d<60&&d>Math.min(6,acc/2)){S.walked+=d;runtime.face=faceTo(prev,m);setAvatar(true);clearTimeout(stillT);stillT=setTimeout(()=>setAvatar(false),2500);}}
   S.pos=m;save();
   $('gpsnote').textContent=acc>40?'GPS signal is weak here. Open sky helps.':'GPS is on. Your ranger walks when you do.';
   setMode();drawDynamic();panel();follow();
@@ -327,7 +402,7 @@ async function renderLB(){
 }
 /* ---------- Learning Centre: the animal guide opens only here ---------- */
 const LRN=W.LEARN;
-L.marker(toLL(LRN.p),{zIndexOffset:250,icon:L.divIcon({className:'',iconSize:[110,70],iconAnchor:[55,56],html:`<div class="stage"><svg viewBox="0 0 90 56" style="height:56px"><ellipse cx="45" cy="50" rx="30" ry="5" fill="#000" fill-opacity=".18"/><rect x="18" y="20" width="54" height="28" rx="4" fill="#fff"/><path d="M12 22L45 4L78 22Z" fill="#2f8f6a"/><path d="M32 30h11v12H32zM47 30h11v12H47z" fill="#e6f1ea" stroke="#0f4a3c" stroke-width="2"/><path d="M45 30v12" stroke="#0f4a3c" stroke-width="2"/></svg><span>${LRN.name}</span></div>`})}).on('click',()=>openLearn()).addTo(map);
+L.marker(toLL(LRN.p),{zIndexOffset:250,icon:L.divIcon({className:'',iconSize:[120,96],iconAnchor:[60,90],html:`<div class="stage lcm"><span>${LRN.name}</span>${BLD.centre()}</div>`})}).on('click',()=>openLearn()).addTo(map);
 function openLearn(){
   const d=dist(S.pos,LRN.p);
   if(d<=LRN.range){$('lc').classList.add('on');renderPrizes();$('closeLc').focus();return;}
@@ -351,7 +426,7 @@ async function awardAnimal(id,lvl,quiet){
 }
 let pendBusy=false;async function flushPending(){if(pendBusy||!canEarn()||!(S.pend&&S.pend.length))return;pendBusy=true;const [id,lvl]=S.pend.shift();save();await awardAnimal(id,lvl,true);pendBusy=false;}
 const HUTS=W.HUTS.map(h=>({...h,p:snap(h.p).q})),HUTR=15;
-const hutIcon=(h,done)=>L.divIcon({className:'',iconSize:[70,52],iconAnchor:[35,40],html:`<div class="hutm${done?' done':''}"><svg viewBox="0 0 40 34"><ellipse cx="20" cy="31" rx="13" ry="3" fill="#000" fill-opacity=".18"/><path d="M5 15L20 4l15 11z" fill="${done?'#2f8f6a':'#a0522d'}"/><rect x="9" y="15" width="22" height="14" rx="2" fill="#f6e7b8" stroke="#8a6440" stroke-width="1.5"/>${done?'<path d="M14 22l4 4 8-8" fill="none" stroke="#2f8f6a" stroke-width="3" stroke-linecap="round"/>':'<text x="20" y="26" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="9" fill="#8a6440">+'+W.HUTPTS+'</text>'}</svg><span>${h.n}</span></div>`});
+const hutIcon=(h,done)=>L.divIcon({className:'',iconSize:[80,72],iconAnchor:[40,67],html:`<div class="hutm${done?' done':''}"><span>${h.n}</span>${h.id==='birdhide'?BLD.hide(done,W.HUTPTS):BLD.hut(done,W.HUTPTS)}</div>`});
 const hutM=HUTS.map(h=>L.marker(toLL(h.p),{icon:hutIcon(h,false),zIndexOffset:200}).on('click',()=>tryHut(h)).addTo(map));
 function drawHuts(){HUTS.forEach((h,i)=>hutM[i].setIcon(hutIcon(h,PTS.today.includes(h.id))));}
 async function tryHut(h){
@@ -395,18 +470,13 @@ function stageScene(h,small){
   const team=teamOf(h),nm=h&&h.holder_name?h.holder_name:'Wetland Warden';
   const slots=[[32,77],[60,73],[88,77]];
   const an=team.map((x,i)=>{const [cx,cy]=slots[i];const nm2=!small&&petName(x.name);return A[x.species]().replace(/^<svg /,`<svg x="${cx-17}" y="${cy-30}" width="34" height="29" `)+(nm2?`<rect x="${cx-nm2.length*1.6-3}" y="${cy+0.5}" width="${nm2.length*3.2+6}" height="7.5" rx="3.7" fill="#fff" fill-opacity=".92"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="5.2" fill="#0f4a3c">${esc(nm2)}</text>`:'');}).join('');
-  return `<svg class="${small?'mini':'big'}" viewBox="0 0 120 92" xmlns="${NS}">
-  <ellipse cx="60" cy="86" rx="58" ry="6" fill="#000" fill-opacity=".15"/>
-  <path d="M4 80Q60 18 116 80Z" fill="#b08a2a"/><path d="M12 80Q60 30 108 80Z" fill="#d9b14a"/><path d="M22 80Q60 42 98 80Z" fill="#efd27a"/>
-  <path d="M8 80h104v6H8z" fill="#8a6440"/><ellipse cx="60" cy="70" rx="46" ry="11" fill="#f6e7b8"/><ellipse cx="60" cy="70" rx="46" ry="11" fill="none" stroke="#c9a227" stroke-width="1.5"/>
-  ${an}
-  <rect x="${60-Math.min(54,8+nm.length*3.4)}" y="2" width="${Math.min(108,16+nm.length*6.8)}" height="16" rx="8" fill="#0f4a3c"/>
-  <text x="60" y="13.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="10" fill="#fff">\u{1F451} ${esc(nm)}</text></svg>`;
+  return BLD.amph(an,`<rect x="${60-Math.min(54,8+nm.length*3.4)}" y="2" width="${Math.min(108,16+nm.length*6.8)}" height="16" rx="8" fill="#0f4a3c"/>
+  <text x="60" y="13.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="10" fill="#fff">\u{1F451} ${esc(nm)}</text>`,small?'mini':'big');
 }
 const stageIcon0=nm=>L.divIcon({className:'',iconSize:[110,84],iconAnchor:[55,70],html:`<div class="stage"><svg viewBox="0 0 90 70"><ellipse cx="45" cy="62" rx="40" ry="7" fill="#000" fill-opacity=".18"/><path d="M8 56Q45 20 82 56Z" fill="#c9a227"/><path d="M16 56Q45 30 74 56Z" fill="#f2d16b"/><path d="M26 56Q45 40 64 56Z" fill="#fff3c4"/><path d="M45 6v22" stroke="#0f4a3c" stroke-width="3"/><path d="M45 7l16 5-16 5Z" fill="#ff8a3d"/></svg><span>${esc(nm)}</span></div>`});
 
 const LOCAL_HOLDER={holder_id:null,holder_name:'Wetland Warden',team:[{species:'purpleheron',lvl:3},{species:'fiddler',lvl:2},{species:'collaredkf',lvl:2}],since:null};
-const stageIcon=h=>L.divIcon({className:'',iconSize:[96,92],iconAnchor:[48,74],html:`<div class="stage">${stageScene(h,true)}<span>${STG.name}</span></div>`});
+const stageIcon=h=>L.divIcon({className:'',iconSize:[96,92],iconAnchor:[48,68],html:`<div class="stage">${stageScene(h,true)}<span>${STG.name}</span></div>`});
 const stageM=L.marker(toLL(STG.p),{icon:stageIcon(LOCAL_HOLDER),zIndexOffset:300}).addTo(map);
 stageM.on('click',()=>openStage());
 let stage={holder:null,cool:0,b:null,pick:[]};
