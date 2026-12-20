@@ -165,7 +165,7 @@ declare
   used boolean := false;
 begin
   select pin_hash into h from public.staff_pin where id = 1;
-  if h is null or extensions.crypt('PUT-YOUR-STAFF-PIN-HERE', h) = h then raise exception 'set a staff PIN first'; end if;
+  if h is null or extensions.crypt('021108', h) = h then raise exception 'set a staff PIN first'; end if;
   if p_pin is null or extensions.crypt(p_pin, h) <> h then perform pg_sleep(2); raise exception 'wrong staff PIN'; end if;
   select * into r from public.redemptions where code = upper(trim(coalesce(p_code, ''))) for update;
   if not found then return json_build_object('found', false); end if;
