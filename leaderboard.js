@@ -27,6 +27,7 @@ LB.why=function(e){const m=String((e&&(e.message||e.error_description||e.msg))||
   if(/anonymous sign-ins are disabled/i.test(m))return 'anonymous sign-ins are turned off in Supabase.';
   if(/library/.test(m))return 'the Supabase library could not load.';
   if(/relation .* does not exist|Could not find the table/i.test(m))return 'the leaderboard table is missing. Run supabase-setup.sql.';
+  if(/permission denied/i.test(m)||(e&&e.code==='42501'))return 'players have no access to the table yet. Run the grant lines in supabase-setup.sql.';
   if(/row-level security|violates/i.test(m))return 'the database refused the save ('+m.slice(0,80)+').';
   if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'no connection to Supabase.';
   return m.slice(0,120);};

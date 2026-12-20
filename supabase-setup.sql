@@ -26,3 +26,10 @@ alter table public.arena enable row level security;
 create policy "Anyone can see who holds the stage" on public.arena for select using (true);
 create policy "Players can claim the stage for themselves" on public.arena for update to authenticated using (true) with check (holder_id = auth.uid());
 insert into public.arena (id, species, lvl) values ('bakau-stage', 'purpleheron', 3) on conflict (id) do nothing;
+
+-- Table access for the game. Newer Supabase projects don't grant this by default,
+-- and without it every read and save fails with a 403. Row-level security above still limits what each player can change.
+grant usage on schema public to anon, authenticated;
+grant select on public.leaderboard, public.arena to anon, authenticated;
+grant insert, update on public.leaderboard to authenticated;
+grant update on public.arena to authenticated;
