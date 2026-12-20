@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3d33">
 <title>Wetland Go</title>
-<meta name="claude:search" content="A GPS wildlife spotting game on a real street map of a mangrove wetland. Walk the site with your phone, find habitat spots, notice ripples and rustles, then line up a camera shot to photograph birds, crabs, mudskippers and lizards for a field guide. Time of day and tide change what appears. Similar to a nature photo safari or a location-based creature-collecting game.">
+<meta name="claude:search" content="A GPS wildlife-spotting game on a real map of a mangrove wetland. A little ranger avatar walks the boardwalk as you do, real animals pop up on the map nearby, and you tap one to line up a camera shot and add it to your field guide. Time of day and tide change what appears. A location-based creature-collecting walking game with original art.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
@@ -89,16 +89,77 @@ aside h2{font:800 18px/1.1 "Baloo 2",sans-serif;margin:0 0 6px}
 @media(max-width:560px){#detail.on{grid-template-columns:1fr}#detail svg{max-width:240px}}
 </style>
 <style>
-header{padding-top:max(10px,env(safe-area-inset-top,0px))}
-#map{background:#1d5a3d;cursor:crosshair}
+body{overflow:hidden}
+header{padding-top:max(10px,env(safe-area-inset-top,0px));position:relative;z-index:600}
+main{display:block;position:relative;flex:1;min-height:0}
+#mapwrap{position:absolute;inset:0}
+#map{position:absolute;inset:0;background:#cfe8c4}
 .leaflet-container{font:14px Nunito,system-ui,sans-serif}
-.hs{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px #0007;display:grid;place-items:center}
-.hs svg{width:18px;height:18px}
-.sg{width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
-.sg svg{width:44px;height:44px;overflow:visible}
-.me{width:22px;height:22px;border-radius:50%;background:#ff8a3d;border:4px solid #fff;box-shadow:0 0 0 2px #0f3d33}
-#mode{position:absolute;left:10px;top:10px;z-index:500;background:#0f3d33ee;color:#fff;border-radius:12px;padding:6px 12px;font-weight:800;font-size:14px;max-width:calc(100% - 80px)}
-#recenter{position:absolute;right:10px;bottom:28px;z-index:500}
+.leaflet-bottom.leaflet-right{margin-bottom:118px}
+#mode{position:absolute;left:10px;top:10px;z-index:500;background:#0f3d33ee;color:#fff;border-radius:12px;padding:6px 12px;font-weight:800;font-size:14px;max-width:calc(100% - 20px)}
+.fab{position:absolute;right:12px;z-index:500;display:flex;flex-direction:column;gap:10px;bottom:150px}
+.fab button{box-shadow:0 3px 10px #0005}
+.fab .alt{background:#fff;color:#0f3d33}
+#tracker{position:absolute;left:0;right:0;bottom:0;z-index:550;background:var(--panel);border-top:3px solid var(--deep);padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px #0003}
+#tracker h2{font:800 16px/1 "Baloo 2",sans-serif;margin:0 0 6px;display:flex;gap:8px;align-items:center}
+#tracker h2 span{font:700 13px Nunito,sans-serif;color:var(--soft)}
+#strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px}
+.tk{flex:none;width:86px;min-height:0;padding:4px;border-radius:14px;background:var(--bg);color:var(--ink);border:2px solid var(--line);scroll-snap-align:start;position:relative;font-weight:700}
+.tk svg{width:100%;height:54px;display:block}
+.tk small{display:block;font-size:13px;line-height:1.2}
+.tk.in{border-color:var(--warm);background:light-dark(#fff3ea,#2a1a0e)}
+.tk .new{position:absolute;top:2px;right:4px;background:var(--acc);color:#04232b;border-radius:6px;font-size:11px;padding:0 5px}
+.tk.unk svg{filter:brightness(0) opacity(.5)}
+/* avatar */
+.av{width:56px;height:72px;position:relative}
+.av svg{width:100%;height:100%;overflow:visible}
+.av .face{transform-box:fill-box;transform-origin:center}
+.av.left .flip{transform:scaleX(-1);transform-origin:28px 0}
+.av .lg1,.av .lg2,.av .ar1,.av .ar2{transform-box:fill-box;transform-origin:50% 0}
+.av.walk .lg1,.av.walk .ar2{animation:sw .45s ease-in-out infinite alternate}
+.av.walk .lg2,.av.walk .ar1{animation:sw .45s ease-in-out infinite alternate-reverse}
+.av.walk .body{animation:bb .225s ease-in-out infinite alternate}
+@keyframes sw{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+@keyframes bb{to{transform:translateY(-2px)}}
+/* wild animals on the map */
+.mon{width:70px;height:70px;position:relative;cursor:pointer}
+.mon .in{position:absolute;inset:0;animation:pop .45s ease-out both}
+.mon .art{position:absolute;left:5px;top:2px;width:60px;height:50px;animation:bob 2.2s ease-in-out infinite}
+.mon .art svg{width:100%;height:100%}
+.mon .gnd{position:absolute;left:12px;right:12px;bottom:12px;height:9px;border-radius:50%;background:#0004}
+.mon.near .gnd{background:#ff8a3d;box-shadow:0 0 0 4px #ff8a3d55}
+.mon.rare .art::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed #ffd24a}
+.mon.sky .art{animation:glide 3s ease-in-out infinite}
+.mon.sky .gnd{left:24px;right:24px;opacity:.5}
+@keyframes pop{from{transform:scale(.2) translateY(20px);opacity:0}to{transform:none;opacity:1}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes glide{50%{transform:translate(6px,-6px)}}
+#drawer .ovin{max-width:560px}
+#drawer section{margin-bottom:18px}
+#drawer h3{font:800 20px/1.1 "Baloo 2",sans-serif;margin:0 0 8px}
+#drawer .chip{background:#24463d;color:#eaf6f1}
+#drawer .chip[aria-pressed=true]{background:#0fa9cc;color:#04232b}
+#drawer .stats div{background:#12302a}
+#drawer .stats span,#drawer .muted{color:#a9d3c6}
+#drawer .tip{background:#0d2d33}
+@media (prefers-reduced-motion:reduce){#scene #animal{animation:none}}
+#mapwrap{isolation:isolate;z-index:0}
+.ov{z-index:2000}#toast{z-index:3000}
+#scene{height:min(44vh,360px);position:relative;border-radius:20px;overflow:hidden}
+#scene #animal{position:absolute;left:50%;bottom:6%;top:auto;width:min(230px,52%);height:auto;aspect-ratio:6/5;transform:translateX(-50%);animation:bob 2.4s ease-in-out infinite}
+#bubble{position:absolute;left:12px;right:12px;top:12px;background:#fff;color:#10241f;border-radius:16px;padding:12px 14px;font:700 17px/1.35 Nunito,sans-serif;box-shadow:0 4px 14px #0004;z-index:2}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-10px;border:10px solid transparent;border-bottom:0;border-top-color:#fff;margin-left:-10px}
+#dots{position:absolute;right:14px;bottom:12px;display:flex;gap:6px}
+#dots i{width:14px;height:14px;border-radius:50%;background:#ffffff55;border:2px solid #fff}
+#dots i.cur{background:#fff}#dots i.ok{background:#3fcf7a}#dots i.no{background:#ff6a5a}
+#answers{display:grid;gap:10px;margin-top:14px}
+.ans{background:#12302a;color:#eaf6f1;border:2px solid #2d5a4e;text-align:left;padding:10px 16px;min-height:52px;font-size:17px}
+.ans.right{background:#1f7a4a;border-color:#3fcf7a}
+.ans.wrong{background:#7a2a22;border-color:#ff6a5a}
+.ans:disabled{cursor:default;opacity:1}
+.next{min-height:52px;font-size:18px}
+#qsay{font-size:17px;margin:12px 0 0}
+@media (prefers-reduced-motion:reduce){.mon .in,.mon .art,.av *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -111,43 +172,41 @@ header{padding-top:max(10px,env(safe-area-inset-top,0px))}
 </header>
 <main>
   <div id="mapwrap">
-    <div id="map" role="application" aria-label="Map of the wetland"></div>
+    <div id="map" role="application" aria-label="Map of the wetland with your ranger and nearby animals"></div>
     <div id="mode">Starting up</div>
-    <button id="recenter">Centre on me</button>
+    <div class="fab">
+      <button id="gps">Use my GPS</button>
+      <button id="recenter" class="alt">Centre on me</button>
+      <button id="openDrawer" class="alt">Time and tide</button>
+    </div>
+    <div id="tracker">
+      <h2>Nearby <span id="trackHint">Tap an animal to meet it</span></h2>
+      <div id="strip"></div>
+    </div>
   </div>
-  <aside>
-    <section>
-      <div class="where" id="where">At the wetland</div>
-      <div class="muted" id="hint">Turn on GPS to play as you walk the boardwalk. Away from the wetland, tap the map to move.</div>
-    </section>
-    <section>
-      <div class="row"><button id="gps">Use my GPS</button><span class="muted" id="gpsnote">GPS is off.</span></div>
-    </section>
-    <section>
-      <h2>Nearby signs</h2>
-      <div id="near"></div>
-    </section>
-    <section>
-      <h2>Conditions</h2>
-      <div class="row" id="times"></div>
-      <div class="row" style="margin-top:8px" id="tides"></div>
-      <div class="muted" style="margin-top:6px" id="condnote"></div>
-    </section>
-    <section>
-      <h2>Your walk</h2>
-      <div class="stats"><div><b id="sFound">0</b><span>species</span></div><div><b id="sPhotos">0</b><span>photos</span></div><div><b id="sWalk">0 m</b><span>walked</span></div></div>
+</main>
+
+<div class="ov" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="ovin">
+    <div class="ovhead"><h2 id="dTitle">Time and tide</h2><button class="ghost" id="closeDrawer">Back to the map</button></div>
+    <section><h3>Time of day</h3><div class="row" id="times"></div></section>
+    <section><h3>Tide</h3><div class="row" id="tides"></div><p class="muted" id="condnote"></p></section>
+    <section><h3>Your walk</h3>
+      <div class="stats"><div><b id="sFound">0</b><span>species</span></div><div><b id="sPhotos">0</b><span>quizzes passed</span></div><div><b id="sWalk">0 m</b><span>walked</span></div></div>
       <div class="bar" style="margin-top:10px"><i id="prog" style="width:0%"></i></div>
     </section>
+    <section><h3>GPS</h3><p class="muted" id="gpsnote">GPS is off. Tap the map to walk your ranger.</p></section>
     <div class="tip" id="tip"></div>
-    <p class="muted">The coloured circles are habitat spots: water, mud, mangrove, ferns and gardens. Their places are rough for now. Stay on the boardwalk and don't disturb the animals.</p>
-  </aside>
-</main>
+    <p class="muted">Animals appear along the boardwalk in the habitats that suit them. Where each habitat sits is approximate. Please stay on the boardwalk and keep your distance from real wildlife.</p>
+  </div>
+</div>
 
 <div class="ov" id="cam" role="dialog" aria-modal="true" aria-labelledby="camTitle">
   <div class="ovin">
-    <div class="ovhead"><h2 id="camTitle">Something is moving</h2><button class="ghost" id="leave">Leave quietly</button></div>
-    <div id="scene"><div id="animal"></div><div id="ret"></div><div id="focus">Focus <span class="bar"><i id="fbar"></i></span></div><div id="flash"></div></div>
-    <div class="camrow"><button class="big" id="shoot">Take photo</button><div id="camsay">Keep it inside the frame and shoot when the focus bar is full.</div></div>
+    <div class="ovhead"><h2 id="camTitle">A wild visitor</h2><button class="ghost" id="leave">Leave quietly</button></div>
+    <div id="scene"><div id="bubble"></div><div id="animal"></div><div id="dots"></div></div>
+    <div id="answers"></div>
+    <p id="qsay"></p>
   </div>
 </div>
 
@@ -254,28 +313,27 @@ const SP=[
 ];
 const byId=Object.fromEntries(SP.map(s=>[s.id,s]));
 
-/* ---------- geography (metres east/north of the site centre) ---------- */
+/* ---------- geography: metres east/north of the reference point ---------- */
 const LAT0=5.9856,LON0=116.0867,MLAT=111320,MLON=111320*Math.cos(LAT0*Math.PI/180);
 const toLL=m=>[LAT0+m[1]/MLAT,LON0+m[0]/MLON];
 const toM=(lat,lon)=>[(lon-LON0)*MLON,(lat-LAT0)*MLAT];
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const RANGE=35; // metres to spot
-/* habitat spots: rough placements until real map data is available */
-const SPOTS=[
- ['lagoon',-40,30],['lagoon',25,65],['edge',-95,10],['edge',65,-10],['edge',0,-55],
- ['mud',-70,-30],['mud',45,105],['mangrove',150,120],['mangrove',-150,150],['mangrove',165,-80],
- ['mangrove',-160,-125],['mangrove',85,185],['fern',-200,-40],['pond',190,-170],['garden',0,-210],['garden',-70,-200]
-].map(([z,x,y],i)=>({i,z,p:[x,y]}));
-const PLANT=[75,-75],TOWER=[120,130];
-const HC={lagoon:'#2f88a0',edge:'#5f8f45',mud:'#a9875c',mangrove:'#1f6b44',fern:'#7aa548',pond:'#3fa0b4',garden:'#9cc77a'};
+const RANGE=35;
+/* boardwalk traced from the OpenStreetMap map, approximate */
+const WALKS=[
+ [[242,168],[213,156],[189,141],[192,97],[141,65],[112,64],[67,14],[40,-10],[-13,-34],[-52,-55],[-72,-120]],
+ [[-182,-61],[-138,-96],[-75,-120],[-7,-156],[46,-159],[70,-173],[118,-212],[213,-212],[216,153],[213,156]]
+];
+const SEGS=[];for(const w of WALKS)for(let i=1;i<w.length;i++)SEGS.push([w[i-1],w[i]]);
+const SPOTS=[['garden',260,153],['garden',269,124],['lagoon',-43,17],['lagoon',147,17],['edge',76,-19],['edge',40,-138],['edge',177,-185],['edge',-108,-78],['mud',-19,-78],['mud',135,-221],['mud',207,-7],['mangrove',-108,112],['mangrove',100,201],['mangrove',159,-96],['mangrove',-197,-156],['mangrove',-49,-215],['mangrove',236,-126],['mangrove',11,124],['fern',-215,-37],['pond',236,64]].map(([z,x,y])=>({z,p:[x,y]}));
+const PLANT=[76,-67],START=[242,168];
 const ZN={lagoon:'open water',edge:'the water\u2019s edge',mud:'the mudflats',mangrove:'the mangrove forest',fern:'the fern beds',pond:'the pond',garden:'the gardens'};
-const SIGN={lagoon:'Ripples on the water',edge:'Movement at the edge',mud:'Something on the mud',mangrove:'A rustle in the mangroves',fern:'Ferns swaying',pond:'Ripples on the pond',garden:'A flutter in the trees',sky:'A shadow overhead',fixed:'A marked young tree'};
-function spotZone(sp){if(sp.z==='mud')return tideNow()==='low'?'mud':'edge';return sp.z;}
-function nearestSpot(p){let b=null;for(const s of SPOTS){const d=dist(s.p,p);if(!b||d<b.d)b={s,d};}return b;}
+const SIGN={lagoon:'Open water',edge:'Water\u2019s edge',mud:'Mudflat',mangrove:'Mangroves',fern:'Fern beds',pond:'Pond',garden:'Gardens',sky:'Overhead',fixed:'Planting'};
+function zoneAt(p){let b=null;for(const s of SPOTS){const d=dist(s.p,p);if(!b||d<b.d)b={s,d};}let z=b.d<70?b.s.z:'mangrove';if(z==='mud')z=tideNow()==='low'?'mud':'edge';return z;}
 /* ---------- state ---------- */
-let S={found:{},photos:0,walked:0,pos:[0,-205],time:'auto',tide:'auto'};
-const runtime={signs:[],walking:null,enc:null,gps:null,fix:null};
-function load(){try{const d=JSON.parse(localStorage.getItem('bakau-spotter-gps')||'null');if(d)S=Object.assign(S,d);}catch(e){}}
+let S={found:{},photos:0,walked:0,pos:START.slice(),time:'auto',tide:'auto'};
+const runtime={signs:[],walking:null,enc:null,gps:null,fix:null,face:1};
+function load(){try{const d=JSON.parse(localStorage.getItem('bakau-spotter-gps')||'null');if(d){S=Object.assign(S,d);if(!d.v2){S.pos=START.slice();S.v2=1;}}}catch(e){}}
 function save(){try{localStorage.setItem('bakau-spotter-gps',JSON.stringify(S));}catch(e){}}
 /* ---------- conditions ---------- */
 function timeNow(){if(S.time!=='auto')return S.time;const h=new Date().getHours();return h<6||h>=19?'n':h<9?'d':h<17?'y':'k';}
@@ -283,105 +341,105 @@ function tideNow(){if(S.tide!=='auto')return S.tide;const ph=(Date.now()/3.6e6%1
 const TN={d:'Dawn',y:'Day',k:'Dusk',n:'Night'};
 function migrants(){const m=new Date().getMonth();return m>=8||m<=3;}
 /* ---------- map ---------- */
-const map=L.map('map',{zoomControl:true,maxBounds:L.latLngBounds(toLL([-1500,-1500]),toLL([1500,1500])),minZoom:15,maxZoom:19}).setView(toLL([0,0]),17);
+const map=L.map('map',{zoomControl:true,maxBounds:L.latLngBounds(toLL([-1500,-1500]),toLL([1500,1500])),minZoom:15,maxZoom:19}).setView(toLL(S.pos),18);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
-const ICON={lagoon:'<circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="1.5"/>',pond:'<circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="1.5"/>',edge:'<path d="M4 18Q12 4 20 18" stroke="#fff" stroke-width="2.5" fill="none"/>',mud:'<circle cx="8" cy="13" r="3" fill="#fff"/><circle cx="15" cy="9" r="2.5" fill="#fff"/><circle cx="16" cy="16" r="2" fill="#fff"/>',mangrove:'<path d="M12 4Q20 8 18 14H6Q4 8 12 4Z" fill="#fff"/><path d="M12 14V20M8 20L12 15L16 20" stroke="#fff" stroke-width="2" fill="none"/>',fern:'<path d="M12 20V5M12 8L7 5M12 11L6 9M12 14L7 13M12 8L17 5M12 11L18 9M12 14L17 13" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>',garden:'<circle cx="12" cy="10" r="6" fill="#fff"/><path d="M12 16V21" stroke="#fff" stroke-width="2.5"/>'};
-for(const s of SPOTS){L.circle(toLL(s.p),{radius:22,color:HC[s.z],weight:2,fillOpacity:.25,interactive:false}).addTo(map);L.marker(toLL(s.p),{interactive:false,icon:L.divIcon({className:'',iconSize:[30,30],html:`<div class="hs" style="background:${HC[s.z]}"><svg viewBox="0 0 24 24">${ICON[s.z]}</svg></div>`})}).addTo(map);}
-L.marker(toLL(PLANT),{interactive:false,icon:L.divIcon({className:'',iconSize:[30,30],html:`<div class="hs" style="background:#2f7a4c"><svg viewBox="0 0 24 24"><path d="M9 20V4" stroke="#fff" stroke-width="2.5"/><path d="M10 4L20 8L10 12Z" fill="#ff8a3d"/></svg></div>`})}).addTo(map);
-const rangeC=L.circle(toLL(S.pos),{radius:RANGE,color:'#0fa9cc',weight:2,dashArray:'6 6',fillOpacity:.12,interactive:false}).addTo(map);
-const meM=L.marker(toLL(S.pos),{interactive:false,zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[22,22],html:'<div class="me"></div>'})}).addTo(map);
-const signLayer=L.layerGroup().addTo(map);
 const shade=L.rectangle(L.latLngBounds(toLL([-3000,-3000]),toLL([3000,3000])),{stroke:false,fillColor:'#071433',fillOpacity:0,interactive:false}).addTo(map);
-function signSvg(s,near){
-  let g='';
-  if(s.z==='lagoon'||s.z==='pond')g='<circle r="9" fill="none" stroke="#fff" stroke-width="3"/><circle r="18" fill="none" stroke="#fff" stroke-width="2" opacity=".7" class="pulse"/>';
-  else if(s.z==='mud')g='<circle r="7" cx="-8" fill="#f4e6c8" stroke="#5a3f25" stroke-width="1.5"/><circle r="5" cx="6" cy="-6" fill="#f4e6c8" stroke="#5a3f25" stroke-width="1.5"/><circle r="4" cx="7" cy="7" fill="#f4e6c8" stroke="#5a3f25" stroke-width="1.5"/>';
-  else if(s.z==='sky')g='<path d="M-22 0Q-10 -10 0 0Q10 -10 22 0Q10 -4 0 6Q-10 -4 -22 0Z" fill="#06130e" opacity=".7" class="pulse"/>';
-  else if(s.z==='fixed')g='<path d="M-3 14V-18" stroke="#fff" stroke-width="4"/><path d="M-1 -18L20 -11L-1 -4Z" fill="#ff8a3d"/>';
-  else g='<g class="pulse"><path d="M-14 6Q-14 -14 0 -16Q-2 0 -14 6Z" fill="#b9e07c" stroke="#1f4d2a" stroke-width="1.5"/><path d="M14 6Q14 -14 0 -16Q2 0 14 6Z" fill="#8fcf5a" stroke="#1f4d2a" stroke-width="1.5"/></g>';
-  const ring=near?'<circle r="24" fill="#ff8a3d33" stroke="#ff8a3d" stroke-width="4" class="pulse"/>':'<circle r="22" fill="#0f3d3366"/>';
-  return `<svg viewBox="-22 -22 44 44">${ring}${g}</svg>`;
-}
+const rangeC=L.circle(toLL(S.pos),{radius:RANGE,color:'#ff8a3d',weight:2,dashArray:'6 6',fillOpacity:.08,interactive:false}).addTo(map);
+const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68" rx="15" ry="4" fill="#0004"/><g class="flip"><g class="body">
+<g class="lg1"><rect x="20" y="44" width="7" height="18" rx="3" fill="#6f5a3a"/><path d="M18 61h10v5H17Z" fill="#2b2118"/></g><g class="lg2"><rect x="29" y="44" width="7" height="18" rx="3" fill="#7d6644"/><path d="M28 61h10v5H27Z" fill="#2b2118"/></g>
+<rect x="9" y="24" width="12" height="20" rx="4" fill="#e0782f"/>
+<rect class="ar1" x="12" y="26" width="6" height="16" rx="3" fill="#2f8f6a"/>
+<rect x="16" y="22" width="24" height="25" rx="8" fill="#2f8f6a"/><path d="M19 30h18" stroke="#1f6b4e" stroke-width="2"/>
+<rect class="ar2" x="38" y="26" width="6" height="16" rx="3" fill="#2f8f6a"/>
+<rect x="30" y="33" width="9" height="6" rx="2" fill="#1d2b33"/><circle cx="32" cy="36" r="2" fill="#6fc3d6"/><circle cx="37" cy="36" r="2" fill="#6fc3d6"/>
+<circle cx="28" cy="15" r="9" fill="#c98a5b"/><circle cx="31" cy="15" r="1.6" fill="#1a1a1a"/><path d="M30 19q2 1.5 4 0" stroke="#7a4a2a" stroke-width="1.4" fill="none"/>
+<path d="M14 10h28l-3 2H17Z" fill="#b8924f"/><path d="M19 10q1 -8 9 -8t9 8Z" fill="#d1ab62"/><path d="M19 9h18" stroke="#7a5a2a" stroke-width="2"/>
+</g></g></svg>`;
+const meM=L.marker(toLL(S.pos),{interactive:false,zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[56,72],iconAnchor:[28,68],html:`<div class="av" id="av">${AVATAR}</div>`})}).addTo(map);
+const monLayer=L.layerGroup().addTo(map);
+let avEl=null;function av(){return avEl&&avEl.isConnected?avEl:(avEl=document.getElementById('av'));}
+function setAvatar(walking){const a=av();if(!a)return;a.classList.toggle('walk',!!walking);a.classList.toggle('left',runtime.face<0);}
 let signSig='';
 function drawDynamic(){
   const sig=runtime.signs.map(s=>s.key+(dist(s.p,S.pos)<=RANGE?'n':'')).join();
-  if(sig!==signSig){signSig=sig;signLayer.clearLayers();
-  for(const s of runtime.signs){
-    const near=dist(s.p,S.pos)<=RANGE;
-    const m=L.marker(toLL(s.p),{keyboard:false,icon:L.divIcon({className:'',iconSize:[44,44],html:`<div class="sg">${signSvg(s,near)}</div>`})});
-    m.on('click',()=>trySign(s.key));m.addTo(signLayer);
-  }}
+  if(sig!==signSig){signSig=sig;monLayer.clearLayers();
+    for(const s of runtime.signs){
+      const sp=byId[s.sp],near=dist(s.p,S.pos)<=RANGE,cls=['mon',near?'near':'',sp.r>0&&sp.r<.2?'rare':'',s.z==='sky'?'sky':''].join(' ');
+      const m=L.marker(toLL(s.p),{keyboard:false,zIndexOffset:near?500:0,icon:L.divIcon({className:'',iconSize:[70,70],iconAnchor:[35,58],html:`<div class="${cls}" title="${sp.n}"><div class="in"><div class="gnd"></div><div class="art">${A[sp.id]()}</div></div></div>`})});
+      m.on('click',()=>trySign(s.key));m.addTo(monLayer);
+    }}
   meM.setLatLng(toLL(S.pos));rangeC.setLatLng(toLL(S.pos));
-  const t=timeNow(),op=t==='n'?.45:t==='y'?0:.15;
-  shade.setStyle({fillOpacity:op});
+  const t=timeNow();shade.setStyle({fillOpacity:t==='n'?.45:t==='y'?0:.15});
 }
+function follow(){const pt=map.latLngToContainerPoint(toLL(S.pos)),sz=map.getSize();if(pt.x<sz.x*.25||pt.x>sz.x*.75||pt.y<sz.y*.2||pt.y>sz.y*.6)map.panTo(toLL(S.pos),{animate:true,duration:.6});}
 /* ---------- spawning ---------- */
 let keyN=0;
-function eligible(z,nearTower){
+function eligible(z){
   const t=timeNow(),td=tideNow(),mig=migrants();
   return SP.filter(s=>s.r>0&&s.t.includes(t)&&(!s.tide||s.tide===td)&&(s.z.includes(z)||s.z.includes('sky'))).map(s=>{
-    let w=s.r*(s.z.includes(z)?1:.35);if(s.z.includes('sky')&&nearTower)w*=3;if(s.m&&!mig)w*=.1;if(!S.found[s.id])w*=1.4;return [s,w];});
+    let w=s.r*(s.z.includes(z)?1:.3);if(s.m&&!mig)w*=.1;if(!S.found[s.id])w*=1.4;return [s,w];});
 }
 function pick(list){const tot=list.reduce((a,b)=>a+b[1],0);let x=Math.random()*tot;for(const [s,w] of list){if((x-=w)<=0)return s;}return list[0]?.[0];}
+function spawnAt(base){
+  const ang=Math.random()*Math.PI*2,r=4+Math.random()*18,p=[base[0]+Math.cos(ang)*r,base[1]+Math.sin(ang)*r];
+  if(runtime.signs.some(s=>dist(s.p,p)<14))return false;
+  const z=zoneAt(p),spc=pick(eligible(z));if(!spc)return false;
+  const skyOnly=spc.z.includes('sky')&&!spc.z.includes(z);
+  runtime.signs.push({key:'s'+(keyN++),p,z:skyOnly?'sky':z,sp:spc.id,until:Date.now()+(120+Math.random()*120)*1000});return true;
+}
+function onSite(){return Math.hypot(S.pos[0]-20,S.pos[1]+20)<450;}
 function spawn(){
-  const near=SPOTS.filter(s=>dist(s.p,S.pos)<170);if(!near.length)return;
-  for(let tries=0;tries<10;tries++){
-    const sp=near[Math.floor(Math.random()*near.length)];
-    const ang=Math.random()*Math.PI*2,r=4+Math.random()*16,p=[sp.p[0]+Math.cos(ang)*r,sp.p[1]+Math.sin(ang)*r];
-    if(runtime.signs.some(s=>dist(s.p,p)<12))continue;
-    const z=spotZone(sp),spc=pick(eligible(z,dist(p,TOWER)<120));if(!spc)continue;
-    const skyOnly=spc.z.includes('sky')&&!spc.z.includes(z);
-    runtime.signs.push({key:'s'+(keyN++),p,z:skyOnly?'sky':z,sp:spc.id,until:Date.now()+(90+Math.random()*90)*1000});return;
+  for(let tries=0;tries<14;tries++){
+    let base;
+    if(onSite()){const [a,b]=SEGS[Math.floor(Math.random()*SEGS.length)],t=Math.random();base=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];if(dist(base,S.pos)>130)continue;}
+    else{const ang=Math.random()*Math.PI*2,r=20+Math.random()*90;base=[S.pos[0]+Math.cos(ang)*r,S.pos[1]+Math.sin(ang)*r];}
+    if(spawnAt(base))return;
   }
 }
 function ensureFixed(){if(!runtime.signs.some(s=>s.sp==='bruguiera')&&!runtime.recentPlant)runtime.signs.push({key:'fixed',p:PLANT.slice(),z:'fixed',sp:'bruguiera',until:Infinity});}
 /* ---------- moving ---------- */
-function walkTo(p){if(runtime.enc||runtime.fix)return;runtime.walking={to:p};}
+function walkTo(p){if(runtime.enc||runtime.fix)return;runtime.walking={to:p};runtime.face=p[0]<S.pos[0]?-1:1;setAvatar(true);}
 let last=performance.now();
 function frame(now){
   const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
   const w=runtime.walking;
-  if(w){const d=dist(S.pos,w.to),step=60*dt;if(d<=step){S.walked+=d;S.pos=w.to.slice();runtime.walking=null;save();}else{S.pos=[S.pos[0]+(w.to[0]-S.pos[0])/d*step,S.pos[1]+(w.to[1]-S.pos[1])/d*step];S.walked+=step;}
+  if(w){const d=dist(S.pos,w.to),step=14*dt;
+    if(d<=step){S.walked+=d;S.pos=w.to.slice();runtime.walking=null;setAvatar(false);save();drawDynamic();panel();}
+    else{S.pos=[S.pos[0]+(w.to[0]-S.pos[0])/d*step,S.pos[1]+(w.to[1]-S.pos[1])/d*step];S.walked+=step;}
     meM.setLatLng(toLL(S.pos));rangeC.setLatLng(toLL(S.pos));
-    if(now-(runtime.lastDraw||0)>400){runtime.lastDraw=now;drawDynamic();panel();}}
-  if(runtime.enc)camFrame(now,dt);
-  requestAnimationFrame(frame);
+    if(now-(runtime.lastDraw||0)>400){runtime.lastDraw=now;drawDynamic();panel();follow();}}
+    requestAnimationFrame(frame);
 }
-function setMode(){
-  const f=runtime.fix;
-  $('mode').textContent=f?`GPS on, accurate to about ${Math.round(f.acc)} m`:(runtime.gps!==null?'Waiting for GPS. Tap the map to move.':'Explore mode: tap the map to move');
-}
+function setMode(){const f=runtime.fix;$('mode').textContent=f?`GPS on, accurate to about ${Math.round(f.acc)} m`:(runtime.gps!=null?'Waiting for GPS. Tap the map to walk.':'Tap the map to walk your ranger');}
+let stillT=0;
 function onFix(pos){
-  const m=toM(pos.coords.latitude,pos.coords.longitude),acc=pos.coords.accuracy||99;
-  const away=Math.hypot(...m);
-  if(away>1200){runtime.fix=null;$('gpsnote').textContent=`You're about ${(away/1000).toFixed(1)} km from the wetland, so tap the map to move.`;setMode();return;}
-  const prev=runtime.fix?S.pos:null;
-  runtime.fix={acc};runtime.walking=null;
-  if(prev){const d=dist(prev,m);if(d<60&&d>Math.min(8,acc/2))S.walked+=d;}
+  const m=toM(pos.coords.latitude,pos.coords.longitude),acc=pos.coords.accuracy||99,away=Math.hypot(...m);
+  if(away>1200){runtime.fix=null;$('gpsnote').textContent=`You're about ${(away/1000).toFixed(1)} km from the wetland, so tap the map to walk your ranger.`;setMode();toast(`You're about ${(away/1000).toFixed(1)} km away, so tap the map to explore.`);return;}
+  const prev=runtime.fix?S.pos:null;runtime.fix={acc};runtime.walking=null;
+  if(prev){const d=dist(prev,m);if(d<60&&d>Math.min(6,acc/2)){S.walked+=d;runtime.face=m[0]<prev[0]?-1:1;setAvatar(true);clearTimeout(stillT);stillT=setTimeout(()=>setAvatar(false),2500);}}
   S.pos=m;save();
-  $('gpsnote').textContent=acc>40?'GPS signal is weak here. Open sky helps.':'Walk the boardwalk to move.';
-  if(!runtime.follow){runtime.follow=true;map.panTo(toLL(S.pos));}
-  setMode();drawDynamic();panel();
+  $('gpsnote').textContent=acc>40?'GPS signal is weak here. Open sky helps.':'GPS is on. Your ranger walks when you do.';
+  setMode();drawDynamic();panel();follow();
 }
 function useGPS(){
-  if(!navigator.geolocation){$('gpsnote').textContent="This browser can't share location, so tap the map to move.";return;}
-  if(runtime.gps!==null&&runtime.gps!==undefined)return;
-  $('gpsnote').textContent='Asking for your location...';
+  if(!navigator.geolocation){toast("This browser can't share location, so tap the map to walk.");return;}
+  if(runtime.gps!=null)return;
   runtime.gps=navigator.geolocation.watchPosition(onFix,err=>{
     runtime.gps=null;runtime.fix=null;
-    $('gpsnote').textContent=err.code===1?'Location is turned off for this site. Allow it in your browser settings, or tap the map to move.':"Couldn't get a GPS fix yet. Tap the map to move meanwhile.";setMode();
+    const msg=err.code===1?'Location is turned off for this site. Allow it in your browser settings, or tap the map to walk.':"Couldn't get a GPS fix yet. Tap the map to walk meanwhile.";
+    $('gpsnote').textContent=msg;toast(msg);setMode();
   },{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
   setMode();
 }
-/* ---------- panel ---------- */
+/* ---------- tracker and stats ---------- */
 function bearing(a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const dirs=['east','north-east','north','north-west','west','south-west','south','south-east'];return dirs[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];}
-let lastNear='';
+let lastTrack='';
 function panel(){
-  const ns=nearestSpot(S.pos);$('where').textContent=Math.hypot(...S.pos)>400?'Outside the wetland':ns.d<40?'Near '+ZN[spotZone(ns.s)]:'Between habitat spots';
-  const list=runtime.signs.map(s=>({s,d:dist(s.p,S.pos)})).filter(o=>o.d<180).sort((a,b)=>a.d-b.d).slice(0,5);
+  const list=runtime.signs.map(s=>({s,d:dist(s.p,S.pos)})).filter(o=>o.d<200).sort((a,b)=>a.d-b.d).slice(0,10);
   const sig=list.map(o=>o.s.key+(o.d<=RANGE?'n':'f')+Math.round(o.d/5)).join();
-  if(sig!==lastNear){lastNear=sig;
-    $('near').innerHTML=list.length?list.map(({s,d})=>{const n=d<=RANGE;return `<div class="ni"><div class="t"><b>${SIGN[s.z]}</b><span class="muted">${Math.round(d)} m ${bearing(S.pos,s.p)}</span></div><button data-k="${s.key}" class="${n?'':'far'}">${n?'Spot it':runtime.fix?'Show me':'Go there'}</button></div>`}).join(''):'<div class="muted">Nothing stirring close by. Walk towards a habitat spot, or try another time of day.</div>';
+  if(sig!==lastTrack){lastTrack=sig;
+    $('strip').innerHTML=list.length?list.map(({s,d})=>{const sp=byId[s.sp],n=d<=RANGE,known=!!S.found[sp.id];return `<button class="tk ${n?'in':''} ${known?'':'unk'}" data-k="${s.key}" aria-label="${known?sp.n:'Unknown animal'}, ${Math.round(d)} metres">${known?'':'<span class="new">New</span>'}${A[sp.id]()}<small>${n?'In range':Math.round(d)+' m'}</small></button>`}).join(''):'<p class="muted" style="margin:6px 0">Nothing nearby yet. Keep walking along the boardwalk.</p>';
+    const inR=list.filter(o=>o.d<=RANGE).length;$('trackHint').textContent=inR?`${inR} in range, tap to meet it`:'Walk closer to meet one';
   }
   const t=timeNow(),td=tideNow();$('clock').textContent=TN[t];$('tidepill').textContent=td==='low'?'Low tide':'High tide';
   const n=Object.keys(S.found).length;$('sFound').textContent=n;$('sPhotos').textContent=S.photos;$('sWalk').textContent=(S.walked>=1000?(S.walked/1000).toFixed(1)+' km':Math.round(S.walked)+' m');
@@ -393,61 +451,89 @@ function chips(){
   $('tides').innerHTML=D.map(([k,l])=>`<button class="chip" data-tide="${k}" aria-pressed="${S.tide===k}">${l}</button>`).join('');
   $('condnote').textContent=(S.time==='auto'?'Time follows your clock. ':'')+(S.tide==='auto'?'Tide is simulated on a 12.4 hour cycle, not real tide times. ':'')+(migrants()?'Migrant birds are in, September to April.':'Most migrant birds are away until September.');
 }
-const TIPS=["Low tide uncovers the mudflats: that's when mudskippers, fiddler crabs and waders come out.","The purple herons nest in the fern beds. The bird hide looks over them.","From the observation tower, watch the sky for birds of prey.","Night brings out night herons, mud lobsters and fireflies.","Look for the flag at the rare mangrove planting: it holds one of the site's threatened species.","Move slowly and quietly. Real animals here are easy to scare."];
+const TIPS=["Low tide uncovers the mudflats: that's when mudskippers, fiddler crabs and waders come out.","The purple herons nest in the fern beds by the bird hide.","Night brings out night herons, mud lobsters and fireflies.","Look for the rare young mangrove tree along the boardwalk: it's one of the site's threatened species.","Move slowly and quietly. Real animals here are easy to scare."];
 let tipI=0;function showTip(){$('tip').textContent=TIPS[tipI++%TIPS.length];}
-let tt;function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',3200);}
-/* ---------- camera ---------- */
+let tt;function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',3500);}
+/* ---------- quiz encounter ---------- */
+/* each entry: question, answers (first one is correct), short explanation */
+const WQ=[
+ ['When did this wetland become a Ramsar site, a wetland of international importance?',['2016','1996','2006'],'It was listed on 22 October 2016.'],
+ ['About how long is the boardwalk through the mangroves?',['1.5 km','150 m','15 km'],'The boardwalk runs about 1.5 km, roughly a 45 minute walk.'],
+ ['About how big is the wetland?',['24 hectares','2 hectares','2,400 hectares'],'It covers about 24 hectares, small for a Ramsar site.'],
+ ['What is the main habitat here?',['Mangrove forest','Mountain rainforest','Coral reef'],'It is the last patch of the mangroves that once lined Kota Kinabalu\u2019s coast.'],
+ ['Where does water from the wetland flow out to?',['Likas Bay','Kinabatangan River','Lake Kenyir'],'A canal on the north side links it to Likas Bay and the South China Sea.'],
+ ['When are migrant birds most common here?',['September to April','May to August','All year the same'],'Many egrets and waders arrive from northern Asia for those months.'],
+ ['Which of these was once a name for this wetland?',['Kota Kinabalu City Bird Sanctuary','Kinabalu Park','Tabin Wildlife Reserve'],'It was also called Likas Swamp before becoming the Wetland Centre.'],
+ ['About how many bird species have been recorded here?',['Around 80 to 90','Around 8','Around 800'],'Sources count roughly 80 to 90 resident and migrant species.'],
+ ['Why are mangroves important for fish?',['They are a nursery for young fish','Fish never enter mangroves','They keep all fish out of the sea'],'Young fish and prawns shelter among the roots before heading out to sea.'],
+ ['Which Malaysian state is this wetland in?',['Sabah','Sarawak','Johor'],'It sits in Likas, Kota Kinabalu, on Sabah\u2019s west coast.'],
+ ['Which three threatened species helped earn the site its Ramsar listing?',['A mangrove tree, the Chinese egret and the lesser adjutant','A tiger, an orangutan and a rhino','A turtle, a dolphin and a shark'],'The tree is Bruguiera hainesii, which is critically endangered.']
+];
+const QZ={
+ purpleheron:[['Where do purple herons nest at this wetland?',['In the mangrove fern beds','On the boardwalk roof','In burrows in the mud'],'The bird hide looks over their nesting colony in the ferns.'],['What does a purple heron\u2019s neck look like?',['Rusty brown with black stripes','Bright yellow','Plain white'],'That striped rusty neck helps it hide among reeds and ferns.']],
+ littleegret:[['What colour are a little egret\u2019s feet?',['Yellow','Black','Red'],'Its legs are black but its feet are yellow, as if it stepped in paint.'],['When are little egrets most common here?',['September to April','June to August','Only at night'],'Most are winter visitors from further north.']],
+ chineseegret:[['How threatened is the Chinese egret?',['Vulnerable','Not threatened at all','Extinct'],'It is listed as Vulnerable, one of the rarest egrets.'],['Why does the Chinese egret come to this wetland?',['To stop and feed on migration','To nest in the fern beds','It lives here all year'],'It breeds on islands off East Asia and stops here on migration.']],
+ adjutant:[['What kind of bird is the lesser adjutant?',['A stork','An eagle','A duck'],'It is a large stork with a bare head and a heavy bill.'],['How threatened is the lesser adjutant?',['Vulnerable','Not threatened at all','Extinct'],'It is listed as Vulnerable and rarely seen here.']],
+ nightheron:[['When does the black-crowned night heron usually feed?',['At dusk and through the night','Only at midday','It never feeds in water'],'It rests in trees by day and fishes after dark.'],['What colour are its eyes?',['Red','Blue','Green'],'Its red eyes stand out against its black cap.']],
+ striatedheron:[['What clever trick do some striated herons use?',['Dropping bait on the water to lure fish','Singing to fish','Digging fish out of burrows'],'Some have been seen dropping insects or crumbs to attract fish.'],['How does a striated heron usually hunt?',['Crouching very still at the water\u2019s edge','Soaring high over the sea','Chasing fish underwater'],'It waits motionless, then strikes fast with its bill.']],
+ collaredkf:[['What does the collared kingfisher often eat in the mangroves?',['Crabs','Fruit','Seeds'],'It eats crabs as well as fish and insects.'],['How did the collared kingfisher get its name?',['From the white ring around its neck','From its red bill','From its loud song'],'A clean white collar sits under its turquoise head.']],
+ storkbillkf:[['What colour is the stork-billed kingfisher\u2019s huge bill?',['Red','Blue','Black'],'Its big red bill is one of the largest of any kingfisher.'],['How do people often notice it before seeing it?',['By its loud, laughing call','By its bright light','By the smell'],'Its loud cackling call carries along the water.']],
+ waterhen:[['What colour is a white-breasted waterhen\u2019s face?',['White','Red','Blue'],'Its white face and breast contrast with its dark back.'],['Does the white-breasted waterhen live here all year?',['Yes, it is a resident','No, it only visits in winter','No, it only flies over'],'It is a common resident of the wetland.']],
+ kite:[['What colour is a Brahminy kite\u2019s head?',['White','Black','Green'],'It has a white head and chest with a chestnut body.'],['What kind of bird is the Brahminy kite?',['A bird of prey','A wader','A parrot'],'It soars over the coast and snatches food from the water.']],
+ redshank:[['What colour are a common redshank\u2019s legs?',['Orange-red','Black','Blue'],'Its bright legs give it its name.'],['Where do common redshanks breed?',['Europe and northern Asia','Here in the mangroves','Australia'],'They come here to feed during the northern winter.']],
+ swallow:[['What does the Pacific swallow eat?',['Insects it catches in the air','Fish','Seeds'],'It hawks insects low over the water.'],['What colour is a Pacific swallow\u2019s throat?',['Rusty red','Bright yellow','Pure white'],'The rusty throat shows as it turns in flight.']],
+ bulbul:[['Where is the yellow-vented bulbul\u2019s yellow patch?',['Under its tail','On its head','On its wings'],'The yellow vent under the tail gives it its name.'],['Where do you usually find yellow-vented bulbuls?',['In gardens and trees near people','Far out at sea','Deep in caves'],'It is a common, noisy garden bird.']],
+ mudskipper:[['What kind of animal is a mudskipper?',['A fish','A frog','A lizard'],'It is a fish that spends much of its time out of water.'],['How does a mudskipper breathe out of water?',['Through its wet skin and the lining of its mouth','Through lungs like a frog','It holds its breath for days'],'It must keep its skin wet, so it rolls in puddles.']],
+ fiddler:[['Why do male fiddler crabs wave their giant claw?',['To attract females and warn off rivals','To catch birds','To dig their burrows'],'Each species has its own waving style.'],['When do fiddler crabs come out to feed?',['At low tide','Only at high tide','Never, they stay underground'],'They feed on the exposed mud when the tide is out.']],
+ mudlobster:[['What does the mud lobster build?',['Tall mounds of mud','Nests in trees','Webs between roots'],'Its mounds can stand over a metre high.'],['When is the mud lobster most active?',['At night','At midday','Only in winter'],'It mostly works at night, so people see its mounds more than the animal.']],
+ archerfish:[['How does an archerfish catch insects?',['It spits a jet of water at them','It jumps into trees','It uses a sticky tongue'],'The jet knocks insects off leaves into the water.'],['Where does an archerfish aim its jet?',['At leaves above the water','At the sea floor','At other fish'],'It aims up at insects resting on overhanging leaves.']],
+ horseshoe:[['Is the horseshoe crab a true crab?',['No, it is closer to spiders and scorpions','Yes, it is a true crab','No, it is a kind of fish'],'Despite its name, it is not a crab at all.'],['What colour is a horseshoe crab\u2019s blood?',['Blue','Red','Green'],'Its blood carries copper, which makes it blue.']],
+ monitor:[['What kind of animal is the Asian water monitor?',['A lizard','A snake','A crocodile'],'It is one of the biggest lizards in the world.'],['Can the Asian water monitor swim?',['Yes, it is a strong swimmer','No, it avoids water','Only as a baby'],'It swims well and patrols the channels.']],
+ firefly:[['Why do fireflies flash?',['To find a mate','To scare off rain','To cook their food'],'Each species has its own flash pattern.'],['What kind of animal is a firefly?',['A beetle','A fly','A moth'],'Despite the name, fireflies are beetles.']],
+ weaverant:[['What do weaver ants use to glue leaves together?',['Silk from their larvae','Tree sap','Mud'],'Workers hold larvae like glue sticks to stitch leaves.'],['Where do weaver ants build their nests?',['In trees, from living leaves','Underground','Inside rocks'],'Teams pull leaves together to make leaf nests.']],
+ bruguiera:[['How threatened is the mangrove tree Bruguiera hainesii?',['Critically endangered','Not threatened at all','Extinct'],'It is one of the rarest mangrove trees.'],['Why does Bruguiera hainesii grow at this wetland?',['It was planted here to help save it','It is a weed that spread here','It was brought as a garden plant'],'Planting it here is a conservation measure.']]
+};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const SCN={lagoon:'linear-gradient(#7cc7d9,#2e7f93 55%,#22606f)',pond:'linear-gradient(#8fd0dd,#3a8f9c 55%,#2a6a74)',edge:'linear-gradient(#9fd3b5,#5f8f45 55%,#3d6a3a)',mud:'linear-gradient(#a7d6e0,#b89365 52%,#7a5a3a)',mangrove:'linear-gradient(#5b9a6a,#235c3e 60%,#163f2b)',fern:'linear-gradient(#a6d48a,#6f9e40 60%,#4d7a2c)',garden:'linear-gradient(#bfe4f0,#9cc77a 60%,#6f9e50)',sky:'linear-gradient(#5fb3e0,#a8dcf2)',fixed:'linear-gradient(#a6d4b8,#3b7a4c 60%,#2a5a38)'};
+const PASS=2,NQ=3;
 function openCam(sign){
-  const sp=byId[sign.sp];runtime.walking=null;
-  const night=timeNow()==='n';
-  $('scene').style.background=(night&&sign.z!=='sky'?'linear-gradient(#0c1a2a,#0a2a24)':SCN[sign.z]);
+  const sp=byId[sign.sp];runtime.walking=null;setAvatar(false);
+  const qs=shuffle(QZ[sp.id].slice()).slice(0,2).concat(shuffle(WQ.slice()).slice(0,1));
+  runtime.enc={sign,sp,qs:shuffle(qs),i:0,score:0,state:'ask'};
+  $('scene').style.background=(timeNow()==='n'&&sign.z!=='sky')?'linear-gradient(#0c1a2a,#0a2a24)':SCN[sign.z];
   $('animal').innerHTML=A[sp.id]();
-  $('camTitle').textContent=SIGN[sign.z];
-  $('camsay').textContent='Keep it inside the frame and shoot when the focus bar is full.';
-  const fixed=sp.sp===0;
-  runtime.enc={sign,sp,x:fixed?50:15+Math.random()*70,y:fixed?50:20+Math.random()*60,tx:50,ty:50,pause:0,shots:3,speed:sp.sp,ph:Math.random()*6,done:false,fixed};
-  newTarget();$('shoot').disabled=false;$('shoot').textContent='Take photo (3 left)';
-  $('cam').classList.add('on');$('shoot').focus();
+  $('camTitle').textContent=(S.found[sp.id]?'':'New! ')+sp.n;
+  renderQ();$('cam').classList.add('on');
 }
-function newTarget(){const e=runtime.enc;e.tx=10+Math.random()*80;e.ty=15+Math.random()*70;e.pause=Math.random()<.35?0.6+Math.random()*1.4:0;}
-function camFrame(now,dt){
-  const e=runtime.enc;if(e.done)return;
-  const sc=$('scene'),W=sc.clientWidth,H=sc.clientHeight;
-  if(!e.fixed){
-    if(e.pause>0)e.pause-=dt;else{const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy),v=e.speed*22*dt;if(d<v){e.x=e.tx;e.y=e.ty;newTarget();}else{e.x+=dx/d*v;e.y+=dy/d*v;}}
-  }
-  const ax=e.x/100*W-75,ay=e.y/100*H-62;
-  $('animal').style.transform=`translate(${ax.toFixed(1)}px,${ay.toFixed(1)}px)${e.tx<e.x?' scaleX(-1)':''}`;
-  const f=(Math.sin(now/1000*2.6+e.ph)+1)/2;e.f=f;
-  $('fbar').style.width=(f*100).toFixed(0)+'%';$('ret').classList.toggle('sharp',f>.8);
+function dots(){const e=runtime.enc;$('dots').innerHTML=e.qs.map((q,i)=>`<i class="${i<e.i?(e.res[i]?'ok':'no'):i===e.i?'cur':''}"></i>`).join('');}
+function renderQ(){
+  const e=runtime.enc,q=e.qs[e.i];e.res=e.res||[];e.state='ask';
+  e.opts=shuffle(q[1].slice());
+  $('bubble').textContent=(e.i===0?'Answer my questions and I\u2019ll join your field guide. ':'')+q[0];
+  $('answers').innerHTML=e.opts.map((o,i)=>`<button class="ans" data-a="${i}">${o}</button>`).join('');
+  $('qsay').textContent=`Question ${e.i+1} of ${NQ}. Get ${PASS} right to add it to your field guide.`;
+  dots();$('answers').querySelector('button')?.focus();
 }
-function shoot(){
-  const e=runtime.enc;if(!e||e.done||e.shots<=0)return;
-  const fl=$('flash');fl.style.opacity=.85;setTimeout(()=>fl.style.opacity=0,90);
-  e.shots--;const sc=$('scene');
-  const dx=(e.x-50)/100*sc.clientWidth,dy=(e.y-50)/100*sc.clientHeight;
-  const c=Math.max(0,1-Math.hypot(dx,dy)/120),q=c*(.45+.55*e.f);
-  const stars=q>.72?3:q>.48?2:q>.24?1:0;
-  if(stars){
-    e.done=true;const sp=e.sp,prev=S.found[sp.id];const isNew=!prev;
-    S.found[sp.id]={stars:Math.max(stars,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now()};S.photos++;save();
-    runtime.signs=runtime.signs.filter(s=>s!==e.sign);if(sp.id==='bruguiera'){runtime.recentPlant=Date.now();}
-    $('camTitle').textContent=sp.n;
-    $('camsay').innerHTML=`${'★'.repeat(stars)}${'☆'.repeat(3-stars)} ${isNew?'New for your field guide!':'Another photo for your collection.'}<br><span style="font-weight:400">${sp.f}</span>`;
-    $('shoot').textContent='Back to the map';$('shoot').disabled=false;e.close=true;
-  }else if(e.shots>0){
-    e.speed*=1.25;newTarget();
-    $('camsay').textContent=c<.2?'It was outside the frame. Wait for it to come back to the middle.':'Too blurry. Wait for the focus bar to fill.';
-    $('shoot').textContent=`Take photo (${e.shots} left)`;
-  }else{
-    e.done=true;runtime.signs=runtime.signs.filter(s=>s!==e.sign);
-    $('camsay').textContent='It slipped away into the mangroves. There will be others.';
-    $('shoot').textContent='Back to the map';e.close=true;
-  }
-  panel();
+function answer(i){
+  const e=runtime.enc;if(!e||e.state!=='ask')return;
+  const q=e.qs[e.i],ok=e.opts[i]===q[1][0];e.res[e.i]=ok;if(ok)e.score++;e.state='fed';
+  [...$('answers').children].forEach((b,j)=>{b.disabled=true;if(e.opts[j]===q[1][0])b.classList.add('right');else if(j===i)b.classList.add('wrong');});
+  $('qsay').textContent=(ok?'Correct! ':'Not quite. ')+q[2];
+  $('answers').insertAdjacentHTML('beforeend',`<button class="next" id="nextQ">${e.i<NQ-1?'Next question':'See my result'}</button>`);
+  $('nextQ').focus();e.i++;dots();
 }
-function closeCam(){$('cam').classList.remove('on');runtime.enc=null;drawDynamic();panel();}
+function finish(){
+  const e=runtime.enc,sp=e.sp,pass=e.score>=PASS;e.state='done';e.close=true;
+  runtime.signs=runtime.signs.filter(s=>s!==e.sign);if(sp.id==='bruguiera')runtime.recentPlant=Date.now();
+  if(pass){const prev=S.found[sp.id],isNew=!prev;S.found[sp.id]={stars:Math.max(e.score,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now()};S.photos++;save();
+    $('bubble').textContent=isNew?'You know your wetland! I\u2019ll join your field guide.':'Nice to see you again! Your best score is saved.';
+    $('qsay').innerHTML=`${'\u2605'.repeat(e.score)}${'\u2606'.repeat(NQ-e.score)} You got ${e.score} of ${NQ}.<br><span style="font-weight:400">${sp.f}</span>`;}
+  else{$('bubble').textContent='Hmm, not this time. I\u2019m off into the mangroves.';
+    $('qsay').textContent=`You got ${e.score} of ${NQ}. You need ${PASS} to add it. Another one will turn up.`;}
+  $('answers').innerHTML='<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
+}
+function closeCam(){$('cam').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
+$('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='nextQ'){const e=runtime.enc;if(e.i<NQ)renderQ();else finish();}else if(b.id==='backMap')closeCam();else if(b.dataset.a!==undefined)answer(+b.dataset.a);});
 /* ---------- guide ---------- */
 function openGuide(id){
   const groups=['Birds','Mud and water','Bugs and plants'];
@@ -459,38 +545,41 @@ function showDetail(id){
   const d=$('detail');const s=byId[id];const f=s&&S.found[id];
   if(!f){d.classList.remove('on');return;}
   const when=s.t==='dykn'?'Any time':[...s.t].map(k=>TN[k]).join(', ');
-  d.innerHTML=`${A[s.id]()}<div><h3>${s.n}</h3><i>${s.s}</i><div>${s.st?`<span class="tag">${s.st}</span>`:''}<span class="tag c">${'★'.repeat(f.stars)}${'☆'.repeat(3-f.stars)} best photo</span></div><p>${s.f}</p><p class="muted" style="color:#a9d3c6">Best time in the game: ${when}${s.tide?', '+s.tide+' tide':''}. Photographed ${f.n} time${f.n>1?'s':''}.</p></div>`;
+  d.innerHTML=`${A[s.id]()}<div><h3>${s.n}</h3><i>${s.s}</i><div>${s.st?`<span class="tag">${s.st}</span>`:''}<span class="tag c">${'★'.repeat(f.stars)}${'☆'.repeat(3-f.stars)} best quiz score</span></div><p>${s.f}</p><p class="muted" style="color:#a9d3c6">Best time in the game: ${when}${s.tide?', '+s.tide+' tide':''}. Passed ${f.n} quiz${f.n>1?'zes':''}.</p></div>`;
   d.classList.add('on');d.scrollIntoView({block:'nearest'});
 }
 
 /* ---------- events ---------- */
-function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s)return;if(dist(s.p,S.pos)<=RANGE)openCam(s);else if(runtime.fix){map.panTo(toLL(s.p));toast(`Walk about ${Math.round(dist(s.p,S.pos))} m ${bearing(S.pos,s.p)} to get close enough.`);}else walkTo(s.p);}
-map.on('click',ev=>{if(runtime.fix){toast('GPS is on, so walk to move.');return;}walkTo(toM(ev.latlng.lat,ev.latlng.lng));});
-$('recenter').addEventListener('click',()=>map.panTo(toLL(S.pos)));
-$('near').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)trySign(b.dataset.k);});
-function resetSigns(){runtime.signs=runtime.signs.filter(s=>s.sp==='bruguiera');save();chips();for(let i=0;i<3;i++)spawn();drawDynamic();panel();}
+function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s)return;const d=dist(s.p,S.pos);if(d<=RANGE)openCam(s);else if(runtime.fix){map.panTo(toLL(s.p));toast(`Walk about ${Math.round(d)} m ${bearing(S.pos,s.p)} to get close enough.`);}else walkTo(s.p);}
+map.on('click',ev=>{if(runtime.fix){toast('GPS is on, so walk to move your ranger.');return;}walkTo(toM(ev.latlng.lat,ev.latlng.lng));});
+$('recenter').addEventListener('click',()=>map.setView(toLL(S.pos),Math.max(map.getZoom(),18)));
+$('strip').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)trySign(b.dataset.k);});
+function resetSigns(){runtime.signs=runtime.signs.filter(s=>s.sp==='bruguiera');save();chips();for(let i=0;i<5;i++)spawn();drawDynamic();panel();}
 $('times').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.time=b.dataset.time;resetSigns();});
 $('tides').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.tide=b.dataset.tide;resetSigns();});
-$('shoot').addEventListener('click',()=>{if(runtime.enc?.close)closeCam();else shoot();});
 $('leave').addEventListener('click',closeCam);
 $('openGuide').addEventListener('click',()=>openGuide());
 $('closeGuide').addEventListener('click',()=>$('guide').classList.remove('on'));
+$('openDrawer').addEventListener('click',()=>{$('drawer').classList.add('on');$('closeDrawer').focus();});
+$('closeDrawer').addEventListener('click',()=>$('drawer').classList.remove('on'));
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
-addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else $('guide').classList.remove('on');}});
+addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else{$('guide').classList.remove('on');$('drawer').classList.remove('on');}}});
 /* ---------- loop ---------- */
 function tick(){
   const now=Date.now();
   if(runtime.recentPlant&&now-runtime.recentPlant>90000)runtime.recentPlant=0;
-  runtime.signs=runtime.signs.filter(s=>s.until>now||runtime.enc?.sign===s);
+  runtime.signs=runtime.signs.filter(s=>(s.until>now&&dist(s.p,S.pos)<400)||runtime.enc?.sign===s||s.sp==='bruguiera');
   ensureFixed();
-  const close=runtime.signs.filter(s=>dist(s.p,S.pos)<170&&s.sp!=='bruguiera').length;
-  if(close<3||(runtime.signs.length<10&&Math.random()<.2))spawn();
+  const close=runtime.signs.filter(s=>dist(s.p,S.pos)<130&&s.sp!=='bruguiera').length;
+  if(close<5||(close<9&&Math.random()<.15))spawn();
   drawDynamic();panel();
 }
 load();chips();showTip();setInterval(showTip,20000);setMode();
-for(let i=0;i<4;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
-if(!Object.keys(S.found).length)toast('Tap "Use my GPS" at the wetland, or tap the map to explore from anywhere.');
+map.setView(toLL(S.pos),18);
+for(let i=0;i<6;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
+setTimeout(()=>setAvatar(false),0);
+if(!Object.keys(S.found).length)toast('Tap the map to walk your ranger. At the wetland, tap Use my GPS.');
 }
 </script>
 </body>
