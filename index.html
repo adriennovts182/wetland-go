@@ -159,6 +159,8 @@ main{display:block;position:relative;flex:1;min-height:0}
 .ans:disabled{cursor:default;opacity:1}
 .next{min-height:52px;font-size:18px}
 #qsay{font-size:17px;margin:12px 0 0}
+.mon .lv{position:absolute;right:0;top:0;background:#0f3d33;color:#fff;font:800 12px/1 Nunito,sans-serif;padding:3px 6px;border-radius:8px;border:2px solid #fff;z-index:2}
+
 .card .rt{display:block;margin-top:2px;font-weight:800;color:#eaf6f1}
 .rt-uncommon{color:#7fd8ec!important}.rt-rare{color:#ffd24a!important}
 
@@ -218,7 +220,7 @@ main{display:block;position:relative;flex:1;min-height:0}
     <div class="ovhead"><h2 id="gTitle">Field guide</h2><button class="ghost" id="closeGuide">Back to the map</button></div>
     <div id="detail"></div>
     <div id="glist"></div>
-    <p class="muted" style="color:#a9d3c6">Each card shows how common the animal is and its chance of being the next one to appear, for the current time of day, tide and season. Common animals are 10 times as likely to appear as rare ones. Species chosen from the wetland's Ramsar site record, the Sabah Tourism page and local guides. Times, tides and how often each one shows up are game settings, not survey data.</p>
+    <p class="muted" style="color:#a9d3c6">Each card shows how common the animal is and its chance of being the next one to appear, for the current time of day, tide and season. Common animals are 10 times as likely to appear as rare ones. Rarer animals and higher levels ask more and harder questions. Species chosen from the wetland's Ramsar site record, the Sabah Tourism page and local guides. Times, tides and how often each one shows up are game settings, not survey data.</p>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -372,7 +374,7 @@ function drawDynamic(){
   if(sig!==signSig){signSig=sig;monLayer.clearLayers();
     for(const s of vis){
       const sp=byId[s.sp],near=dist(s.p,S.pos)<=RANGE,cls=['mon',near?'near':'',sp.r>0&&sp.r<.2?'rare':'',s.z==='sky'?'sky':''].join(' ');
-      const m=L.marker(toLL(s.p),{keyboard:false,zIndexOffset:near?500:0,icon:L.divIcon({className:'',iconSize:[70,70],iconAnchor:[35,58],html:`<div class="${cls}" title="${sp.n}"><div class="in"><div class="gnd"></div><div class="art">${A[sp.id]()}</div></div></div>`})});
+      const m=L.marker(toLL(s.p),{keyboard:false,zIndexOffset:near?500:0,icon:L.divIcon({className:'',iconSize:[70,70],iconAnchor:[35,58],html:`<div class="${cls}" title="${sp.n}"><div class="in"><div class="gnd"></div><span class="lv">Lv ${s.lvl}</span><div class="art">${A[sp.id]()}</div></div></div>`})});
       m.on('click',()=>trySign(s.key));m.addTo(monLayer);
     }}
   meM.setLatLng(toLL(S.pos));rangeC.setLatLng(toLL(S.pos));
@@ -402,7 +404,7 @@ function spawnAt(base){
   if(dist(p,S.pos)<NOSPAWN||runtime.signs.some(s=>dist(s.p,p)<SPACING))return false;
   const z=zoneAt(p),spc=pick(eligible(z).filter(([x])=>!runtime.signs.some(o=>o.sp===x.id)));if(!spc)return false;
   const skyOnly=spc.z.includes('sky')&&!spc.z.includes(z);
-  runtime.signs.push({key:'s'+(keyN++),p,z:skyOnly?'sky':z,sp:spc.id,until:Date.now()+(120+Math.random()*120)*1000});return true;
+  runtime.signs.push({key:'s'+(keyN++),p,z:skyOnly?'sky':z,sp:spc.id,lvl:pickLvl(),until:Date.now()+(120+Math.random()*120)*1000});return true;
 }
 function onSite(){return Math.hypot(S.pos[0]-20,S.pos[1]+20)<450;}
 function spawn(){
@@ -413,7 +415,8 @@ function spawn(){
     if(spawnAt(base))return;
   }
 }
-function ensureFixed(){if(!runtime.signs.some(s=>s.sp==='bruguiera')&&!runtime.recentPlant)runtime.signs.push({key:'fixed',p:PLANT.slice(),z:'fixed',sp:'bruguiera',until:Infinity});}
+function pickLvl(){const x=Math.random();return x<.35?1:x<.65?2:x<.85?3:x<.95?4:5;}
+function ensureFixed(){if(!runtime.signs.some(s=>s.sp==='bruguiera')&&!runtime.recentPlant)runtime.signs.push({key:'fixed',p:PLANT.slice(),z:'fixed',sp:'bruguiera',lvl:1,until:Infinity});}
 /* ---------- moving ---------- */
 function walkTo(p){if(runtime.enc||runtime.fix)return;runtime.walking={to:p};runtime.face=p[0]<S.pos[0]?-1:1;setAvatar(true);}
 let last=performance.now();
@@ -455,7 +458,7 @@ function panel(){
   const all=runtime.signs.map(s=>({s,d:dist(s.p,S.pos)})).sort((a,b)=>a.d-b.d);const list=all.filter(o=>o.d<=RANGE);const hid=all.filter(o=>o.d>RANGE&&o.d<160);
   const sig=list.map(o=>o.s.key).join()+'|'+hid.length+(hid[0]?bearing(S.pos,hid[0].s.p):'');
   if(sig!==lastTrack){lastTrack=sig;
-    $('strip').innerHTML=list.length?list.map(({s,d})=>{const sp=byId[s.sp],n=d<=RANGE,known=!!S.found[sp.id];return `<button class="tk ${n?'in':''} ${known?'':'unk'}" data-k="${s.key}" aria-label="${known?sp.n:'Unknown animal'}, ${Math.round(d)} metres">${known?'':'<span class="new">New</span>'}${sp.tier==='Rare'?'<span class="new" style="left:4px;right:auto;background:#ffd24a">Rare</span>':''}${A[sp.id]()}<small>${n?'In range':Math.round(d)+' m'}</small></button>`}).join(''):`<p class="muted" style="margin:6px 0">${hid.length?`${hid.length===1?'Something is':hid.length+' animals are'} hiding nearby. The closest is to the ${bearing(S.pos,hid[0].s.p)}, so keep walking that way.`:'Nothing nearby yet. Keep walking along the boardwalk.'}</p>`;
+    $('strip').innerHTML=list.length?list.map(({s,d})=>{const sp=byId[s.sp],n=d<=RANGE,known=!!S.found[sp.id];return `<button class="tk ${n?'in':''} ${known?'':'unk'}" data-k="${s.key}" aria-label="${known?sp.n:'Unknown animal'}, ${Math.round(d)} metres">${known?'':'<span class="new">New</span>'}${sp.tier==='Rare'?'<span class="new" style="left:4px;right:auto;background:#ffd24a">Rare</span>':''}${A[sp.id]()}<small>Lv ${s.lvl}</small></button>`}).join(''):`<p class="muted" style="margin:6px 0">${hid.length?`${hid.length===1?'Something is':hid.length+' animals are'} hiding nearby. The closest is to the ${bearing(S.pos,hid[0].s.p)}, so keep walking that way.`:'Nothing nearby yet. Keep walking along the boardwalk.'}</p>`;
     const inR=list.filter(o=>o.d<=RANGE).length;$('trackHint').textContent=inR?'Tap an animal to meet it':'Animals appear when you get close';
   }
   const t=timeNow(),td=tideNow();$('clock').textContent=TN[t];$('tidepill').textContent=td==='low'?'Low tide':'High tide';
@@ -512,23 +515,53 @@ const QZ={
 };
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const SCN={lagoon:'linear-gradient(#7cc7d9,#2e7f93 55%,#22606f)',pond:'linear-gradient(#8fd0dd,#3a8f9c 55%,#2a6a74)',edge:'linear-gradient(#9fd3b5,#5f8f45 55%,#3d6a3a)',mud:'linear-gradient(#a7d6e0,#b89365 52%,#7a5a3a)',mangrove:'linear-gradient(#5b9a6a,#235c3e 60%,#163f2b)',fern:'linear-gradient(#a6d48a,#6f9e40 60%,#4d7a2c)',garden:'linear-gradient(#bfe4f0,#9cc77a 60%,#6f9e50)',sky:'linear-gradient(#5fb3e0,#a8dcf2)',fixed:'linear-gradient(#a6d4b8,#3b7a4c 60%,#2a5a38)'};
-const PASS=2,NQ=3;
+/* harder questions for uncommon and rare animals */
+const QH={
+ striatedheron:['What is the striated heron\u2019s scientific name?',['Butorides striata','Ardea purpurea','Egretta garzetta'],'Butorides striata. The purple heron is Ardea purpurea and the little egret Egretta garzetta.'],
+ redshank:['What is the common redshank\u2019s scientific name?',['Tringa totanus','Hirundo tahitica','Pycnonotus goiavier'],'Tringa totanus. The other two are the Pacific swallow and yellow-vented bulbul.'],
+ storkbillkf:['What is the stork-billed kingfisher\u2019s scientific name?',['Pelargopsis capensis','Todiramphus chloris','Haliastur indus'],'Pelargopsis capensis. Todiramphus chloris is the collared kingfisher.'],
+ kite:['What is the Brahminy kite\u2019s scientific name?',['Haliastur indus','Leptoptilos javanicus','Nycticorax nycticorax'],'Haliastur indus. The others are the lesser adjutant and night heron.'],
+ archerfish:['Which genus do archerfish belong to?',['Toxotes','Periophthalmus','Varanus'],'Toxotes. Periophthalmus is a mudskipper genus and Varanus the monitor lizards.'],
+ mudlobster:['What is the mud lobster\u2019s scientific name?',['Thalassina anomala','Carcinoscorpius rotundicauda','Oecophylla smaragdina'],'Thalassina anomala. The others are the mangrove horseshoe crab and the weaver ant.'],
+ firefly:['Which beetle family do fireflies belong to?',['Lampyridae','Formicidae','Ardeidae'],'Lampyridae. Formicidae are ants and Ardeidae are herons.'],
+ weaverant:['What is the weaver ant\u2019s scientific name?',['Oecophylla smaragdina','Thalassina anomala','Toxotes jaculatrix'],'Oecophylla smaragdina. The others are the mud lobster and an archerfish.'],
+ chineseegret:['What is the Chinese egret\u2019s scientific name?',['Egretta eulophotes','Egretta garzetta','Ardea purpurea'],'Egretta eulophotes. Egretta garzetta is its common cousin, the little egret.'],
+ adjutant:['What is the lesser adjutant\u2019s scientific name?',['Leptoptilos javanicus','Haliastur indus','Butorides striata'],'Leptoptilos javanicus. The others are the Brahminy kite and striated heron.'],
+ horseshoe:['What is the mangrove horseshoe crab\u2019s scientific name?',['Carcinoscorpius rotundicauda','Thalassina anomala','Varanus salvator'],'Carcinoscorpius rotundicauda. The site also records a second horseshoe crab, Tachypleus tridentatus.']
+};
+const WQH=[
+ ['What is this wetland\u2019s number on the Ramsar list?',['2290','1290','229'],'It is Ramsar site number 2290.'],
+ ['About how many fish species have been recorded here?',['About 21','About 2','About 210'],'The site record lists 21 fish species, including mudskippers and archerfish.'],
+ ['Which mangrove trees dominate the main mangrove zone here?',['Rhizophora','Avicennia','Sonneratia'],'Rhizophora apiculata is the dominant tree in the main zone.'],
+ ['Which mangrove trees grow first along the water\u2019s edge here?',['Avicennia','Rhizophora','Bruguiera'],'Avicennia forms the pioneer zone along the channels.'],
+ ['What kind of plant covers at least a tenth of the site?',['Mangrove ferns','Oil palms','Lotus'],'Mangrove ferns of the genus Acrostichum, where purple herons nest.'],
+ ['How many globally threatened species helped the site qualify for the Ramsar list?',['3','1','10'],'Bruguiera hainesii, the Chinese egret and the lesser adjutant.'],
+ ['Where does salty tidal water enter the wetland?',['Through a canal on its north side','Through underground springs','Over the hills to the south'],'A single canal at the north boundary links it to Likas Bay.']
+];
+const TIERQ={Common:{n:3,pass:2},Uncommon:{n:4,pass:3},Rare:{n:5,pass:4}};
+
 function openCam(sign){
   const sp=byId[sign.sp];runtime.walking=null;setAvatar(false);
-  const qs=shuffle(QZ[sp.id].slice()).slice(0,2).concat(shuffle(WQ.slice()).slice(0,1));
-  runtime.enc={sign,sp,qs:shuffle(qs),i:0,score:0,state:'ask'};
+  const base=TIERQ[sp.tier]||{n:3,pass:2},lv=sign.lvl||1;
+  const extra=lv>=5?2:lv>=3?1:0,n=base.n+extra,pass=lv>=4?n:base.pass+extra;
+  let qs=shuffle(QZ[sp.id].slice()).slice(0,2);
+  if(QH[sp.id]&&(sp.tier!=='Common'||lv>=3))qs.push(QH[sp.id]);
+  const hardW=Math.min(n-qs.length,(sp.tier==='Rare'?1:0)+(lv>=3?1:0)+(lv>=5?1:0));
+  const w=shuffle(WQH.slice()).slice(0,hardW).concat(shuffle(WQ.slice()));
+  qs=shuffle(qs).concat(w.slice(0,n-qs.length));
+  runtime.enc={sign,sp,qs,i:0,score:0,state:'ask',n,pass,lvl:lv};
   $('scene').style.background=(timeNow()==='n'&&sign.z!=='sky')?'linear-gradient(#0c1a2a,#0a2a24)':SCN[sign.z];
   $('animal').innerHTML=A[sp.id]();
-  $('camTitle').textContent=(S.found[sp.id]?'':'New! ')+sp.n+(sp.tier==='Rare'?' (rare)':'');
+  $('camTitle').textContent=(S.found[sp.id]?'':'New! ')+sp.n+(sp.tier==='Rare'?' (rare)':'')+', Lv '+(sign.lvl||1);
   renderQ();$('cam').classList.add('on');
 }
 function dots(){const e=runtime.enc;$('dots').innerHTML=e.qs.map((q,i)=>`<i class="${i<e.i?(e.res[i]?'ok':'no'):i===e.i?'cur':''}"></i>`).join('');}
 function renderQ(){
   const e=runtime.enc,q=e.qs[e.i];e.res=e.res||[];e.state='ask';
   e.opts=shuffle(q[1].slice());
-  $('bubble').textContent=(e.i===0?'Answer my questions and I\u2019ll join your field guide. ':'')+q[0];
+  $('bubble').textContent=(e.i===0?(e.sp.tier==='Rare'?'I\u2019m rare, so my questions are harder. ':e.sp.tier==='Uncommon'?'I\u2019m not easy to find, so I have a tricky question for you. ':'Answer my questions and I\u2019ll join your field guide. '):'')+q[0];
   $('answers').innerHTML=e.opts.map((o,i)=>`<button class="ans" data-a="${i}">${o}</button>`).join('');
-  $('qsay').textContent=`Question ${e.i+1} of ${NQ}. Get ${PASS} right to add it to your field guide.`;
+  $('qsay').textContent=`Question ${e.i+1} of ${e.n}. Get ${e.pass} right to add it to your field guide.`;
   dots();$('answers').querySelector('button')?.focus();
 }
 function answer(i){
@@ -536,25 +569,25 @@ function answer(i){
   const q=e.qs[e.i],ok=e.opts[i]===q[1][0];e.res[e.i]=ok;if(ok)e.score++;e.state='fed';
   [...$('answers').children].forEach((b,j)=>{b.disabled=true;if(e.opts[j]===q[1][0])b.classList.add('right');else if(j===i)b.classList.add('wrong');});
   $('qsay').textContent=(ok?'Correct! ':'Not quite. ')+q[2];
-  $('answers').insertAdjacentHTML('beforeend',`<button class="next" id="nextQ">${e.i<NQ-1?'Next question':'See my result'}</button>`);
+  $('answers').insertAdjacentHTML('beforeend',`<button class="next" id="nextQ">${e.i<e.n-1?'Next question':'See my result'}</button>`);
   $('nextQ').focus();e.i++;dots();
 }
 function finish(){
-  const e=runtime.enc,sp=e.sp,pass=e.score>=PASS;e.state='done';e.close=true;
+  const e=runtime.enc,sp=e.sp,pass=e.score>=e.pass;e.state='done';e.close=true;
   runtime.signs=runtime.signs.filter(s=>s!==e.sign);if(sp.id==='bruguiera')runtime.recentPlant=Date.now();
-  if(pass){const prev=S.found[sp.id],isNew=!prev;S.found[sp.id]={stars:Math.max(e.score,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now()};S.photos++;save();
+  if(pass){const prev=S.found[sp.id],isNew=!prev;const st=e.score===e.n?3:2;S.found[sp.id]={lvl:Math.max(e.lvl,prev?.lvl||0),stars:Math.max(st,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now()};S.photos++;save();
     $('bubble').textContent=isNew?'You know your wetland! I\u2019ll join your field guide.':'Nice to see you again! Your best score is saved.';
-    $('qsay').innerHTML=`${'\u2605'.repeat(e.score)}${'\u2606'.repeat(NQ-e.score)} You got ${e.score} of ${NQ}.<br><span style="font-weight:400">${sp.f}</span>`;}
+    $('qsay').innerHTML=`${'\u2605'.repeat(st)}${'\u2606'.repeat(3-st)} You got ${e.score} of ${e.n}.<br><span style="font-weight:400">${sp.f}</span>`;}
   else{$('bubble').textContent='Hmm, not this time. I\u2019m off into the mangroves.';
-    $('qsay').textContent=`You got ${e.score} of ${NQ}. You need ${PASS} to add it. Another one will turn up.`;}
+    $('qsay').textContent=`You got ${e.score} of ${e.n}. You needed ${e.pass} to add it. Another one will turn up.`;}
   $('answers').innerHTML='<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
 }
 function closeCam(){$('cam').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
-$('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='nextQ'){const e=runtime.enc;if(e.i<NQ)renderQ();else finish();}else if(b.id==='backMap')closeCam();else if(b.dataset.a!==undefined)answer(+b.dataset.a);});
+$('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='nextQ'){const e=runtime.enc;if(e.i<e.n)renderQ();else finish();}else if(b.id==='backMap')closeCam();else if(b.dataset.a!==undefined)answer(+b.dataset.a);});
 /* ---------- guide ---------- */
 function openGuide(id){
   const groups=['Birds','Mud and water','Bugs and plants'];
-  $('glist').innerHTML=groups.map(g=>`<h3 style="font:800 20px 'Baloo 2',sans-serif;margin:18px 0 10px">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'}" data-sp="${s.id}">${A[s.id]()}<b>${f?s.n:'Not found yet'}</b><span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
+  $('glist').innerHTML=groups.map(g=>`<h3 style="font:800 20px 'Baloo 2',sans-serif;margin:18px 0 10px">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'}" data-sp="${s.id}">${A[s.id]()}<b>${f?s.n:'Not found yet'}</b><span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars)+(f.lvl?' Lv '+f.lvl:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
   $('gTitle').textContent=`Field guide: ${Object.keys(S.found).length} of ${SP.length}`;
   showDetail(id);$('guide').classList.add('on');$('closeGuide').focus();
 }
@@ -562,7 +595,7 @@ function showDetail(id){
   const d=$('detail');const s=byId[id];const f=s&&S.found[id];
   if(!f){d.classList.remove('on');return;}
   const when=s.t==='dykn'?'Any time':[...s.t].map(k=>TN[k]).join(', ');
-  d.innerHTML=`${A[s.id]()}<div><h3>${s.n}</h3><i>${s.s}</i><div><span class="tag c">${chanceText(s)}</span>${s.st?`<span class="tag">${s.st}</span>`:''}<span class="tag c">${'★'.repeat(f.stars)}${'☆'.repeat(3-f.stars)} best quiz score</span></div><p>${s.f}</p><p class="muted" style="color:#a9d3c6">Best time in the game: ${when}${s.tide?', '+s.tide+' tide':''}. Passed ${f.n} quiz${f.n>1?'zes':''}.</p></div>`;
+  d.innerHTML=`${A[s.id]()}<div><h3>${s.n}</h3><i>${s.s}</i><div><span class="tag c">${chanceText(s)}</span>${s.st?`<span class="tag">${s.st}</span>`:''}<span class="tag c">${'★'.repeat(f.stars)}${'☆'.repeat(3-f.stars)} best quiz score</span><span class="tag c">Highest level won: Lv ${f.lvl||1}</span></div><p>${s.f}</p><p class="muted" style="color:#a9d3c6">Best time in the game: ${when}${s.tide?', '+s.tide+' tide':''}. Passed ${f.n} quiz${f.n>1?'zes':''}.</p></div>`;
   d.classList.add('on');d.scrollIntoView({block:'nearest'});
 }
 
