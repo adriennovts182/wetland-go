@@ -253,3 +253,16 @@ main{position:relative;flex:1;min-height:0}
 #animal .spr.sad{background-position-y:100%;animation:sprx 2s steps(16,jump-none) 1 forwards}
 @keyframes sprx{from{background-position-x:0%}to{background-position-x:100%}}
 @media (prefers-reduced-motion:reduce){#animal .spr{animation:none!important}}
+/* defender picker: same layout on every card */
+.pick{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:stretch}
+.pk{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:8px 8px 10px;min-height:0}
+.pk .pkart{display:block;width:100%;aspect-ratio:1/1;background:#e9f4ec;border-radius:12px;padding:6px;margin-bottom:4px}
+.pk .pkart svg{width:100%;height:100%;display:block;background:none;border-radius:0}
+.pk .pkn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;line-height:1.3;margin:0;font-size:15px}
+.pk .pks{display:block;min-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk .pkl{display:flex;align-items:center;gap:6px;color:var(--ink)}
+.pk .pkl .ty{display:inline-block;margin:0;font-size:12px;line-height:20px}
+.pk .pkst{display:block;margin-top:auto;padding-top:4px;border-top:1px solid var(--line);line-height:1.4}
+.ord{left:auto;right:6px;top:6px;width:30px;height:30px;font-size:15px;border:3px solid #fff;background:var(--warm);box-shadow:0 2px 6px #0003}
+.ord[hidden]{display:none}
+.pk.sel{border-color:var(--warm);background:#fff3ea;box-shadow:0 0 0 2px var(--warm)}
