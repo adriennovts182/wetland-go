@@ -130,8 +130,8 @@ centre(){return `<svg viewBox="0 0 120 84" xmlns="${NS}">
 <path d="M2 46 22 24h76l20 22Z" fill="#1c7c6b"/><path d="M2 46 22 24h76l20 22" fill="none" stroke="#0f4a3c" stroke-width="1.8" stroke-linejoin="round"/>
 <path d="M30 24 18 46M42 24l-6 22M54 24l-2 22M66 24l2 22M78 24l6 22M90 24l12 22" stroke="#2f9a73" stroke-width="1.4"/>
 <path d="M22 24 38 10h44l16 14Z" fill="#2f9a73"/><path d="M22 24 38 10h44l16 14" fill="none" stroke="#0f4a3c" stroke-width="1.6" stroke-linejoin="round"/>
-<rect x="30" y="27" width="60" height="11" rx="2.5" fill="#fff8e8" stroke="#8a5a32" stroke-width="1.2"/>
-<text x="60" y="35" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="6.5" fill="#0f4a3c" textLength="52" lengthAdjust="spacingAndGlyphs">LEARNING CENTRE</text>
+<rect x="24" y="27" width="72" height="11" rx="2.5" fill="#fff8e8" stroke="#8a5a32" stroke-width="1.2"/>
+<text x="60" y="35" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="5.8" fill="#0f4a3c" textLength="60" lengthAdjust="spacingAndGlyphs">LEARNING CENTRE</text>
 <path d="M60 10V2" stroke="#4b3220" stroke-width="1.6"/><path d="M60 2.5l9 2.5-9 2.5Z" fill="#ff8a3d"/>
 <circle cx="8" cy="66" r="7" fill="#4f9a3f"/><circle cx="6" cy="63" r="3" fill="#7cc35a"/><circle cx="112" cy="66" r="7" fill="#4f9a3f"/><circle cx="110" cy="63" r="3" fill="#7cc35a"/>
 </svg>`;},
@@ -470,8 +470,9 @@ function stageScene(h,small){
   const team=teamOf(h),nm=h&&h.holder_name?h.holder_name:'Wetland Warden';
   const slots=[[32,77],[60,73],[88,77]];
   const an=team.map((x,i)=>{const [cx,cy]=slots[i];const nm2=!small&&petName(x.name);return A[x.species]().replace(/^<svg /,`<svg x="${cx-17}" y="${cy-30}" width="34" height="29" `)+(nm2?`<rect x="${cx-nm2.length*1.6-3}" y="${cy+0.5}" width="${nm2.length*3.2+6}" height="7.5" rx="3.7" fill="#fff" fill-opacity=".92"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="5.2" fill="#0f4a3c">${esc(nm2)}</text>`:'');}).join('');
-  return BLD.amph(an,`<rect x="${60-Math.min(54,8+nm.length*3.4)}" y="2" width="${Math.min(108,16+nm.length*6.8)}" height="16" rx="8" fill="#0f4a3c"/>
-  <text x="60" y="13.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="10" fill="#fff">\u{1F451} ${esc(nm)}</text>`,small?'mini':'big');
+  const bw=Math.min(116,20+nm.length*6.6),tl=Math.min(bw-14,(nm.length+2)*5.9);
+  return BLD.amph(an,`<rect x="${60-bw/2}" y="2" width="${bw}" height="16" rx="8" fill="#0f4a3c"/>
+  <text x="60" y="13.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="9" fill="#fff" textLength="${tl}" lengthAdjust="spacingAndGlyphs">\u{1F451} ${esc(nm)}</text>`,small?'mini':'big');
 }
 const stageIcon0=nm=>L.divIcon({className:'',iconSize:[110,84],iconAnchor:[55,70],html:`<div class="stage"><svg viewBox="0 0 90 70"><ellipse cx="45" cy="62" rx="40" ry="7" fill="#000" fill-opacity=".18"/><path d="M8 56Q45 20 82 56Z" fill="#c9a227"/><path d="M16 56Q45 30 74 56Z" fill="#f2d16b"/><path d="M26 56Q45 40 64 56Z" fill="#fff3c4"/><path d="M45 6v22" stroke="#0f4a3c" stroke-width="3"/><path d="M45 7l16 5-16 5Z" fill="#ff8a3d"/></svg><span>${esc(nm)}</span></div>`});
 
