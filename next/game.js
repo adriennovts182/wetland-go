@@ -1,0 +1,536 @@
+/* Wetland Go: game logic */
+{
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const A=window.WG_ART,W=window.WG,LB=window.WG_LB;const {SP,byId,WQ,QZ,QH,WQH,TIERQ,BADGES,RANKS}=W;
+
+/* ---------- geography: metres east/north of the reference point ---------- */
+const LAT0=5.9856,LON0=116.0867,MLAT=111320,MLON=111320*Math.cos(LAT0*Math.PI/180);
+const toLL=m=>[LAT0+m[1]/MLAT,LON0+m[0]/MLON];
+const toM=(lat,lon)=>[(lon-LON0)*MLON,(lat-LAT0)*MLAT];
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const RANGE=20,NOSPAWN=45,MAXLIVE=4,SPACING=35; // metres: meet an animal within RANGE; new animals never appear closer than NOSPAWN
+/* boardwalk traced from the OpenStreetMap map, approximate */
+/* boardwalk traced from the OpenStreetMap map (checked against the player's map), plus the short paths by the entrance */
+const WALKS=[
+ [[235,169],[213,158],[205,148],[181,136],[189,98],[163,79],[140,67],[110,67],[76,31],[64,13],[55,-4],[29,-14],[-15,-34],[-54,-57],[-79,-121]],
+ [[-185,-56],[-139,-96],[-79,-121],[-7,-155],[49,-157],[92,-185],[116,-213],[187,-214],[213,-212],[216,-32],[214,156],[213,158]],
+ [[235,169],[262,186],[284,207]],
+ [[262,186],[262,180]]
+];
+const SEGS=[];for(const w of WALKS)for(let i=1;i<w.length;i++)SEGS.push([w[i-1],w[i]]);
+/* walking graph: vertices joined where paths meet */
+const NODES=[],ADJ=[];
+function nodeId(p){for(let i=0;i<NODES.length;i++)if(Math.hypot(NODES[i][0]-p[0],NODES[i][1]-p[1])<4)return i;NODES.push(p);ADJ.push([]);return NODES.length-1;}
+const EDGES=SEGS.map(([a,b])=>{const u=nodeId(a),v=nodeId(b);const w=Math.hypot(a[0]-b[0],a[1]-b[1]);ADJ[u].push([v,w]);ADJ[v].push([u,w]);return [u,v];});
+function snap(p){let best=null;EDGES.forEach(([u,v],k)=>{const a=NODES[u],b=NODES[v],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const q=[a[0]+dx*t,a[1]+dy*t],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(!best||d<best.d)best={d,q,u,v};});return best;}
+function route(from,to){
+  const N=NODES.length,S0=N,T0=N+1,pts=NODES.concat([from.q,to.q]);const adj=ADJ.map(a=>a.slice());adj.push([],[]);
+  const link=(a,b)=>{const w=Math.hypot(pts[a][0]-pts[b][0],pts[a][1]-pts[b][1]);adj[a].push([b,w]);adj[b].push([a,w]);};
+  link(S0,from.u);link(S0,from.v);link(T0,to.u);link(T0,to.v);
+  if((from.u===to.u&&from.v===to.v)||(from.u===to.v&&from.v===to.u))link(S0,T0);
+  const D=new Array(N+2).fill(Infinity),prev=new Array(N+2).fill(-1),done=new Array(N+2).fill(false);D[S0]=0;
+  for(;;){let k=-1;for(let i=0;i<N+2;i++)if(!done[i]&&D[i]<Infinity&&(k<0||D[i]<D[k]))k=i;if(k<0||k===T0)break;done[k]=true;for(const [n,w] of adj[k])if(D[k]+w<D[n]){D[n]=D[k]+w;prev[n]=k;}}
+  const path=[];for(let c=T0;c>=0;c=prev[c])path.unshift(pts[c].slice());return path;
+}
+const SPOTS=[['garden',260,153],['garden',269,124],['lagoon',-43,17],['lagoon',147,17],['edge',76,-19],['edge',40,-138],['edge',177,-185],['edge',-108,-78],['mud',-19,-78],['mud',135,-221],['mud',207,-7],['mangrove',-108,112],['mangrove',100,201],['mangrove',159,-96],['mangrove',-197,-156],['mangrove',-49,-215],['mangrove',236,-126],['mangrove',11,124],['fern',-215,-37],['pond',236,64]].map(([z,x,y])=>({z,p:[x,y]}));
+const PLANT=[45,-20],START=[235,169];
+const ZN={lagoon:'open water',edge:'the water\u2019s edge',mud:'the mudflats',mangrove:'the mangrove forest',fern:'the fern beds',pond:'the pond',garden:'the gardens'};
+const SIGN={lagoon:'Open water',edge:'Water\u2019s edge',mud:'Mudflat',mangrove:'Mangroves',fern:'Fern beds',pond:'Pond',garden:'Gardens',sky:'Overhead',fixed:'Planting'};
+function zoneAt(p){let b=null;for(const s of SPOTS){const d=dist(s.p,p);if(!b||d<b.d)b={s,d};}let z=b.d<70?b.s.z:'mangrove';if(z==='mud')z=tideNow()==='low'?'mud':'edge';return z;}
+/* ---------- state ---------- */
+let S={found:{},photos:0,walked:0,pos:START.slice(),time:'auto',tide:'auto'};
+const runtime={signs:[],walking:null,enc:null,gps:null,fix:null,face:1};
+function load(){try{const d=JSON.parse(localStorage.getItem('bakau-spotter-gps')||'null');if(d){S=Object.assign(S,d);if(!d.v2){S.pos=START.slice();S.v2=1;}}if(!d||!d.v3){S.pos=snap(S.pos).q;S.v3=1;}}catch(e){}}
+function save(){try{localStorage.setItem('bakau-spotter-gps',JSON.stringify(S));}catch(e){}}
+/* ---------- conditions ---------- */
+const REAL=window.WG_REAL,TEST=/[?&]test\b/.test(location.search||'');
+function timeNow(){if(TEST&&S.time&&S.time!=='auto')return S.time;return REAL.timeOfDay();}
+function tideNow(){if(TEST&&S.tide&&S.tide!=='auto')return S.tide;return REAL.tide.state().level;}
+const TN={d:'Dawn',y:'Day',k:'Dusk',n:'Night'};
+function migrants(){const m=new Date(Date.now()+8*3600e3).getUTCMonth();return m>=8||m<=3;}
+/* ---------- map ---------- */
+/* the play area: the wetland itself, drawn round the boardwalk, huts, Learning Centre and Bakau Stage with a margin */
+const AREA=(()=>{const pts=[];WALKS.forEach(w=>w.forEach(q=>pts.push(q)));SPOTS.forEach(o=>pts.push(o.p));window.WG.HUTS.forEach(h=>pts.push(h.p||h[2]));pts.push(window.WG.LEARN.p,window.WG.STAGE.p);
+  const R=55,ring=[];pts.forEach(q=>{for(let k=0;k<16;k++){const a=k*Math.PI/8;ring.push([q[0]+R*Math.cos(a),q[1]+R*Math.sin(a)]);}});
+  ring.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+  for(const q of ring){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q);}
+  for(let i=ring.length-1;i>=0;i--){const q=ring[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
+  const hull=lo.slice(0,-1).concat(up.slice(0,-1));const xs=hull.map(q=>q[0]),ys=hull.map(q=>q[1]);
+  return {hull,min:[Math.min(...xs),Math.min(...ys)],max:[Math.max(...xs),Math.max(...ys)]};})();
+function inArea(m){let c=false;const h=AREA.hull;for(let i=0,j=h.length-1;i<h.length;j=i++){const a=h[i],b=h[j];if((a[1]>m[1])!==(b[1]>m[1])&&m[0]<(b[0]-a[0])*(m[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+const map=L.map('map').setView(toLL(S.pos),18);
+map.world({walks:WALKS,hull:AREA.hull,spots:SPOTS,stage:W.STAGE.p,range:RANGE,keep:[...W.HUTS.map(h=>[h.p[0],h.p[1],9]),[W.LEARN.p[0],W.LEARN.p[1],24],[W.STAGE.p[0],W.STAGE.p[1],16]],t:timeNow(),tide:tideNow()});
+const rangeC=L.circle(toLL(S.pos),{radius:RANGE}).addTo(map);
+const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68" rx="15" ry="4" fill="#0004"/><g class="flip"><g class="body">
+<g class="lg1"><rect x="20" y="44" width="7" height="18" rx="3" fill="#6f5a3a"/><path d="M18 61h10v5H17Z" fill="#2b2118"/></g><g class="lg2"><rect x="29" y="44" width="7" height="18" rx="3" fill="#7d6644"/><path d="M28 61h10v5H27Z" fill="#2b2118"/></g>
+<rect x="9" y="24" width="12" height="20" rx="4" fill="#e0782f"/>
+<rect class="ar1" x="12" y="26" width="6" height="16" rx="3" fill="#2f8f6a"/>
+<rect x="16" y="22" width="24" height="25" rx="8" fill="#2f8f6a"/><path d="M19 30h18" stroke="#1f6b4e" stroke-width="2"/>
+<rect class="ar2" x="38" y="26" width="6" height="16" rx="3" fill="#2f8f6a"/>
+<rect x="30" y="33" width="9" height="6" rx="2" fill="#1d2b33"/><circle cx="32" cy="36" r="2" fill="#6fc3d6"/><circle cx="37" cy="36" r="2" fill="#6fc3d6"/>
+<circle cx="28" cy="15" r="9" fill="#c98a5b"/><circle cx="31" cy="15" r="1.6" fill="#1a1a1a"/><path d="M30 19q2 1.5 4 0" stroke="#7a4a2a" stroke-width="1.4" fill="none"/>
+<path d="M14 10h28l-3 2H17Z" fill="#b8924f"/><path d="M19 10q1 -8 9 -8t9 8Z" fill="#d1ab62"/><path d="M19 9h18" stroke="#7a5a2a" stroke-width="2"/>
+</g></g></svg>`;
+{const hv=document.querySelector('#rankpill .hav');if(hv)hv.innerHTML=AVATAR;}
+const meM=L.marker(toLL(S.pos),{interactive:false,follow:true,zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[56,72],iconAnchor:[28,68],html:`<div class="av" id="av">${AVATAR}</div>`})}).addTo(map);
+const monLayer=L.layerGroup().addTo(map);
+let avEl=null;function av(){return avEl&&avEl.isConnected?avEl:(avEl=document.getElementById('av'));}
+function setAvatar(walking){const a=av();if(!a)return;a.classList.toggle('walk',!!walking);a.classList.toggle('left',runtime.face<0);}
+let signSig='';
+function drawDynamic(){
+  const vis=runtime.signs.filter(s=>dist(s.p,S.pos)<=RANGE);
+  for(const s of vis)if(!s.seen){s.seen=true;const sp=byId[s.sp];
+    if(runtime.walking&&!runtime.fix){runtime.walking=null;setAvatar(false);save();}
+    toast(S.found[sp.id]?`A ${sp.n.toLowerCase()} appeared! Tap it to meet it.`:'Something new appeared! Tap it to meet it.');}
+  const sig=vis.map(s=>s.key).join();
+  if(sig!==signSig){signSig=sig;monLayer.clearLayers();
+    for(const s of vis){
+      const sp=byId[s.sp],near=dist(s.p,S.pos)<=RANGE,cls=['mon',near?'near':'',sp.r>0&&sp.r<.2?'rare':'',s.z==='sky'?'sky':''].join(' ');
+      const m=L.marker(toLL(s.p),{keyboard:false,zIndexOffset:near?500:0,icon:L.divIcon({className:'',iconSize:[70,70],iconAnchor:[35,58],html:`<div class="${cls}" title="${sp.n}"><div class="in"><div class="gnd"></div><span class="lv">Lv ${s.lvl}</span><div class="art">${(s.z==='sky'&&window.WG_ART_FLY&&WG_ART_FLY[sp.id])?WG_ART_FLY[sp.id]():A[sp.id]()}</div></div></div>`})});
+      m.on('click',()=>trySign(s.key));m.addTo(monLayer);
+    }}
+  meM.setLatLng(toLL(S.pos));rangeC.setLatLng(toLL(S.pos));
+  map.scene(timeNow(),tideNow());document.body.dataset.scene=map.el.dataset.scene||'day';
+}
+function follow(){} /* the drawn map follows the ranger by itself */
+/* ---------- spawning ---------- */
+let keyN=0;
+function eligible(z){
+  const t=timeNow(),td=tideNow(),mig=migrants();
+  return SP.filter(s=>s.r>0&&s.t.includes(t)&&(!s.tide||s.tide===td)&&(s.z.includes(z)||s.z.includes('sky'))).map(s=>{
+    let w=s.r*(s.z.includes(z)?1:.3);if(s.m&&!mig)w*=.1;return [s,w];});
+}
+/* chance that the next animal to appear is this species, averaged over the habitats along the boardwalk */
+const ZONES_ALL=()=>SPOTS.map(s=>s.z==='mud'?(tideNow()==='low'?'mud':'edge'):s.z);
+function chanceNow(sp){
+  if(sp.id==='bruguiera')return null;
+  const zs=ZONES_ALL();let tot=0;
+  for(const z of zs){const l=eligible(z);const sum=l.reduce((a,b)=>a+b[1],0);const me=l.find(x=>x[0]===sp);if(sum&&me)tot+=me[1]/sum;}
+  return tot/zs.length;
+}
+function whyNot(sp){const t=timeNow();if(!sp.t.includes(t))return 'not at '+TN[t].toLowerCase();if(sp.tide&&sp.tide!==tideNow())return 'only at '+sp.tide+' tide';return 'not right now';}
+function chanceText(sp){if(sp.id==='bruguiera')return 'Always there';const c=chanceNow(sp);if(!c)return sp.tier+', '+whyNot(sp);const pc=c*100;return sp.tier+', '+(pc<1?'under 1%':Math.round(pc)+'%')+' now';}
+function pick(list){const tot=list.reduce((a,b)=>a+b[1],0);let x=Math.random()*tot;for(const [s,w] of list){if((x-=w)<=0)return s;}return list[0]?.[0];}
+function spawnAt(base){
+  const ang=Math.random()*Math.PI*2,r=3+Math.random()*11,p=[base[0]+Math.cos(ang)*r,base[1]+Math.sin(ang)*r];
+  if(dist(p,S.pos)<NOSPAWN||runtime.signs.some(s=>dist(s.p,p)<SPACING))return false;
+  const z=zoneAt(p),spc=pick(eligible(z).filter(([x])=>!runtime.signs.some(o=>o.sp===x.id)));if(!spc)return false;
+  const skyOnly=spc.z.includes('sky')&&!spc.z.includes(z);
+  runtime.signs.push({key:'s'+(keyN++),p,z:skyOnly?'sky':z,sp:spc.id,lvl:pickLvl(),until:Date.now()+(120+Math.random()*120)*1000});return true;
+}
+function onSite(){return Math.hypot(S.pos[0]-20,S.pos[1]+20)<450;}
+function spawn(){
+  for(let tries=0;tries<14;tries++){
+    let base;
+    if(onSite()){const [a,b]=SEGS[Math.floor(Math.random()*SEGS.length)],t=Math.random();base=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];{const db=dist(base,S.pos);if(db>130||db<NOSPAWN-10)continue;}}
+    else{const ang=Math.random()*Math.PI*2,r=55+Math.random()*75;base=[S.pos[0]+Math.cos(ang)*r,S.pos[1]+Math.sin(ang)*r];}
+    if(spawnAt(base))return;
+  }
+}
+/* level odds: Lv1 55%, Lv2 27%, Lv3 12%, Lv4 5%, Lv5 1% */
+function pickLvl(){const x=Math.random();return x<.55?1:x<.82?2:x<.94?3:x<.99?4:5;}
+function ensureFixed(){if(!runtime.signs.some(s=>s.sp==='bruguiera')&&!runtime.recentPlant)runtime.signs.push({key:'fixed',p:PLANT.slice(),z:'fixed',sp:'bruguiera',lvl:1,until:Infinity});}
+/* ---------- moving ---------- */
+function walkTo(p){if(runtime.enc||runtime.fix)return;const path=route(snap(S.pos),snap(p));if(path.length<2)return;runtime.walking={path,i:1};setAvatar(true);}
+let last=performance.now();
+function frame(now){
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+  const w=runtime.walking;
+  if(w){let step=14*dt;
+    while(step>0&&w.i<w.path.length){const tg=w.path[w.i],d=dist(S.pos,tg);const f=tg[0]<S.pos[0]-.01?-1:tg[0]>S.pos[0]+.01?1:runtime.face;if(f!==runtime.face){runtime.face=f;setAvatar(true);}
+      if(d<=step){S.walked+=d;S.pos=tg.slice();step-=d;w.i++;}else{S.pos=[S.pos[0]+(tg[0]-S.pos[0])/d*step,S.pos[1]+(tg[1]-S.pos[1])/d*step];S.walked+=step;step=0;}}
+    if(w.i>=w.path.length){runtime.walking=null;setAvatar(false);save();drawDynamic();panel();}
+    meM.setLatLng(toLL(S.pos));rangeC.setLatLng(toLL(S.pos));
+    if(now-(runtime.lastDraw||0)>400){runtime.lastDraw=now;drawDynamic();panel();follow();}}
+    requestAnimationFrame(frame);
+}
+function setMode(){const f=runtime.fix;$('gps').classList.toggle('on',runtime.gps!=null);$('mode').textContent=f?`GPS on, accurate to about ${Math.round(f.acc)} m`:(runtime.gps!=null?'Waiting for GPS. Tap the map to walk.':'Tap the map to walk your ranger');}
+let stillT=0;
+function onFix(pos){
+  const m=toM(pos.coords.latitude,pos.coords.longitude),acc=pos.coords.accuracy||99,away=Math.hypot(...m);
+  if(!inArea(m)){runtime.fix=null;const far=Math.max(0,snap(m).d),kmTxt=far>=1000?`about ${(far/1000).toFixed(1)} km`:`about ${Math.round(far/10)*10} m`;const msg=`Come to the wetland to play with GPS. You're ${kmTxt} away. Until then, tap the map to walk your ranger.`;$('gpsnote').textContent=msg;setMode();if(!runtime.awayT||Date.now()-runtime.awayT>120000){runtime.awayT=Date.now();toast(msg);}return;}
+  const prev=runtime.fix?S.pos:null;runtime.fix={acc};runtime.walking=null;
+  if(prev){const d=dist(prev,m);if(d<60&&d>Math.min(6,acc/2)){S.walked+=d;runtime.face=m[0]<prev[0]?-1:1;setAvatar(true);clearTimeout(stillT);stillT=setTimeout(()=>setAvatar(false),2500);}}
+  S.pos=m;save();
+  $('gpsnote').textContent=acc>40?'GPS signal is weak here. Open sky helps.':'GPS is on. Your ranger walks when you do.';
+  setMode();drawDynamic();panel();follow();
+}
+function useGPS(){
+  if(!navigator.geolocation){toast("This browser can't share location, so tap the map to walk.");return;}
+  if(runtime.gps!=null)return;
+  runtime.gps=navigator.geolocation.watchPosition(onFix,err=>{
+    runtime.gps=null;runtime.fix=null;
+    const msg=err.code===1?'Location is turned off for this site. Allow it in your browser settings, or tap the map to walk.':"Couldn't get a GPS fix yet. Tap the map to walk meanwhile.";
+    $('gpsnote').textContent=msg;toast(msg);setMode();
+  },{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+  setMode();
+}
+/* ---------- tracker and stats ---------- */
+function bearing(a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const dirs=['east','north-east','north','north-west','west','south-west','south','south-east'];return dirs[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];}
+let lastTrack='';
+function relAngle(p){const a=map.project(S.pos),b=map.project(p);if(!a||!b)return 0;return Math.atan2(b.x-a.x,-(b.y-a.y))*180/Math.PI;}
+function relDir(p){const g=((relAngle(p)%360)+360)%360,w=['ahead','ahead and to the right','to your right','behind you on the right','behind you','behind you on the left','to your left','ahead and to the left'];return w[Math.round(g/45)%8];}
+function panel(){
+  const all=runtime.signs.map(s=>({s,d:dist(s.p,S.pos)})).sort((a,b)=>a.d-b.d);const list=all.filter(o=>o.d<=RANGE);const hid=all.filter(o=>o.d>RANGE&&o.d<160);
+  const sig=list.map(o=>o.s.key).join()+'|'+hid.length+(hid[0]?bearing(S.pos,hid[0].s.p):'');
+  const rel=hid[0]?relDir(hid[0].s.p):'';
+  if(sig+rel+(runtime.showAll?1:0)!==lastTrack){lastTrack=sig+rel+(runtime.showAll?1:0);
+    let h;
+    if(list.length){const o=list[0],sp=byId[o.s.sp],known=!!S.found[sp.id];
+      h=`<div class="nc"><button class="ncpic${known?'':' unk'}" data-k="${o.s.key}" aria-label="Meet the ${known?sp.n:'unknown animal'}">${(o.s.z==='sky'&&window.WG_ART_FLY&&WG_ART_FLY[sp.id])?WG_ART_FLY[sp.id]():A[sp.id]()}</button><div class="nct"><b>${known?`A ${sp.n.toLowerCase()} is in reach`:'Something new is in reach'}</b><span>Level ${o.s.lvl}, ${sp.tier.toLowerCase()}.${list.length>1?` ${list.length-1} more ${list.length===2?'animal is':'animals are'} in reach.`:''}</span></div></div>
+      <div class="ncb"><button class="meet" data-k="${o.s.key}">Meet it</button>${list.length>1?`<button class="soft" id="seeAll" aria-expanded="${!!runtime.showAll}">${runtime.showAll?'Hide':'See all '+list.length}</button>`:''}</div>
+      ${runtime.showAll&&list.length>1?`<div class="ncall">${list.map(({s,d})=>{const sp=byId[s.sp],known=!!S.found[sp.id];return `<button class="tk in ${known?'':'unk'}" data-k="${s.key}" aria-label="${known?sp.n:'Unknown animal'}, ${Math.round(d)} metres">${A[sp.id]()}<small>Lv ${s.lvl}</small></button>`}).join('')}</div>`:''}`;}
+    else h=`<div class="nc"><span class="ncpic hint" aria-hidden="true"><svg viewBox="0 0 24 24" style="transform:rotate(${hid[0]?relAngle(hid[0].s.p):0}deg)"><path d="M12 3l6 9h-4v9h-4v-9H6Z" fill="currentColor"/></svg></span><div class="nct"><b>${hid.length?(hid.length===1?'Something is hiding nearby':hid.length+' animals are hiding nearby'):'Nothing nearby yet'}</b><span>${hid.length?`The closest is ${rel}. Keep walking that way.`:'Keep walking along the boardwalk and animals will come out.'}</span></div></div>`;
+    $('strip').innerHTML=h;
+    $('trackHint').textContent=list.length?'Tap Meet it to meet the animal':'Animals appear when you get close';
+  }
+  rankUI();const t=timeNow(),td=tideNow();$('clock').textContent=TN[t];{const ts=REAL.tide.state();$('tidepill').textContent=(td==='low'?'Low tide':'High tide')+(!TEST&&ts.src==='live'?(ts.rising?', rising':', falling'):'');}
+  const n=Object.keys(S.found).length;$('sFound').textContent=n;$('sPhotos').textContent=S.photos;$('sWalk').textContent=(S.walked>=1000?(S.walked/1000).toFixed(1)+' km':Math.round(S.walked)+' m');
+  
+}
+function chips(){
+  const mig=migrants()?'Migrant birds are in, September to April.':'Most migrant birds are away until September.';
+  const sn=REAL.sun(new Date()),ts=REAL.tide.state(),T0={d:'Dawn',y:'Day',k:'Dusk',n:'Night'};
+  let tideTxt=ts.src==='live'?`${ts.level==='low'?'Low':'High'} tide, ${ts.rising?'rising':'falling'}.`+(ts.next?` Next ${ts.next.type} tide around ${REAL.fmt(ts.next.time)}.`:''):'Tide estimate only, because the live tide could not load.';
+  if(TEST){
+    const T=[['auto','Real'],['d','Dawn'],['y','Day'],['k','Dusk'],['n','Night']],D=[['auto','Real tide'],['low','Low tide'],['high','High tide']];
+    $('times').innerHTML=T.map(([k,l])=>`<button class="chip" data-time="${k}" aria-pressed="${(S.time||'auto')===k}">${l}</button>`).join('');
+    $('tides').innerHTML=D.map(([k,l])=>`<button class="chip" data-tide="${k}" aria-pressed="${(S.tide||'auto')===k}">${l}</button>`).join('');
+  }else{
+    $('times').innerHTML=`<p style="margin:0"><b>${T0[timeNow()]}</b> in Kota Kinabalu, ${REAL.fmt(new Date())}. Sunrise ${REAL.fmt(sn.rise)}, sunset ${REAL.fmt(sn.set)}.</p>`;
+    $('tides').innerHTML=`<p style="margin:0"><b>${tideTxt}</b></p>`;
+  }
+  $('condnote').innerHTML=`Tide times come from <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>, using the M\u00e9t\u00e9o-France SMOC ocean model. Its accuracy near the coast is limited, so treat them as approximate and never use them for boating. ${mig}`;
+}
+const TIPS=["Low tide uncovers the mudflats: that's when mudskippers, fiddler crabs and waders come out.","The purple herons nest in the fern beds by the bird hide.","Night brings out night herons, mud lobsters and fireflies.","Look for the rare young mangrove tree along the boardwalk: it's one of the site's threatened species.","Move slowly and quietly. Real animals here are easy to scare."];
+let tipI=0;function showTip(){$('tip').textContent=TIPS[tipI++%TIPS.length];}
+let tt;function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',3500);}
+/* ---------- quiz encounter ---------- */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const SCN={lagoon:'linear-gradient(#7cc7d9,#2e7f93 55%,#22606f)',pond:'linear-gradient(#8fd0dd,#3a8f9c 55%,#2a6a74)',edge:'linear-gradient(#9fd3b5,#5f8f45 55%,#3d6a3a)',mud:'linear-gradient(#a7d6e0,#b89365 52%,#7a5a3a)',mangrove:'linear-gradient(#5b9a6a,#235c3e 60%,#163f2b)',fern:'linear-gradient(#a6d48a,#6f9e40 60%,#4d7a2c)',garden:'linear-gradient(#bfe4f0,#9cc77a 60%,#6f9e50)',sky:'linear-gradient(#5fb3e0,#a8dcf2)',fixed:'linear-gradient(#a6d4b8,#3b7a4c 60%,#2a5a38)'};
+
+function openCam(sign){
+  const sp=byId[sign.sp];runtime.walking=null;setAvatar(false);
+  const base=TIERQ[sp.tier]||{n:3,pass:2},lv=sign.lvl||1;
+  const extra=lv>=5?2:lv>=3?1:0,n=base.n+extra,pass=lv>=4?n:base.pass+extra;
+  let qs=shuffle(QZ[sp.id].slice()).slice(0,2);
+  if(QH[sp.id]&&(sp.tier!=='Common'||lv>=3))qs.push(QH[sp.id]);
+  const hardW=Math.min(n-qs.length,(sp.tier==='Rare'?1:0)+(lv>=3?1:0)+(lv>=5?1:0));
+  const w=shuffle(WQH.slice()).slice(0,hardW).concat(shuffle(WQ.slice()));
+  qs=shuffle(qs).concat(w.slice(0,n-qs.length));
+  runtime.enc={sign,sp,qs,i:0,score:0,state:'ask',n,pass,lvl:lv};
+  $('scene').style.background=(timeNow()==='n'&&sign.z!=='sky')?'linear-gradient(#0c1a2a,#0a2a24)':SCN[sign.z];
+  const MV=window.WG_MOVES||{},mv=MV[sp.id],an=$('animal');
+  an.classList.toggle('has-spr',!!mv);an.style.removeProperty('--ar');
+  if(mv){an.style.setProperty('--ar',mv[0]+'/'+mv[1]);an.innerHTML=`<div class="spr idle" style="background-image:url(birds/${sp.id}-moves.webp?v=${window.WG_MOVES_V||1})" role="img" aria-label="${sp.n}"></div>`;}
+  else an.innerHTML=A[sp.id]();
+  $('camTitle').textContent=(S.found[sp.id]?'':'New! ')+sp.n+(sp.tier==='Rare'?' (rare)':'')+', Lv '+(sign.lvl||1);
+  renderQ();$('cam').classList.add('on');
+  an.style.removeProperty('height');
+  if(mv){try{const sc=$('scene'),H=sc.clientHeight*.66,Wd=sc.clientWidth*.94;if(H>0&&Wd>0)an.style.height=Math.min(H,Wd*mv[1]/mv[0])+'px';}catch(e){}}
+}
+function dots(){const e=runtime.enc;$('dots').innerHTML=e.qs.map((q,i)=>`<i class="${i<e.i?(e.res[i]?'ok':'no'):i===e.i?'cur':''}"></i>`).join('');}
+function renderQ(){
+  const e=runtime.enc,q=e.qs[e.i];e.res=e.res||[];e.state='ask';
+  e.opts=shuffle(q[1].slice());
+  $('bubble').textContent=(e.i===0?(e.sp.tier==='Rare'?'I\u2019m rare, so my questions are harder. ':e.sp.tier==='Uncommon'?'I\u2019m not easy to find, so I have a tricky question for you. ':'Answer my questions and I\u2019ll join your field guide. '):'')+q[0];
+  $('answers').innerHTML=e.opts.map((o,i)=>`<button class="ans" data-a="${i}">${o}</button>`).join('');
+  $('qsay').textContent=`Question ${e.i+1} of ${e.n}. Get ${e.pass} right to add it to your field guide.`;
+  dots();$('answers').querySelector('button')?.focus();
+}
+function answer(i){
+  const e=runtime.enc;if(!e||e.state!=='ask')return;
+  const q=e.qs[e.i],ok=e.opts[i]===q[1][0];e.res[e.i]=ok;if(ok)e.score++;e.state='fed';
+  [...$('answers').children].forEach((b,j)=>{b.disabled=true;if(e.opts[j]===q[1][0])b.classList.add('right');else if(j===i)b.classList.add('wrong');});
+  $('qsay').textContent=(ok?'Correct! ':'Not quite. ')+q[2];
+  $('answers').insertAdjacentHTML('beforeend',`<button class="next" id="nextQ">${e.i<e.n-1?'Next question':'See my result'}</button>`);
+  $('nextQ').focus();e.i++;dots();mood(ok?'happy':'sad');
+}
+/* the animal reacts to each answer: happy for right, sad for wrong, then back to waiting */
+let moodT=0;function mood(m){const s=document.querySelector('#animal .spr');if(!s)return;s.classList.remove('idle','happy','sad');void s.offsetWidth;s.classList.add(m);clearTimeout(moodT);const enc=runtime.enc;moodT=setTimeout(()=>{if(runtime.enc===enc&&s.isConnected){s.classList.remove('happy','sad');s.classList.add('idle');}},2100);}
+function finish(){
+  const e=runtime.enc,sp=e.sp,pass=e.score>=e.pass;e.state='done';e.close=true;
+  runtime.signs=runtime.signs.filter(s=>s!==e.sign);if(sp.id==='bruguiera')runtime.recentPlant=Date.now();
+  const before={rank:W.rankFor(Object.keys(S.found).length)[1],badges:BADGES.filter(b=>W.badgeEarned(b,S)).map(b=>b.id)};
+  if(pass){const prev=S.found[sp.id],isNew=!prev;if(e.score===e.n)S.perfect=(S.perfect||0)+1;const st=e.score===e.n?3:2;S.found[sp.id]={lvl:Math.max(e.lvl,prev?.lvl||0),stars:Math.max(st,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now()};S.photos++;save();
+    $('bubble').textContent=isNew?'You know your wetland! I\u2019ll join your field guide.':'Nice to see you again! Your best score is saved.';
+    $('qsay').innerHTML=`${'\u2605'.repeat(st)}${'\u2606'.repeat(3-st)} You got ${e.score} of ${e.n}.<br><span style="font-weight:400">${sp.f}</span>`;}
+  else{$('bubble').textContent='Hmm, not this time. I\u2019m off into the mangroves.';
+    $('qsay').textContent=`You got ${e.score} of ${e.n}. You needed ${e.pass} to add it. Another one will turn up.`;}
+  const nowRank=W.rankFor(Object.keys(S.found).length)[1],newB=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.badges.includes(b.id));
+  const msgs=[];if(nowRank!==before.rank)msgs.push(`You're now a ${nowRank}!`);for(const b of newB)msgs.push(`New badge: ${b.n}.`);
+  if(msgs.length){$('reward').textContent=msgs.join(' ');$('reward').classList.add('on');}
+  if(pass){syncScore();awardAnimal(sp.id,e.lvl);}mood(pass?'happy':'sad');
+  $('answers').innerHTML=(pass?nameForm(sp.id,'quiz')+'<p id="nameDone" class="muted"></p>':'')+'<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
+}
+function closeCam(){$('cam').classList.remove('on');$('reward').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
+$('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='nextQ'){const e=runtime.enc;if(e.i<e.n)renderQ();else finish();}else if(b.id==='backMap')closeCam();else if(b.dataset.name)saveName(b.dataset.name,'quiz');else if(b.dataset.a!==undefined)answer(+b.dataset.a);});
+/* ---------- guide ---------- */
+function openGuide(id){
+  const groups=['Birds','Mud and water','Bugs and plants'];
+  $('glist').innerHTML=groups.map(g=>`<h3 class="gh">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'}" data-sp="${s.id}">${A[s.id]()}<b>${f?(nickOf(s.id)?esc(nickOf(s.id)):s.n):'Not found yet'}</b>${f&&nickOf(s.id)?`<span>${s.n}</span>`:''}<span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars)+(f.lvl?' Lv '+f.lvl:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
+  $('gTitle').textContent=`Field guide: ${Object.keys(S.found).length} of ${SP.length}`;
+  showDetail(id);$('guide').classList.add('on');$('closeGuide').focus();
+}
+function showDetail(id){
+  const d=$('detail');const s=byId[id];const f=s&&S.found[id];
+  if(!f){d.classList.remove('on');return;}
+  const when=s.t==='dykn'?'Any time':[...s.t].map(k=>TN[k]).join(', ');
+  d.innerHTML=`${A[s.id]()}<div><h3>${nickOf(id)?esc(nickOf(id)):s.n}</h3>${nickOf(id)?`<b>${s.n}</b><br>`:''}<i>${s.s}</i><div><span class="tag c">${chanceText(s)}</span>${s.st?`<span class="tag">${s.st}</span>`:''}<span class="tag c">${'★'.repeat(f.stars)}${'☆'.repeat(3-f.stars)} best quiz score</span><span class="tag c">Highest level won: Lv ${f.lvl||1}</span>${W.statFor(s.id,f.lvl||1)?`<span class="tag">Attack ${W.statFor(s.id,f.lvl||1).atk} · Defence ${W.statFor(s.id,f.lvl||1).def} · Energy ${W.statFor(s.id,f.lvl||1).hp}</span>`:''}</div><p>${s.f}</p><p class="muted" style="color:#a9d3c6">Best time in the game: ${when}${s.tide?', '+s.tide+' tide':''}. Passed ${f.n} quiz${f.n>1?'zes':''}.</p>${nameForm(id,'guide')}</div>`;
+  d.classList.add('on');d.scrollIntoView({block:'nearest'});
+}
+
+
+/* ---------- ranger card, badges and leaderboard ---------- */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* animal names: same rules as player names, checked again whenever one is shown */
+const petName=n=>{const v=n&&LB.validName(n);return v||'';};
+function nickOf(id){return petName(S.found[id]&&S.found[id].name);}
+/* "Bubbles the mudskipper" or "Mudskipper" */
+function called(species,name){const n=petName(name),s=byId[species].n;return n?`${esc(n)} the ${s.toLowerCase()}`:s;}
+function nameForm(id,where){const cur=nickOf(id);return `<div class="nameit"><label for="petName">${cur?'Rename':'Give a name to'} your ${byId[id].n.toLowerCase()}</label><div class="row"><input id="petName" maxlength="16" autocomplete="off" placeholder="3 to 16 letters or numbers" value="${esc(cur)}"><button class="next" data-name="${id}" data-where="${where}">Save name</button></div></div>`;}
+function saveName(id,where){const raw=$('petName').value.trim();const f=S.found[id];if(!f)return;
+  if(!raw){delete f.name;save();toast(`Your ${byId[id].n.toLowerCase()} has no name now.`);}
+  else{const v=LB.validName(raw);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}f.name=v;save();toast(`Say hello to ${v} the ${byId[id].n.toLowerCase()}!`);}
+  if(where==='guide'){openGuide(id);}else{const n=nickOf(id);$('nameDone').textContent=n?`Named ${n}.`:'';}
+  if(stage.holder&&isMine(stage.holder)&&teamOf(stage.holder).some(x=>x.species===id))toast('Place your defenders again on the stage to show the new name there.');}
+function badgeSvg(b){return `<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="25" fill="${b.c}"/><circle cx="28" cy="28" r="19" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><path d="M28 15l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff"/></svg>`;}
+function rankUI(){const n=Object.keys(S.found).length,r=W.rankFor(n),nx=W.nextRank(n);$('rankName').textContent=r[1];$('hudPts').textContent=(PTS.balance!=null&&canEarn())?fmt(PTS.balance)+' pts':n+' animal'+(n===1?'':'s');return {n,r,nx};}
+function renderRanger(){
+  const {n,r,nx}=rankUI();$('rName').textContent=r[1];
+  $('rNext').textContent=nx?`Win ${nx[0]-n} more animal${nx[0]-n>1?'s':''} to become a ${nx[1]}.`:'You have every animal. You are a Wetland Guardian!';
+  $('rBar').style.width=(nx?((n-r[0])/(nx[0]-r[0]))*100:100)+'%';
+  $('ranks').innerHTML=RANKS.map((x,i)=>{const got=n>=x[0],cur=x===r;const nxt=RANKS[i+1];return `<div class="rk${got?' got':''}${cur?' cur':''}"><span class="rkn">${i+1}</span><div><b>${x[1]}</b><span>${x[0]===0?'Where every ranger starts':`Win ${x[0]} different animals`}${nxt?'':', every animal in the game'}</span></div><span class="rks">${cur?'You are here':got?'Earned':`${x[0]-n} to go`}</span></div>`;}).join('');
+  $('rPoints').textContent=!LB.enabled?'Prize points need the online scoreboard.':!S.nickLocked?'Join the leaderboard with a name to collect prize points.':PTS.balance==null?'Loading...':`${fmt(PTS.balance)} points. Swap them for prizes at the Learning Centre: animal card 10,000, notebook 15,000, water bottle 20,000, plushie 30,000.`;
+  if(canEarn()&&PTS.balance==null)loadPoints().then(()=>{if($('ranger').classList.contains('on'))renderRanger();});
+  $('badges').innerHTML=BADGES.map(b=>{const ok=W.badgeEarned(b,S);const prog=b.set?` (${b.set.filter(id=>S.found[id]).length} of ${b.set.length})`:'';return `<div class="badge ${ok?'':'lock'}">${badgeSvg(b)}<b>${b.n}</b><span>${ok?'Earned':b.d+prog}</span></div>`;}).join('');
+}
+function myRow(){const n=Object.keys(S.found).length;return {nickname:S.nick,species:n,score:W.score(S),rank:W.rankFor(n)[1]};}
+function syncScore(){if(!LB.enabled||!S.nickLocked)return;LB.submit(myRow()).catch(e=>console.error('Score sync failed',e));}
+async function renderLB(){
+  const box=$('lbox'),n=Object.keys(S.found).length,sc=W.score(S);
+  if(!LB.enabled){$('mine').innerHTML='';box.innerHTML='<p class="muted">The shared leaderboard switches on once its online scoreboard is connected. Your rank, badges and score are saved on this phone meanwhile.</p><p class="muted">Your score: <b>'+sc+'</b></p>';return;}
+  box.innerHTML='<div id="lbt" class="muted">Loading the leaderboard...</div>';
+  /* one name per player: once a row exists for this phone, the name is fixed */
+  try{const r=await LB.me();if(r){if(r.nickname!==S.nick||!S.nickLocked){S.nick=r.nickname;S.nickLocked=true;save();}}}catch(e){}
+  const card=nm=>`<div class="mycard"><div class="place" id="myPlace">-</div><b>${esc(nm)}</b><span>${W.rankFor(n)[1]} · ${n} animal${n===1?'':'s'} · score ${sc}</span></div>`;
+  if(S.nickLocked){$('mine').innerHTML=card(S.nick);syncScore();}
+  else{$('mine').innerHTML=`<div class="mycard"><div class="place" id="myPlace">?</div><b>Join the leaderboard</b><span>Pick a name once. It can't be changed later, so choose carefully. Use 3 to 16 letters or numbers, and keep it friendly.</span></div><div class="field" style="margin-bottom:12px"><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Your ranger name"><button id="saveNick">Join</button></div>`;
+    $('saveNick').onclick=async()=>{const v=LB.validName($('nick').value);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}
+      $('saveNick').disabled=true;try{await LB.join({...myRow(),nickname:v});S.nick=v;S.nickLocked=true;save();toast(`Welcome to the leaderboard, ${v}!`);renderLB();loadPoints();}
+      catch(e){console.error('Leaderboard join failed',e);$('saveNick').disabled=false;toast(LB.taken(e)?'That name is already taken. Try another one.':"Couldn't join the leaderboard: "+LB.why(e));}};}
+  try{const rows=await LB.top();const me=LB.user&&LB.user.id;let crownId=null;try{const h=await LB.getStage();crownId=h&&h.holder_id;}catch(e){}
+    $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''} top${i+1}"><td>${i+1}</td><td>${x.id===crownId?'<span title="Holds Bakau Stage">\u{1F451}</span> ':''}${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
+    if(S.nickLocked){try{$('myPlace').textContent='#'+await LB.place(sc);}catch(e){}}
+  }catch(e){console.error('Leaderboard load failed',e);$('lbt').textContent="Couldn't load the leaderboard: "+LB.why(e);}
+}
+/* ---------- Learning Centre: the animal guide opens only here ---------- */
+const LRN=W.LEARN;
+L.marker(toLL(LRN.p),{zIndexOffset:250,icon:L.divIcon({className:'',iconSize:[110,70],iconAnchor:[55,56],html:`<div class="stage"><svg viewBox="0 0 90 56" style="height:56px"><ellipse cx="45" cy="50" rx="30" ry="5" fill="#000" fill-opacity=".18"/><rect x="18" y="20" width="54" height="28" rx="4" fill="#fff"/><path d="M12 22L45 4L78 22Z" fill="#2f8f6a"/><path d="M32 30h11v12H32zM47 30h11v12H47z" fill="#e6f1ea" stroke="#0f4a3c" stroke-width="2"/><path d="M45 30v12" stroke="#0f4a3c" stroke-width="2"/></svg><span>${LRN.name}</span></div>`})}).on('click',()=>openLearn()).addTo(map);
+function openLearn(){
+  const d=dist(S.pos,LRN.p);
+  if(d<=LRN.range){$('lc').classList.add('on');renderPrizes();$('closeLc').focus();return;}
+  toast(`The ${LRN.name} is about ${Math.round(d)} m away, in ${LRN.where}. Walk there to open the animal guide and the prize counter.`);
+  if(!runtime.fix)walkTo(LRN.p);
+}
+function goLearn(){try{sessionStorage.setItem('wg-learn',String(Date.now()));localStorage.setItem('wg-learn',String(Date.now()));}catch(e){}location.href='learn.html';}
+/* ---------- prize points, hut check-ins and the prize counter ---------- */
+const PTS={balance:null,today:[],codes:[],confirm:null,err:''};
+const fmt=n=>Number(n).toLocaleString('en-US');
+const canEarn=()=>LB.enabled&&S.nickLocked;
+async function loadPoints(){if(!canEarn())return;try{const [b,t]=await Promise.all([LB.myPoints(),LB.todayCheckins()]);PTS.balance=b;PTS.today=t;PTS.err='';}catch(e){console.error('Points load failed',e);PTS.err=LB.why(e);}drawHuts();}
+function ptsMsg(e){const m=String(e&&e.message||e);if(/too soon/.test(m))return 'soon';if(/daily limit/.test(m))return `You've reached today's limit for animal points (${fmt(W.DAYCAP)}, with at most 5 rare animals and 3 at level 4 or 5). Hut check-ins still count.`;if(/already checked in/.test(m))return 'You already checked in here today. Come back tomorrow.';if(/join the leaderboard/.test(m))return 'Join the leaderboard with a name to collect prize points.';if(/not enough points/.test(m))return "You don't have enough points for that prize yet.";return "Couldn't save your points: "+LB.why(e);}
+/* award points for an animal; if the database says it was too soon after the last one, try again shortly */
+async function awardAnimal(id,lvl,quiet){
+  if(!canEarn()){if(LB.enabled&&!quiet)toast('Join the leaderboard with a name to start collecting prize points.');return;}
+  try{const r=await LB.award(id,lvl);PTS.balance=r.balance;toast(`+${fmt(r.pts)} prize points. You have ${fmt(r.balance)}.`);}
+  catch(e){const m=ptsMsg(e);const net=/connection|fetch/i.test(LB.why(e));
+    if(m==='soon'||net){S.pend=(S.pend||[]).slice(-4);S.pend.push([id,lvl]);save();}
+    else{console.error('Award failed',e);toast(m);}}
+}
+let pendBusy=false;async function flushPending(){if(pendBusy||!canEarn()||!(S.pend&&S.pend.length))return;pendBusy=true;const [id,lvl]=S.pend.shift();save();await awardAnimal(id,lvl,true);pendBusy=false;}
+const HUTS=W.HUTS.map(h=>({...h,p:snap(h.p).q})),HUTR=15;
+const hutIcon=(h,done)=>L.divIcon({className:'',iconSize:[70,52],iconAnchor:[35,40],html:`<div class="hutm${done?' done':''}"><svg viewBox="0 0 40 34"><ellipse cx="20" cy="31" rx="13" ry="3" fill="#000" fill-opacity=".18"/><path d="M5 15L20 4l15 11z" fill="${done?'#2f8f6a':'#a0522d'}"/><rect x="9" y="15" width="22" height="14" rx="2" fill="#f6e7b8" stroke="#8a6440" stroke-width="1.5"/>${done?'<path d="M14 22l4 4 8-8" fill="none" stroke="#2f8f6a" stroke-width="3" stroke-linecap="round"/>':'<text x="20" y="26" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="9" fill="#8a6440">+'+W.HUTPTS+'</text>'}</svg><span>${h.n}</span></div>`});
+const hutM=HUTS.map(h=>L.marker(toLL(h.p),{icon:hutIcon(h,false),zIndexOffset:200}).on('click',()=>tryHut(h)).addTo(map));
+function drawHuts(){HUTS.forEach((h,i)=>hutM[i].setIcon(hutIcon(h,PTS.today.includes(h.id))));}
+async function tryHut(h){
+  const d=dist(S.pos,h.p);
+  if(d>HUTR){toast(`${h.n} is about ${Math.round(d)} m away. Walk there to check in for ${W.HUTPTS} points.`);if(!runtime.fix)walkTo(h.p);return;}
+  if(!LB.enabled){toast('Prize points need the online scoreboard.');return;}
+  if(!S.nickLocked){toast('Join the leaderboard with a name to collect prize points.');openBoard();return;}
+  if(PTS.today.includes(h.id)){toast(`You already checked in at ${h.n} today. Come back tomorrow.`);return;}
+  try{const r=await LB.checkIn(h.id);PTS.balance=r.balance;PTS.today.push(h.id);drawHuts();toast(`Checked in at ${h.n}: +${r.pts} points. You have ${fmt(r.balance)}. ${PTS.today.length} of ${HUTS.length} places visited today.`);}
+  catch(e){const m=ptsMsg(e);if(m==='soon')toast('Take a moment to look around first. You can check in again in a few seconds.');else{if(/already/.test(m)){PTS.today.push(h.id);drawHuts();}toast(m);}}
+}
+async function renderPrizes(){
+  const b=$('prizeBody');
+  if(!LB.enabled){b.innerHTML='<p>The prize counter needs the online scoreboard.</p>';return;}
+  if(!S.nickLocked){b.innerHTML='<p>Join the leaderboard with a name to start collecting prize points. Your name goes on every prize code.</p><button class="soft" id="lcJoin" style="width:100%">Choose my name</button>';return;}
+  b.innerHTML='<p class="muted">Checking your points...</p>';
+  try{const [bal,codes,today]=await Promise.all([LB.myPoints(),LB.myCodes(),LB.todayCheckins()]);PTS.balance=bal;PTS.codes=codes;PTS.today=today;drawHuts();}
+  catch(e){b.innerHTML=`<p>Couldn't load your points: ${esc(LB.why(e))}</p>`;return;}
+  const bal=PTS.balance;
+  b.innerHTML=`<div class="ptsbig"><b>${fmt(bal)}</b><span>prize points, ${esc(S.nick)}</span></div>
+  <p class="muted">Win animals (Common 100, Uncommon 300, Rare 1,000, times 1.5 to 5 for higher levels) and check in at every hut and the Bird Hide (${W.HUTPTS} each, once a day). Today: ${PTS.today.length} of ${HUTS.length} places visited.</p>
+  <div class="prizes">${W.PRIZES.map(p=>{const ok=bal>=p.cost,conf=PTS.confirm===p.id;return `<div class="prize${ok?'':' lock'}">${PRIZEART[p.id]}<b>${p.n}</b><span>${fmt(p.cost)} points</span>${ok?`<button class="${conf?'next':'soft'}" data-prize="${p.id}">${conf?'Tap again to swap':'Swap for this'}</button>`:`<span class="need">${fmt(p.cost-bal)} more to go</span>`}</div>`;}).join('')}</div>
+  <p class="muted">Your points belong to this phone's browser. Clearing its site data or switching phones starts you from zero, so keep playing on the same phone.</p>
+  <h3 class="gh">My prize codes</h3>${PTS.codes.length?PTS.codes.map(c=>codeCard(c)).join(''):'<p class="muted">No prizes yet. Your codes will appear here.</p>'}`;
+}
+const PRIZEART={card:'<svg viewBox="0 0 60 48"><rect x="12" y="4" width="36" height="40" rx="4" fill="#fff" stroke="#2f8f6a" stroke-width="3"/><circle cx="30" cy="20" r="8" fill="#0fa9cc"/><path d="M18 36h24" stroke="#2f8f6a" stroke-width="3"/></svg>',notebook:'<svg viewBox="0 0 60 48"><rect x="14" y="4" width="32" height="40" rx="3" fill="#2f8f6a"/><path d="M20 4v40" stroke="#0f4a3c" stroke-width="3"/><rect x="25" y="12" width="15" height="8" rx="2" fill="#fff3c4"/></svg>',bottle:'<svg viewBox="0 0 60 48"><rect x="25" y="2" width="10" height="6" rx="2" fill="#0f4a3c"/><path d="M23 10h14v32a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4z" fill="#0fa9cc"/><path d="M23 22h14" stroke="#fff" stroke-width="2"/></svg>',plushie:'<svg viewBox="0 0 60 48"><circle cx="30" cy="28" r="15" fill="#c9861a"/><circle cx="18" cy="14" r="6" fill="#c9861a"/><circle cx="42" cy="14" r="6" fill="#c9861a"/><circle cx="25" cy="26" r="2" fill="#16302a"/><circle cx="35" cy="26" r="2" fill="#16302a"/><ellipse cx="30" cy="33" rx="5" ry="3.5" fill="#f6e7b8"/></svg>'};
+const prizeName=id=>(W.PRIZES.find(p=>p.id===id)||{n:id}).n;
+const kkTime=t=>new Date(Date.parse(t)+8*3600e3).toISOString().replace('T',' ').slice(0,16);
+function codeCard(c){return `<div class="code${c.used_at?' used':''}"><b>${esc(c.code)}</b><span>${esc(prizeName(c.prize))} for ${esc(S.nick)}, ${kkTime(c.created_at)}</span><span class="st">${c.used_at?'Handed over '+kkTime(c.used_at):'Ready: show this to Learning Centre staff'}</span></div>`;}
+async function doRedeem(id){
+  if(dist(S.pos,LRN.p)>LRN.range){toast(`Walk to the ${LRN.name} to swap points for prizes.`);return;}
+  if(PTS.confirm!==id){PTS.confirm=id;renderPrizes();return;}
+  PTS.confirm=null;
+  try{const r=await LB.redeem(id);PTS.balance=r.balance;toast(`Your ${prizeName(id).toLowerCase()} code is ready. Show it to Learning Centre staff.`);await renderPrizes();$('prizeBody').insertAdjacentHTML('afterbegin',`<div class="win small"><h2>${esc(r.code)}</h2><p><b>${esc(prizeName(id))}</b> for ${esc(r.nickname)}</p><p>Show this code to Learning Centre staff to collect your prize. It works once.</p></div>`);}
+  catch(e){console.error('Redeem failed',e);toast(ptsMsg(e));renderPrizes();}
+}
+/* ---------- Bakau Stage: friendly 3 v 3 contest at the amphitheatre ---------- */
+const STG=W.STAGE,TYPE=W.TYPE,TN2={water:'Water',mud:'Mud',air:'Air'};
+/* the stage drawing: an amphitheatre with the holder's name and up to 3 animals standing on it */
+function stageScene(h,small){
+  const team=teamOf(h),nm=h&&h.holder_name?h.holder_name:'Wetland Warden';
+  const slots=[[32,77],[60,73],[88,77]];
+  const an=team.map((x,i)=>{const [cx,cy]=slots[i];const nm2=!small&&petName(x.name);return A[x.species]().replace(/^<svg /,`<svg x="${cx-17}" y="${cy-30}" width="34" height="29" `)+(nm2?`<rect x="${cx-nm2.length*1.6-3}" y="${cy+0.5}" width="${nm2.length*3.2+6}" height="7.5" rx="3.7" fill="#fff" fill-opacity=".92"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="5.2" fill="#0f4a3c">${esc(nm2)}</text>`:'');}).join('');
+  return `<svg class="${small?'mini':'big'}" viewBox="0 0 120 92" xmlns="${NS}">
+  <ellipse cx="60" cy="86" rx="58" ry="6" fill="#000" fill-opacity=".15"/>
+  <path d="M4 80Q60 18 116 80Z" fill="#b08a2a"/><path d="M12 80Q60 30 108 80Z" fill="#d9b14a"/><path d="M22 80Q60 42 98 80Z" fill="#efd27a"/>
+  <path d="M8 80h104v6H8z" fill="#8a6440"/><ellipse cx="60" cy="70" rx="46" ry="11" fill="#f6e7b8"/><ellipse cx="60" cy="70" rx="46" ry="11" fill="none" stroke="#c9a227" stroke-width="1.5"/>
+  ${an}
+  <rect x="${60-Math.min(54,8+nm.length*3.4)}" y="2" width="${Math.min(108,16+nm.length*6.8)}" height="16" rx="8" fill="#0f4a3c"/>
+  <text x="60" y="13.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="10" fill="#fff">\u{1F451} ${esc(nm)}</text></svg>`;
+}
+const stageIcon0=nm=>L.divIcon({className:'',iconSize:[110,84],iconAnchor:[55,70],html:`<div class="stage"><svg viewBox="0 0 90 70"><ellipse cx="45" cy="62" rx="40" ry="7" fill="#000" fill-opacity=".18"/><path d="M8 56Q45 20 82 56Z" fill="#c9a227"/><path d="M16 56Q45 30 74 56Z" fill="#f2d16b"/><path d="M26 56Q45 40 64 56Z" fill="#fff3c4"/><path d="M45 6v22" stroke="#0f4a3c" stroke-width="3"/><path d="M45 7l16 5-16 5Z" fill="#ff8a3d"/></svg><span>${esc(nm)}</span></div>`});
+
+const LOCAL_HOLDER={holder_id:null,holder_name:'Wetland Warden',team:[{species:'purpleheron',lvl:3},{species:'fiddler',lvl:2},{species:'collaredkf',lvl:2}],since:null};
+const stageIcon=h=>L.divIcon({className:'',iconSize:[96,92],iconAnchor:[48,74],html:`<div class="stage">${stageScene(h,true)}<span>${STG.name}</span></div>`});
+const stageM=L.marker(toLL(STG.p),{icon:stageIcon(LOCAL_HOLDER),zIndexOffset:300}).addTo(map);
+stageM.on('click',()=>openStage());
+let stage={holder:null,cool:0,b:null,pick:[]};
+const MOVES={power:{n:'Big splash',give:1.3,take:1.25},steady:{n:'Steady move',give:1,take:1},brace:{n:'Hold firm',give:.6,take:.5}};
+const typeTag=id=>`<span class="ty ty-${TYPE[id]}">${TN2[TYPE[id]]}</span>`;
+function teamOf(h){if(Array.isArray(h.team)&&h.team.length)return h.team.filter(x=>W.STATS[x.species]).slice(0,3);return h.species?[{species:h.species,lvl:h.lvl||1}]:[];}
+function holderNow(){return S.stageLocal||LOCAL_HOLDER;}
+async function loadHolder(){if(LB.enabled){try{const h=await LB.getStage();if(h)return h;}catch(e){console.error('Stage load failed',e);}}return holderNow();}
+function isMine(h){return LB.enabled?!!(LB.user&&h.holder_id===LB.user.id):!!(S.stageLocal&&S.stageLocal.mine);}
+function heldFor(h){if(!h.since)return '';const m=Math.floor((Date.now()-Date.parse(h.since))/6e4);if(!(m>=0))return '';return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`;}
+function teamRow(team,label){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl);return `<div class="tmi"><span class="ord">${i+1}</span><div class="fart">${A[x.species]()}</div><b>${petName(x.name)?esc(petName(x.name)):byId[x.species].n}</b>${petName(x.name)?`<span>${byId[x.species].n}</span>`:''}<span>Lv ${x.lvl} ${typeTag(x.species)}</span><span class="st">A ${st.atk} · D ${st.def} · E ${st.hp}</span></div>`;}).join('')}</div></div>`;}
+function refreshStageLabel(h){stageM.setIcon(stageIcon(h||LOCAL_HOLDER));}
+async function openStage(){
+  const d=dist(S.pos,STG.p);
+  if(d>STG.range){toast(`${STG.name} is about ${Math.round(d)} m away, at ${STG.where}. Walk there to take part.`);if(!runtime.fix)walkTo(STG.p);return;}
+  $('arena').classList.add('on');$('stageBody').innerHTML='<p class="muted">Checking who holds the stage...</p>';
+  const h=await loadHolder();stage.holder=h;stage.pick=[];refreshStageLabel(h);
+  const mine=isMine(h),own=Object.keys(S.found).filter(id=>W.STATS[id]),hf=heldFor(h);
+  let html=`<p class="muted">${STG.name} is ${STG.where}. The holder places a team of 3 animals. To take the stage, pick your own 3 and an order: they meet one by one, and an animal that wins stays on with the energy it has left. ${LB.enabled?'Every player sees the same holder.':'Until the online scoreboard is connected, the stage is held on this phone only.'}</p>
+  <div class="rules"><b>Habitat advantage:</b> ${typeTag('archerfish')} beats ${typeTag('fiddler')}, ${typeTag('fiddler')} beats ${typeTag('kite')}, ${typeTag('kite')} beats ${typeTag('archerfish')}. An animal with the advantage gives 30% more and takes 20% less.</div>`;
+  html+=`<div class="stagebig">${stageScene(h,false)}</div>`;
+  html+=teamRow(teamOf(h),`Holding the stage: ${h.holder_name||'Wetland Warden'}`+(hf?` (for ${hf})`:''));
+  if(mine)html+=`<p class="crownline">\u{1F451} You hold the stage. Other rangers have to beat your 3 defenders to take it. You can't challenge your own stage, but you can change your defenders below.</p>`;
+  if(own.length<3)html+=`<p>Win at least 3 animals to build a team, then come back. You have ${own.length}.</p>`;
+  else if(Date.now()<stage.cool)html+=`<p>Your animals are resting. Try again in ${Math.ceil((stage.cool-Date.now())/1000)} seconds.</p>`;
+  else{html+=`<h3 class="gh">${mine?'Choose your 3 defenders, in order':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk" data-pk="${id}"><span class="ord" hidden></span>${A[id]()}<b>${nickOf(id)?esc(nickOf(id)):byId[id].n}</b>${nickOf(id)?`<span>${byId[id].n}</span>`:''}<span>Lv ${lv} ${typeTag(id)}</span><span>A ${st.atk} · D ${st.def} · E ${st.hp}</span></button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place my defenders':'Start the contest'}</button>`;}
+  $('stageBody').innerHTML=html;$('closeArena').focus();
+}
+function togglePick(id){const i=stage.pick.indexOf(id);if(i>=0)stage.pick.splice(i,1);else if(stage.pick.length<3)stage.pick.push(id);
+  document.querySelectorAll('[data-pk]').forEach(b=>{const k=stage.pick.indexOf(b.dataset.pk),o=b.querySelector('.ord');b.classList.toggle('sel',k>=0);o.hidden=k<0;o.textContent=k+1;});
+  const g=$('goTeam');if(g){g.disabled=stage.pick.length!==3;}}
+async function claim(ids){
+  const team=ids.map(id=>{const t={species:id,lvl:S.found[id].lvl||1},n=nickOf(id);if(n)t.name=n;return t;}),row={holder_name:S.nick||'Ranger',team};
+  if(LB.enabled){
+    if(!S.nickLocked){stage.why='join the leaderboard with a name first, so others can see who holds the stage';return false;}
+    try{await LB.claimStage(row);const h=await LB.getStage();if(!h||h.holder_id!==LB.user.id){stage.why='the online stage did not change. The 3 v 3 lines may still need running in Supabase';return false;}stage.holder=h;}
+    catch(e){console.error('Stage claim failed',e);stage.why=LB.why(e);return false;}}
+  else{S.stageLocal={...row,holder_id:null,mine:true,since:new Date().toISOString()};save();}
+  return true;
+}
+function goTeam(){
+  const h=stage.holder;if(stage.pick.length!==3)return;
+  if(isMine(h)){claim(stage.pick.slice()).then(ok=>{if(ok){toast('Your 3 defenders are on the stage.');openStage();}else toast("Couldn't place your defenders: "+stage.why);});return;}
+  const mk=x=>{const st=W.statFor(x.species,x.lvl);return {id:x.species,lvl:x.lvl,name:petName(x.name),st,e:st.hp};};
+  stage.b={me:stage.pick.map(id=>mk({species:id,lvl:S.found[id].lvl||1,name:nickOf(id)})),foe:teamOf(h).map(mk),i:0,j:0,round:0,over:false,foeName:h.holder_name||'Wetland Warden'};
+  drawBattle('Choose a move. When an animal runs out of energy it steps aside, tired but fine, and the next one comes on.');
+}
+function adv(a,b){const t={water:'mud',mud:'air',air:'water'};return t[TYPE[a]]===TYPE[b]?1:t[TYPE[b]]===TYPE[a]?-1:0;}
+function dots2(team,k){return `<div class="tdots">${team.map((x,i)=>`<span class="${i<k?'out':i===k?'cur':''}">${A[x.id]()}</span>`).join('')}</div>`;}
+function drawBattle(msg){
+  const s=stage.b,a=s.me[s.i],b=s.foe[s.j],ad=adv(a.id,b.id);
+  const hint=ad>0?`Your ${TN2[TYPE[a.id]].toLowerCase()} animal has the advantage.`:ad<0?`Their ${TN2[TYPE[b.id]].toLowerCase()} animal has the advantage.`:'Neither side has a habitat advantage.';
+  $('stageBody').innerHTML=`<div class="vs"><div class="side">${dots2(s.me,s.i)}<div class="fart">${A[a.id]()}</div><b>Your ${a.name?called(a.id,a.name):byId[a.id].n.toLowerCase()}</b><span>Lv ${a.lvl} ${typeTag(a.id)}</span><div class="bar"><i style="width:${Math.max(0,a.e/a.st.hp*100)}%"></i></div><span>Energy ${Math.max(0,Math.round(a.e))} of ${a.st.hp}</span></div><div class="vsx">vs</div><div class="side">${dots2(s.foe,s.j)}<div class="fart">${A[b.id]()}</div><b>${esc(s.foeName)}'s ${b.name?called(b.id,b.name):byId[b.id].n.toLowerCase()}</b><span>Lv ${b.lvl} ${typeTag(b.id)}</span><div class="bar"><i style="width:${Math.max(0,b.e/b.st.hp*100)}%"></i></div><span>Energy ${Math.max(0,Math.round(b.e))} of ${b.st.hp}</span></div></div>
+  <p class="muted" style="margin:8px 0 0">${hint}</p><p id="blog" class="blog">${msg}</p>${s.over?'':`<div class="moves">${Object.entries(MOVES).map(([k,m])=>`<button data-mv="${k}">${m.n}</button>`).join('')}</div><p class="muted">Big splash gives more but leaves you open. Hold firm takes less but gives less.</p>`}`;
+}
+function hit(atk,def,give,take,ad){const m=ad>0?1.3:ad<0?.8:1,t=ad>0?.8:1;return Math.max(4,Math.round((atk*m*give-def*.45)*(.85+Math.random()*.3)/3*take*t));}
+function move(k){
+  const s=stage.b;if(!s||s.over)return;s.round++;
+  const a=s.me[s.i],b=s.foe[s.j],ad=adv(a.id,b.id),r=Math.random(),fk=r<.35?'power':r<.8?'steady':'brace',m=MOVES[k],f=MOVES[fk];
+  const toFoe=hit(a.st.atk,b.st.def,m.give,f.take,ad),toMe=hit(b.st.atk,a.st.def,f.give,m.take,-ad);
+  b.e-=toFoe;a.e-=toMe;
+  let msg=`Round ${s.round}: your ${m.n.toLowerCase()} drains ${toFoe} energy, and their ${f.n.toLowerCase()} drains ${toMe}.`;
+  if(b.e<=0&&b.e<=a.e){msg+=` Their ${b.name?esc(b.name):byId[b.id].n.toLowerCase()} steps aside.`;s.j++;if(a.e<=0){a.e=1;}}
+  else if(a.e<=0){msg+=` Your ${a.name?esc(a.name):byId[a.id].n.toLowerCase()} steps aside.`;s.i++;if(b.e<=0)b.e=1;}
+  if(s.j>=s.foe.length){s.over=true;s.j=s.foe.length-1;finishBattle(true);return;}
+  if(s.i>=s.me.length){s.over=true;s.i=s.me.length-1;finishBattle(false,msg);return;}
+  drawBattle(msg);
+}
+function finishBattle(win,msg){
+  const s=stage.b;
+  if(win){claim(s.me.map(x=>x.id)).then(ok=>{
+    if(!ok){drawBattle(`You won! But the stage couldn't be taken: ${esc(stage.why||'unknown problem')}.`);$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');return;}
+    const before=BADGES.filter(b=>W.badgeEarned(b,S)).map(b=>b.id);S.stageWins=(S.stageWins||0)+1;save();syncScore();
+    const nb=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.includes(b.id));
+    $('stageBody').innerHTML=`<div class="win"><div class="confetti">${Array.from({length:24},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%8)*.15}s;background:${['#f2b93b','#ff8a3d','#2f8f6a','#0fa9cc','#d8322a'][i%5]}"></i>`).join('')}</div>
+      <svg class="trophy" viewBox="0 0 120 120"><path d="M30 20h60v20c0 22-14 36-30 36S30 62 30 40Z" fill="#f2b93b"/><path d="M30 26H14c0 18 8 26 18 28M90 26h16c0 18-8 26-18 28" fill="none" stroke="#f2b93b" stroke-width="6"/><rect x="52" y="76" width="16" height="16" fill="#c9861a"/><rect x="36" y="92" width="48" height="12" rx="3" fill="#0f4a3c"/><path d="M60 32l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="#fff3c4"/></svg>
+      <h2>You hold ${STG.name}!</h2><p>Your ${s.me.map(x=>x.name?called(x.id,x.name):byId[x.id].n.toLowerCase()).join(', ')} beat ${esc(s.foeName)}'s team. They now guard the stage, and the crown sits by your name on the leaderboard.</p>
+      <p class="bonus">+150 points on the leaderboard${nb.length?' · New badge: '+nb.map(b=>b.n).join(', '):''}</p>
+      <p><b>Next, choose which 3 of your animals defend the stage.</b> Your contest team is guarding it until you do.</p>
+      <button class="next" id="stageDone">Choose your 3 defenders</button></div>`;
+  });}
+  else{stage.cool=Date.now()+30000;drawBattle((msg?msg+' ':'')+`Your team is tired and steps aside. ${esc(s.foeName)} keeps the stage. Rest for 30 seconds and try again.`);$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');}
+}
+/* ---------- events ---------- */
+function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s)return;if(dist(s.p,S.pos)<=RANGE)openCam(s);else toast('It slipped out of your circle. Walk a little closer.');}
+map.on('click',ev=>{if(runtime.fix){toast('GPS is on, so walk to move your ranger.');return;}const p=toM(ev.latlng.lat,ev.latlng.lng),s=snap(p);if(s.d>60)toast('Rangers stay on the boardwalk, so yours walks to the nearest point on it.');walkTo(p);});
+$('recenter').addEventListener('click',()=>{const out=map.toggleZoom();$('recenter').setAttribute('aria-label',out?'Zoom in':'Zoom out');$('recenter').classList.toggle('on',out);});
+$('openStage').addEventListener('click',()=>openStage());
+$('strip').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='seeAll'){runtime.showAll=!runtime.showAll;lastTrack='';panel();return;}if(b.dataset.k)trySign(b.dataset.k);});
+function resetSigns(){runtime.signs=runtime.signs.filter(s=>s.sp==='bruguiera');save();chips();for(let i=0;i<MAXLIVE;i++)spawn();drawDynamic();panel();}
+$('times').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.time=b.dataset.time;resetSigns();});
+$('tides').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.tide=b.dataset.tide;resetSigns();});
+$('leave').addEventListener('click',closeCam);
+$('openGuide').addEventListener('click',()=>openGuide());
+$('closeGuide').addEventListener('click',()=>$('guide').classList.remove('on'));
+function openRanger(){renderRanger();$('ranger').classList.add('on');$('closeRanger').focus();}
+$('openRanger').addEventListener('click',openRanger);$('rankpill').addEventListener('click',openRanger);
+$('closeRanger').addEventListener('click',()=>$('ranger').classList.remove('on'));
+function openBoard(){$('ranger').classList.remove('on');renderLB();$('board').classList.add('on');$('closeBoard').focus();}
+$('openBoard').addEventListener('click',openBoard);$('toBoard').addEventListener('click',openBoard);$('closeBoard').addEventListener('click',()=>$('board').classList.remove('on'));
+$('detail').addEventListener('click',ev=>{const b=ev.target.closest('[data-name]');if(b)saveName(b.dataset.name,'guide');});
+$('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
+$('gps').addEventListener('click',useGPS);
+$('openLearn').addEventListener('click',openLearn);
+$('goLearn').addEventListener('click',goLearn);$('closeLc').addEventListener('click',()=>{PTS.confirm=null;$('lc').classList.remove('on');});
+$('prizeBody').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.prize)doRedeem(b.dataset.prize);else if(b.id==='lcJoin'){$('lc').classList.remove('on');openBoard();}});
+$('stageBody').addEventListener('click',ev=>{const p=ev.target.closest('[data-pk]');if(p){togglePick(p.dataset.pk);return;}if(ev.target.id==='goTeam'){goTeam();return;}const m=ev.target.closest('[data-mv]');if(m){move(m.dataset.mv);return;}if(ev.target.id==='stageDone')openStage();});
+$('closeArena').addEventListener('click',()=>$('arena').classList.remove('on'));
+
+addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else{$('guide').classList.remove('on');$('board').classList.remove('on');$('arena').classList.remove('on');$('ranger').classList.remove('on');}}});
+/* ---------- loop ---------- */
+function tick(){
+  const now=Date.now();
+  if(runtime.recentPlant&&now-runtime.recentPlant>90000)runtime.recentPlant=0;
+  runtime.signs=runtime.signs.filter(s=>(s.until>now&&dist(s.p,S.pos)<220)||runtime.enc?.sign===s||s.sp==='bruguiera');
+  ensureFixed();
+  const live=runtime.signs.filter(s=>s.sp!=='bruguiera').length;
+  if(live<MAXLIVE&&Math.random()<.35)spawn();
+  drawDynamic();panel();
+}
+load();chips();if(LB.enabled){LB.init().then(()=>LB.me()).then(r=>{if(r&&(r.nickname!==S.nick||!S.nickLocked)){S.nick=r.nickname;S.nickLocked=true;save();}return loadPoints();}).catch(()=>{});setInterval(flushPending,20000);LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else refreshStageLabel(holderNow());REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
+if(!inArea(S.pos)){S.pos=snap(START).q;save();}
+map.setView(toLL(S.pos),18);
+for(let i=0;i<MAXLIVE;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
+setTimeout(()=>setAvatar(false),0);
+if(!Object.keys(S.found).length)toast('Tap the map to walk your ranger. At the wetland, tap Use my GPS.');
+}
