@@ -11,20 +11,37 @@ const toM=(lat,lon)=>[(lon-LON0)*MLON,(lat-LAT0)*MLAT];
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const RANGE=20,NOSPAWN=45,MAXLIVE=4,SPACING=35; // metres: meet an animal within RANGE; new animals never appear closer than NOSPAWN
 /* boardwalk traced from the OpenStreetMap map, approximate */
+/* boardwalk traced from the OpenStreetMap map (checked against the player's map), plus the short paths by the entrance */
 const WALKS=[
- [[242,168],[213,156],[189,141],[192,97],[141,65],[112,64],[67,14],[40,-10],[-13,-34],[-52,-55],[-72,-120]],
- [[-182,-61],[-138,-96],[-75,-120],[-7,-156],[46,-159],[70,-173],[118,-212],[213,-212],[216,153],[213,156]]
+ [[235,169],[213,158],[205,148],[181,136],[189,98],[163,79],[140,67],[110,67],[76,31],[64,13],[55,-4],[29,-14],[-15,-34],[-54,-57],[-79,-121]],
+ [[-185,-56],[-139,-96],[-79,-121],[-7,-155],[49,-157],[92,-185],[116,-213],[187,-214],[213,-212],[216,-32],[214,156],[213,158]],
+ [[235,169],[262,186],[284,207]],
+ [[235,169],[250,150],[262,136]]
 ];
 const SEGS=[];for(const w of WALKS)for(let i=1;i<w.length;i++)SEGS.push([w[i-1],w[i]]);
+/* walking graph: vertices joined where paths meet */
+const NODES=[],ADJ=[];
+function nodeId(p){for(let i=0;i<NODES.length;i++)if(Math.hypot(NODES[i][0]-p[0],NODES[i][1]-p[1])<4)return i;NODES.push(p);ADJ.push([]);return NODES.length-1;}
+const EDGES=SEGS.map(([a,b])=>{const u=nodeId(a),v=nodeId(b);const w=Math.hypot(a[0]-b[0],a[1]-b[1]);ADJ[u].push([v,w]);ADJ[v].push([u,w]);return [u,v];});
+function snap(p){let best=null;EDGES.forEach(([u,v],k)=>{const a=NODES[u],b=NODES[v],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const q=[a[0]+dx*t,a[1]+dy*t],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(!best||d<best.d)best={d,q,u,v};});return best;}
+function route(from,to){
+  const N=NODES.length,S0=N,T0=N+1,pts=NODES.concat([from.q,to.q]);const adj=ADJ.map(a=>a.slice());adj.push([],[]);
+  const link=(a,b)=>{const w=Math.hypot(pts[a][0]-pts[b][0],pts[a][1]-pts[b][1]);adj[a].push([b,w]);adj[b].push([a,w]);};
+  link(S0,from.u);link(S0,from.v);link(T0,to.u);link(T0,to.v);
+  if((from.u===to.u&&from.v===to.v)||(from.u===to.v&&from.v===to.u))link(S0,T0);
+  const D=new Array(N+2).fill(Infinity),prev=new Array(N+2).fill(-1),done=new Array(N+2).fill(false);D[S0]=0;
+  for(;;){let k=-1;for(let i=0;i<N+2;i++)if(!done[i]&&D[i]<Infinity&&(k<0||D[i]<D[k]))k=i;if(k<0||k===T0)break;done[k]=true;for(const [n,w] of adj[k])if(D[k]+w<D[n]){D[n]=D[k]+w;prev[n]=k;}}
+  const path=[];for(let c=T0;c>=0;c=prev[c])path.unshift(pts[c].slice());return path;
+}
 const SPOTS=[['garden',260,153],['garden',269,124],['lagoon',-43,17],['lagoon',147,17],['edge',76,-19],['edge',40,-138],['edge',177,-185],['edge',-108,-78],['mud',-19,-78],['mud',135,-221],['mud',207,-7],['mangrove',-108,112],['mangrove',100,201],['mangrove',159,-96],['mangrove',-197,-156],['mangrove',-49,-215],['mangrove',236,-126],['mangrove',11,124],['fern',-215,-37],['pond',236,64]].map(([z,x,y])=>({z,p:[x,y]}));
-const PLANT=[76,-67],START=[242,168];
+const PLANT=[45,-20],START=[235,169];
 const ZN={lagoon:'open water',edge:'the water\u2019s edge',mud:'the mudflats',mangrove:'the mangrove forest',fern:'the fern beds',pond:'the pond',garden:'the gardens'};
 const SIGN={lagoon:'Open water',edge:'Water\u2019s edge',mud:'Mudflat',mangrove:'Mangroves',fern:'Fern beds',pond:'Pond',garden:'Gardens',sky:'Overhead',fixed:'Planting'};
 function zoneAt(p){let b=null;for(const s of SPOTS){const d=dist(s.p,p);if(!b||d<b.d)b={s,d};}let z=b.d<70?b.s.z:'mangrove';if(z==='mud')z=tideNow()==='low'?'mud':'edge';return z;}
 /* ---------- state ---------- */
 let S={found:{},photos:0,walked:0,pos:START.slice(),time:'auto',tide:'auto'};
 const runtime={signs:[],walking:null,enc:null,gps:null,fix:null,face:1};
-function load(){try{const d=JSON.parse(localStorage.getItem('bakau-spotter-gps')||'null');if(d){S=Object.assign(S,d);if(!d.v2){S.pos=START.slice();S.v2=1;}}}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('bakau-spotter-gps')||'null');if(d){S=Object.assign(S,d);if(!d.v2){S.pos=START.slice();S.v2=1;}}if(!d||!d.v3){S.pos=snap(S.pos).q;S.v3=1;}}catch(e){}}
 function save(){try{localStorage.setItem('bakau-spotter-gps',JSON.stringify(S));}catch(e){}}
 /* ---------- conditions ---------- */
 const REAL=window.WG_REAL,TEST=/[?&]test\b/.test(location.search||'');
@@ -87,7 +104,7 @@ function whyNot(sp){const t=timeNow();if(!sp.t.includes(t))return 'not at '+TN[t
 function chanceText(sp){if(sp.id==='bruguiera')return 'Always there';const c=chanceNow(sp);if(!c)return sp.tier+', '+whyNot(sp);const pc=c*100;return sp.tier+', '+(pc<1?'under 1%':Math.round(pc)+'%')+' now';}
 function pick(list){const tot=list.reduce((a,b)=>a+b[1],0);let x=Math.random()*tot;for(const [s,w] of list){if((x-=w)<=0)return s;}return list[0]?.[0];}
 function spawnAt(base){
-  const ang=Math.random()*Math.PI*2,r=4+Math.random()*18,p=[base[0]+Math.cos(ang)*r,base[1]+Math.sin(ang)*r];
+  const ang=Math.random()*Math.PI*2,r=3+Math.random()*11,p=[base[0]+Math.cos(ang)*r,base[1]+Math.sin(ang)*r];
   if(dist(p,S.pos)<NOSPAWN||runtime.signs.some(s=>dist(s.p,p)<SPACING))return false;
   const z=zoneAt(p),spc=pick(eligible(z).filter(([x])=>!runtime.signs.some(o=>o.sp===x.id)));if(!spc)return false;
   const skyOnly=spc.z.includes('sky')&&!spc.z.includes(z);
@@ -105,14 +122,15 @@ function spawn(){
 function pickLvl(){const x=Math.random();return x<.35?1:x<.65?2:x<.85?3:x<.95?4:5;}
 function ensureFixed(){if(!runtime.signs.some(s=>s.sp==='bruguiera')&&!runtime.recentPlant)runtime.signs.push({key:'fixed',p:PLANT.slice(),z:'fixed',sp:'bruguiera',lvl:1,until:Infinity});}
 /* ---------- moving ---------- */
-function walkTo(p){if(runtime.enc||runtime.fix)return;runtime.walking={to:p};runtime.face=p[0]<S.pos[0]?-1:1;setAvatar(true);}
+function walkTo(p){if(runtime.enc||runtime.fix)return;const path=route(snap(S.pos),snap(p));if(path.length<2)return;runtime.walking={path,i:1};setAvatar(true);}
 let last=performance.now();
 function frame(now){
   const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
   const w=runtime.walking;
-  if(w){const d=dist(S.pos,w.to),step=14*dt;
-    if(d<=step){S.walked+=d;S.pos=w.to.slice();runtime.walking=null;setAvatar(false);save();drawDynamic();panel();}
-    else{S.pos=[S.pos[0]+(w.to[0]-S.pos[0])/d*step,S.pos[1]+(w.to[1]-S.pos[1])/d*step];S.walked+=step;}
+  if(w){let step=14*dt;
+    while(step>0&&w.i<w.path.length){const tg=w.path[w.i],d=dist(S.pos,tg);const f=tg[0]<S.pos[0]-.01?-1:tg[0]>S.pos[0]+.01?1:runtime.face;if(f!==runtime.face){runtime.face=f;setAvatar(true);}
+      if(d<=step){S.walked+=d;S.pos=tg.slice();step-=d;w.i++;}else{S.pos=[S.pos[0]+(tg[0]-S.pos[0])/d*step,S.pos[1]+(tg[1]-S.pos[1])/d*step];S.walked+=step;step=0;}}
+    if(w.i>=w.path.length){runtime.walking=null;setAvatar(false);save();drawDynamic();panel();}
     meM.setLatLng(toLL(S.pos));rangeC.setLatLng(toLL(S.pos));
     if(now-(runtime.lastDraw||0)>400){runtime.lastDraw=now;drawDynamic();panel();follow();}}
     requestAnimationFrame(frame);
@@ -333,7 +351,7 @@ function move(k){
 }
 /* ---------- events ---------- */
 function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s)return;if(dist(s.p,S.pos)<=RANGE)openCam(s);else toast('It slipped out of your circle. Walk a little closer.');}
-map.on('click',ev=>{if(runtime.fix){toast('GPS is on, so walk to move your ranger.');return;}walkTo(toM(ev.latlng.lat,ev.latlng.lng));});
+map.on('click',ev=>{if(runtime.fix){toast('GPS is on, so walk to move your ranger.');return;}const p=toM(ev.latlng.lat,ev.latlng.lng),s=snap(p);if(s.d>60)toast('Rangers stay on the boardwalk, so yours walks to the nearest point on it.');walkTo(p);});
 $('recenter').addEventListener('click',()=>map.setView(toLL(S.pos),Math.max(map.getZoom(),18)));
 $('strip').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)trySign(b.dataset.k);});
 function resetSigns(){runtime.signs=runtime.signs.filter(s=>s.sp==='bruguiera');save();chips();for(let i=0;i<MAXLIVE;i++)spawn();drawDynamic();panel();}
