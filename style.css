@@ -323,3 +323,11 @@ body[data-scene=night] .ico-moon,body[data-scene=dusk] .ico-moon{display:inline}
 .fart svg{aspect-ratio:1/1;height:auto;padding:4px}
 .vs .side .fart{max-width:170px;margin:0 auto 6px}
 @media(max-width:480px){.tmi .pkn{font-size:14px}.tmi .pkst{font-size:12px}}
+/* animal voice */
+.vbtn{min-width:44px;padding:0 10px;display:grid;place-items:center}
+.vbtn .woff{display:none}.vbtn.off .won{display:none}.vbtn.off .woff{display:inline}.vbtn.off{color:var(--soft)}
+#bubble{cursor:pointer}
+#bubble.talk{box-shadow:0 0 0 3px var(--warm),0 4px 14px #0003}
+#bubble.talk::before{content:"";position:absolute;right:10px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--warm);animation:talk .6s ease-in-out infinite alternate}
+@keyframes talk{to{transform:scale(1.5);opacity:.5}}
+@media (prefers-reduced-motion:reduce){#bubble.talk::before{animation:none}}

@@ -306,6 +306,23 @@ function openCam(sign){
   if(mv){try{const sc=$('scene'),H=sc.clientHeight*.66,Wd=sc.clientWidth*.94;if(H>0&&Wd>0)an.style.height=Math.min(H,Wd*mv[1]/mv[0])+'px';}catch(e){}}
 }
 function dots(){const e=runtime.enc;$('dots').innerHTML=e.qs.map((q,i)=>`<i class="${i<e.i?(e.res[i]?'ok':'no'):i===e.i?'cur':''}"></i>`).join('');}
+/* ---------- the animal reads its words aloud, with the phone's own voice ---------- */
+const VOICE={ok:typeof window.speechSynthesis!=='undefined'&&typeof window.SpeechSynthesisUtterance!=='undefined',v:null,last:''};
+function pickVoice(){try{const vs=speechSynthesis.getVoices()||[];return vs.find(v=>/^en[-_](MY|SG)/i.test(v.lang))||vs.find(v=>/^en[-_](GB|AU)/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;}catch(e){return null;}}
+if(VOICE.ok){VOICE.v=pickVoice();try{speechSynthesis.addEventListener('voiceschanged',()=>{VOICE.v=pickVoice();});}catch(e){}}
+const PITCH={monitor:.7,adjutant:.75,seaeagle:.8,kite:.85,bruguiera:.6,horseshoe:.8,mudlobster:.9,purpleheron:.95,archerfish:1.1,firefly:1.6,sunbird:1.6,prinia:1.55,tailorbird:1.55,fantail:1.5,swallow:1.5,weaverant:1.6,fiddler:1.35,mudskipper:1.3,btbeeater:1.4,magpierobin:1.4,bulbul:1.45,greenpigeon:1.25};
+const voiceOn=()=>VOICE.ok&&S.voice!==false;
+function hush(){if(VOICE.ok){try{speechSynthesis.cancel();}catch(e){}}$('bubble').classList.remove('talk');}
+function say(text){
+  VOICE.last=text;if(!voiceOn()||!text)return;
+  const e=runtime.enc,id=e&&e.sp&&e.sp.id;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/\u2019/g,"'"));
+    if(VOICE.v)u.voice=VOICE.v;u.lang=VOICE.v?VOICE.v.lang:'en-GB';
+    u.pitch=PITCH[id]||(e&&e.sp.g==='Birds'?1.25:1.05);u.rate=.95;
+    u.onstart=()=>$('bubble').classList.add('talk');u.onend=u.onerror=()=>$('bubble').classList.remove('talk');
+    speechSynthesis.speak(u);}catch(err){}
+}
+function voiceUI(){const b=$('voiceBtn');if(!b)return;b.hidden=!VOICE.ok;const on=voiceOn();b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Animal voice on':'Animal voice off');b.classList.toggle('off',!on);}
 function renderQ(){
   const e=runtime.enc,q=e.qs[e.i];e.res=e.res||[];e.state='ask';
   e.opts=shuffle(q[1].slice());
@@ -313,12 +330,14 @@ function renderQ(){
   $('answers').innerHTML=e.opts.map((o,i)=>`<button class="ans" data-a="${i}">${o}</button>`).join('');
   $('qsay').textContent=`Question ${e.i+1} of ${e.n}. Get ${e.pass} right to add it to your field guide.`;
   dots();$('answers').querySelector('button')?.focus();
+  voiceUI();say($('bubble').textContent+' Is it: '+e.opts.join(', or ')+'?');
 }
 function answer(i){
   const e=runtime.enc;if(!e||e.state!=='ask')return;
   const q=e.qs[e.i],ok=e.opts[i]===q[1][0];e.res[e.i]=ok;if(ok)e.score++;e.state='fed';
   [...$('answers').children].forEach((b,j)=>{b.disabled=true;if(e.opts[j]===q[1][0])b.classList.add('right');else if(j===i)b.classList.add('wrong');});
   $('qsay').textContent=(ok?'Correct! ':'Not quite. ')+q[2];
+  say((ok?'Correct! ':'Not quite. ')+q[2]);
   $('answers').insertAdjacentHTML('beforeend',`<button class="next" id="nextQ">${e.i<e.n-1?'Next question':'See my result'}</button>`);
   $('nextQ').focus();e.i++;dots();mood(ok?'happy':'sad');
 }
@@ -337,9 +356,10 @@ function finish(){
   const msgs=[];if(nowRank!==before.rank)msgs.push(`You're now a ${nowRank}!`);for(const b of newB)msgs.push(`New badge: ${b.n}.`);
   if(msgs.length){$('reward').textContent=msgs.join(' ');$('reward').classList.add('on');}
   if(pass){syncScore();awardAnimal(sp.id,e.lvl);}mood(pass?'happy':'sad');
+  say($('bubble').textContent);
   $('answers').innerHTML=(pass?nameForm(sp.id,'quiz')+'<p id="nameDone" class="muted"></p>':'')+'<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
 }
-function closeCam(){$('cam').classList.remove('on');$('reward').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
+function closeCam(){hush();$('cam').classList.remove('on');$('reward').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
 $('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='nextQ'){const e=runtime.enc;if(e.i<e.n)renderQ();else finish();}else if(b.id==='backMap')closeCam();else if(b.dataset.name)saveName(b.dataset.name,'quiz');else if(b.dataset.a!==undefined)answer(+b.dataset.a);});
 /* ---------- guide ---------- */
 function openGuide(id){
@@ -571,6 +591,8 @@ function resetSigns(){runtime.signs=runtime.signs.filter(s=>s.sp==='bruguiera');
 $('times').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.time=b.dataset.time;resetSigns();});
 $('tides').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.tide=b.dataset.tide;resetSigns();});
 $('leave').addEventListener('click',closeCam);
+$('voiceBtn').addEventListener('click',()=>{S.voice=!voiceOn();save();voiceUI();if(voiceOn())say(VOICE.last);else hush();});
+$('bubble').addEventListener('click',()=>{if(!VOICE.ok)return;if(!voiceOn()){S.voice=true;save();voiceUI();}say(VOICE.last);});
 $('openGuide').addEventListener('click',()=>openGuide());
 $('closeGuide').addEventListener('click',()=>$('guide').classList.remove('on'));
 function openRanger(){renderRanger();$('ranger').classList.add('on');$('closeRanger').focus();}
