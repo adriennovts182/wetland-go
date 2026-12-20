@@ -307,3 +307,19 @@ body[data-scene=night] .ico-moon,body[data-scene=dusk] .ico-moon{display:inline}
 .ord{left:auto;right:6px;top:6px;width:30px;height:30px;font-size:15px;border:3px solid #fff;background:var(--warm);box-shadow:0 2px 6px #0003}
 .ord[hidden]{display:none}
 .pk.sel{border-color:var(--warm);background:#fff3ea;box-shadow:0 0 0 2px var(--warm)}
+/* one card layout for every animal card: picker, stage team, field guide, battle */
+.pick,.tm{padding:12px 2px 2px 12px}
+.tmi{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:8px 8px 10px;position:relative;text-align:left;min-width:0}
+.tmi .pkart{display:block;width:100%;aspect-ratio:1/1;background:#e9f4ec;border-radius:12px;padding:6px;margin-bottom:4px}
+.tmi .pkart svg{width:100%;height:100%;display:block}
+.tmi .pkn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;line-height:1.3;margin:0;font-size:15px;color:var(--ink)}
+.tmi .pks{display:block;min-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmi .pkl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--ink)}
+.tmi .pkl .ty,.pk .pkl .ty{display:inline-block;margin:0;font-size:12px;line-height:20px}
+.tmi .pkst,.pk .pkst{display:block;margin-top:auto;padding-top:4px;border-top:1px solid var(--line);line-height:1.4;color:var(--deep);font-weight:800;font-size:13px}
+.pk .ord,.tmi .ord{display:grid;place-items:center;position:absolute;left:-10px;top:-10px;right:auto;width:30px;height:30px;border-radius:50%;border:3px solid #fff;background:var(--warm);color:#fff;font:800 14px/1 Nunito,sans-serif;box-shadow:0 2px 6px #0003;z-index:2}
+.pk .ord[hidden]{display:none}
+.card svg{aspect-ratio:1/1;height:auto;padding:6px}
+.fart svg{aspect-ratio:1/1;height:auto;padding:4px}
+.vs .side .fart{max-width:170px;margin:0 auto 6px}
+@media(max-width:480px){.tmi .pkn{font-size:14px}.tmi .pkst{font-size:12px}}
