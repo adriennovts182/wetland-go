@@ -135,8 +135,9 @@ const STAGE={id:'bakau-stage',name:'Bakau Stage',where:'the amphitheatre beside 
 const TIERPTS={Common:100,Uncommon:300,Rare:1000,'Always there':20},LVLX=[0,1,1.5,2,3,5];
 const animalPts=(id,lvl)=>Math.round((TIERPTS[byId[id].tier]||0)*LVLX[lvl||1]);
 const PRIZES=[{id:'card',n:'Animal card',cost:10000},{id:'notebook',n:'Notebook',cost:15000},{id:'bottle',n:'Water bottle',cost:20000},{id:'plushie',n:'Plushie',cost:30000}];
-/* check-in places on the boardwalk, from the OpenStreetMap map: 200 points each, once a day */
-const HUTS=[['hut2','Hut 2',[125,66]],['hut3','Hut 3',[65,14]],['hut4','Hut 4',[-15,-34]],['hut5','Hut 5',[-139,-95]],['hut6','Hut 6',[-80,-123]],['hut7','Hut 7',[-7,-156]],['hut8','Hut 8',[68,-174]],['hut9','Hut 9',[117,-213]],['hut10','Hut 10',[212,-213]],['birdhide','Bird Hide',[-185,-57]]].map(([id,n,p])=>({id,n,p}));
+/* check-in places on the boardwalk, from the OpenStreetMap map: 200 points each, once a day.
+   Names follow the site itself (Nono): the hut beside the Bird Hide is Hut 6, the one at the junction Hut 5. The ids stay as stored in Supabase. */
+const HUTS=[['hut2','Hut 2',[125,66]],['hut3','Hut 3',[65,14]],['hut4','Hut 4',[-15,-34]],['hut5','Hut 6',[-139,-95]],['hut6','Hut 5',[-80,-123]],['hut7','Hut 7',[-7,-156]],['hut8','Hut 8',[68,-174]],['hut9','Hut 9',[117,-213]],['hut10','Hut 10',[212,-213]],['birdhide','Bird Hide',[-185,-57]]].map(([id,n,p])=>({id,n,p}));
 const HUTPTS=200,DAYCAP=5000;
 window.WG={TIERPTS,LVLX,animalPts,PRIZES,HUTS,HUTPTS,DAYCAP,TYPE,LEARN,STATS,TIERM,statFor,STAGE,SP,byId,WQ,QZ,QH,WQH,TIERQ,RANKS,BADGES,HAB,TIMES,SOURCES,rankFor,nextRank,badgeEarned,score};
 })();
