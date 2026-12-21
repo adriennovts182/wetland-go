@@ -310,6 +310,7 @@ function openCam(sign){
   const w=shuffle(WQH.slice()).slice(0,hardW).concat(shuffle(WQ.slice()));
   qs=shuffle(qs).concat(w.slice(0,n-qs.length));
   runtime.enc={sign,sp,qs,i:0,score:0,state:'ask',n,pass,lvl:lv};
+  preloadLines([helloLine(sp)[0],(INTRO[sp.tier]||INTRO.Common)[0],...qs.flatMap(q=>{const id=QID.get(q);return id?[id,'f-'+id]:[];}),...NEXTL.map(x=>x[0]),...YAYL.map(x=>x[0]),...NOPEL.map(x=>x[0]),ENDL.win[0],ENDL.again[0],ENDL.lose[0]]);
   $('scene').style.background=(timeNow()==='n'&&sign.z!=='sky')?'linear-gradient(#0c1a2a,#0a2a24)':SCN[sign.z];
   {const bg=$('sceneBg');if(bg)bg.innerHTML=sceneArt(sign.z==='fixed'?'mangrove':sign.z,timeNow());const cf=document.querySelector('#scene .confetti');if(cf&&cf.remove)cf.remove();}
   const MV=window.WG_MOVES||{},mv=MV[sp.id],an=$('animal');
@@ -317,7 +318,7 @@ function openCam(sign){
   if(mv){an.style.setProperty('--ar',mv[0]+'/'+mv[1]);an.innerHTML=`<div class="spr idle" style="background-image:url(birds/${sp.id}-moves.webp?v=${window.WG_MOVES_V||1})" role="img" aria-label="${sp.n}"></div>`;}
   else an.innerHTML=A[sp.id]();
   $('camTitle').textContent=(S.found[sp.id]?'':'New! ')+sp.n+(sp.tier==='Rare'?' (rare)':'')+', Lv '+(sign.lvl||1);
-  renderQ();$('cam').classList.add('on');
+  renderQ();$('cam').classList.add('on');sfx('meet');
   an.style.removeProperty('height');
   if(mv){try{const sc=$('scene'),H=sc.clientHeight*.66,Wd=sc.clientWidth*.94;if(H>0&&Wd>0)an.style.height=Math.min(H,Wd*mv[1]/mv[0])+'px';}catch(e){}}
 }
@@ -351,42 +352,111 @@ const SFX={ctx:null};
 function sfx(kind){
   if(!(window.AudioContext||window.webkitAudioContext)||S.voice===false)return;
   try{const c=SFX.ctx||(SFX.ctx=new (window.AudioContext||window.webkitAudioContext)());if(c.state==='suspended')c.resume();
-    const N={tap:[[660,.05]],right:[[660,.09],[880,.09],[1320,.16]],wrong:[[300,.14],[220,.22]],win:[[523,.1],[659,.1],[784,.1],[1047,.28]],coin:[[988,.07],[1319,.18]],rank:[[392,.1],[523,.1],[659,.1],[784,.1],[1047,.32]]}[kind]||[];
-    let t=c.currentTime+.01;for(const [f,d] of N){const o=c.createOscillator(),g=c.createGain();o.type=kind==='wrong'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.02);t+=d*.8;}
+    const N={tap:[[660,.05]],right:[[784,.07],[988,.07],[1319,.07],[1568,.16]],wrong:[[392,.07],[523,.07],[440,.12]],win:[[523,.08],[659,.08],[784,.08],[1047,.1],[784,.06],[1047,.3]],coin:[[988,.06],[1319,.16]],rank:[[392,.08],[523,.08],[659,.08],[784,.08],[1047,.1],[1319,.34]],meet:[[587,.06],[784,.06],[988,.06],[1175,.14]]}[kind]||[];
+    const wave={wrong:'triangle',meet:'square',right:'triangle',win:'triangle',rank:'triangle'}[kind]||'sine',vol=wave==='square'?.07:.18;
+    let t=c.currentTime+.01;for(const [f,d] of N){const o=c.createOscillator(),g=c.createGain();o.type=wave;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*(kind==='wrong'?1.12:1.04),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.02);t+=d*.85;}
+    if(kind==='meet'&&runtime.enc&&runtime.enc.sp){const birdy=runtime.enc.sp.g==='Birds';for(let i=0;i<(birdy?3:1);i++){const o=c.createOscillator(),g=c.createGain(),t0=t+.04+i*.11;o.type='sine';const f0=birdy?2200:300,f1=birdy?3400:620;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+.07);if(!birdy)o.frequency.exponentialRampToValueAtTime(380,t0+.22);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.12,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+(birdy?.08:.24));o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+.3);}}
   }catch(e){}
 }
+const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+/* every spoken line has an id; a clip at voice/<id>.mp3 is played when it exists, otherwise the animal chatters */
+const HELLOS=[n=>`Wow, you found me! I'm the ${n}!`,n=>`Hello, ranger! I'm the ${n}!`,n=>`Hey hey! The ${n} is here!`,n=>`Ooh, a visitor! I'm the ${n}!`];
+const spName=sp=>/^(Chinese|Brahminy|Pacific|Asian|Nankeen|Oriental|Malaysian|Bruguiera)\b/.test(sp.n)?sp.n:sp.n.charAt(0).toLowerCase()+sp.n.slice(1);
+const helloLine=sp=>['hello-'+sp.id,sp.id==='firefly'||/^Fireflies$/.test(sp.n)?'Wow, you found us! We\u2019re the fireflies, and we glow!':HELLOS[SP.indexOf(sp)%HELLOS.length](spName(sp))];
+const INTRO={Common:['intro-common','Answer my questions and I\u2019ll join your field guide!'],Uncommon:['intro-uncommon','I\u2019m hard to find, so here\u2019s a tricky one!'],Rare:['intro-rare','I\u2019m super rare, so get ready for a tough one!']};
+const NEXTL=[['next-1','Next one!'],['next-2','Here we go!'],['next-3','Ready?'],['next-4','Okay, try this!']];
+const YAYL=[['yay-1','Yes! Brilliant!'],['yay-2','Woohoo, you got it!'],['yay-3','Spot on!'],['yay-4','Yay, that\u2019s right!'],['yay-5','Amazing!']];
+const NOPEL=[['nope-1','Ooh, so close!'],['nope-2','Nearly!'],['nope-3','Good try!'],['nope-4','Not quite, but here\u2019s a fun fact!']];
+const ENDL={win:['end-win','Hooray! You know your wetland! I\u2019m joining your field guide!'],again:['end-again','Yay, nice to see you again! Your best score is saved!'],lose:['end-lose','Aww, not this time! But I\u2019ll be back. Catch me again in the mangroves!']};
+const QID=new Map();for(const id in QZ)QZ[id].forEach((q,i)=>QID.set(q,`q-${id}-${i+1}`));for(const id in QH)QID.set(QH[id],`qh-${id}`);WQ.forEach((q,i)=>QID.set(q,`w-${i+1}`));WQH.forEach((q,i)=>QID.set(q,`wh-${i+1}`));
+const lineText=seq=>seq.map(x=>x[1]).join(' ');
 /* ---------- the animal reads its words aloud, with the phone's own voice ---------- */
 const VOICE={ok:typeof window.speechSynthesis!=='undefined'&&typeof window.SpeechSynthesisUtterance!=='undefined',v:null,last:''};
-function pickVoice(){try{const vs=speechSynthesis.getVoices()||[];return vs.find(v=>/^en[-_](MY|SG)/i.test(v.lang))||vs.find(v=>/^en[-_](GB|AU)/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;}catch(e){return null;}}
+function pickVoice(){try{const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^en/i.test(v.lang));if(!vs.length)return null;
+  const score=v=>{const n=v.name||'';let x=0;if(/natural|neural|online|enhanced|premium/i.test(n))x+=6;if(/samantha|karen|tessa|moira|serena|kate|aria|jenny|libby|sonia|natasha|emma|ava|allison|google uk english female|google us english/i.test(n))x+=4;if(/^en[-_](GB|AU|MY|SG|NZ|IE)/i.test(v.lang))x+=1;if(/fred|albert|bad news|bells|boing|bubbles|cellos|deranged|hysterical|organ|trinoids|whisper|zarvox|junior|ralph|grandpa|grandma|rocko|shelley|eddy|reed|sandy|flo/i.test(n))x-=10;if(v.localService===false)x+=1;return x;};
+  return vs.slice().sort((a,b)=>score(b)-score(a))[0];}catch(e){return null;}}
 if(VOICE.ok){VOICE.v=pickVoice();try{speechSynthesis.addEventListener('voiceschanged',()=>{VOICE.v=pickVoice();});}catch(e){}}
 const PITCH={monitor:.7,adjutant:.75,seaeagle:.8,kite:.85,bruguiera:.6,horseshoe:.8,mudlobster:.9,purpleheron:.95,archerfish:1.1,firefly:1.6,sunbird:1.6,prinia:1.55,tailorbird:1.55,fantail:1.5,swallow:1.5,weaverant:1.6,fiddler:1.35,mudskipper:1.3,btbeeater:1.4,magpierobin:1.4,bulbul:1.45,greenpigeon:1.25};
-const voiceOn=()=>VOICE.ok&&S.voice!==false;
-function hush(){if(VOICE.ok){try{speechSynthesis.cancel();}catch(e){}}$('bubble').classList.remove('talk');}
-function say(text){
-  VOICE.last=text;if(!voiceOn()||!text)return;
-  const e=runtime.enc,id=e&&e.sp&&e.sp.id;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/\u2019/g,"'"));
-    if(VOICE.v)u.voice=VOICE.v;u.lang=VOICE.v?VOICE.v.lang:'en-GB';
-    u.pitch=PITCH[id]||(e&&e.sp.g==='Birds'?1.25:1.05);u.rate=.95;
-    u.onstart=()=>$('bubble').classList.add('talk');u.onend=u.onerror=()=>$('bubble').classList.remove('talk');
-    speechSynthesis.speak(u);}catch(err){}
+const AC=window.AudioContext||window.webkitAudioContext;
+const voiceOn=()=>(VOICE.ok||!!AC)&&S.voice!==false;
+const readMode=()=>VOICE.ok&&S.vmode==='read';
+function hush(){if(VOICE.ok){try{speechSynthesis.cancel();}catch(e){}}chatStop();$('bubble').classList.remove('talk');}
+/* animal chatter: each animal talks in its own bouncy little syllables while its words show, like a cartoon */
+const CHAT={nodes:[],t:0};
+function chatStop(){CHAT.nodes.forEach(o=>{try{o.stop();}catch(e){}});CHAT.nodes=[];clearTimeout(CHAT.t);if(typeof CLIP!=='undefined'){CLIP.run++;clearTimeout(CLIP.t);}}
+function chatter(text,inSeq,at){
+  if(!AC)return .4;if(!inSeq)chatStop();
+  try{const c=SFX.ctx||(SFX.ctx=new AC());if(c.state==='suspended')c.resume();
+    const e=runtime.enc,sp=e&&e.sp,id=sp&&sp.id,pm=PITCH[id]||(sp&&sp.g==='Birds'?1.3:1.1);
+    const base=sp&&sp.g==='Birds'?620*pm:400*pm,STEP=[0,2,4,7,9,12,14],semi=n=>Math.pow(2,n/12);
+    const t0=Math.max(c.currentTime+.03,at||0),clean=text.replace(/\u2019/g,"'"),dt=Math.min(.058,5.5/Math.max(1,clean.length));let t=t0,k=0;
+    const sentences=clean.match(/[^.!?]+[.!?]*/g)||[clean];
+    for(const sen of sentences){const end=sen.trim().slice(-1),letters=sen.split('');let syl=0,total=Math.ceil(letters.filter(ch=>/[a-z0-9]/i.test(ch)).length/2);
+      for(let i=0;i<letters.length;i++){const ch=letters[i];
+        if(/[a-z0-9]/i.test(ch)){k++;if(k%2)continue;syl++;
+          const vow=/[aeiouy]/i.test(ch),near=total-syl;let st=STEP[(ch.charCodeAt(0)*7+syl*3)%STEP.length]+(vow?2:0);
+          if(end==='!'&&near<3)st+=7-near*2;if(end==='?'&&near<2)st+=5;
+          const f=base*semi(st),d=dt*2*.9,o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();
+          o.type='square';o2.type='triangle';lp.type='lowpass';lp.frequency.value=Math.min(5200,f*5);lp.Q.value=4;
+          o.frequency.setValueAtTime(f*.94,t);o.frequency.exponentialRampToValueAtTime(f*(end==='?'&&near<2?1.18:1.05),t+d);
+          o2.frequency.setValueAtTime(f*2,t);o2.frequency.exponentialRampToValueAtTime(f*2.1,t+d);
+          g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+          o.connect(lp);o2.connect(lp);lp.connect(g).connect(c.destination);o.start(t);o2.start(t);o.stop(t+d+.02);o2.stop(t+d+.02);CHAT.nodes.push(o,o2);t+=dt*2;}
+        else if(ch===' ')t+=dt*.6;else if(ch===',')t+=.14;}
+      t+=/[!?]/.test(end)?.3:.24;}
+    if(!inSeq){$('bubble').classList.add('talk');CHAT.t=setTimeout(()=>$('bubble').classList.remove('talk'),Math.max(300,(t-t0)*1000));}
+    return Math.max(.3,t-t0);
+  }catch(err){return .4;}
 }
-function voiceUI(){const b=$('voiceBtn');if(!b)return;b.hidden=!VOICE.ok;const on=voiceOn();b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Animal voice on':'Animal voice off');b.classList.toggle('off',!on);}
+const CLIP={buf:new Map(),run:0,t:0};
+/* each animal speaks every line in its own voice: voice/<style>/<line>.mp3 */
+const VSTYLE={"purpleheron":"bubbly","littleegret":"bird","chineseegret":"bird","adjutant":"big","nightheron":"bird","striatedheron":"bird","collaredkf":"bird","storkbillkf":"bird","waterhen":"bird","kite":"big","redshank":"bird","swallow":"bird","bulbul":"bird","mudskipper":"critter","fiddler":"critter","mudlobster":"bubbly","archerfish":"bubbly","horseshoe":"big","monitor":"big","firefly":"critter","weaverant":"critter","integret":"bird","cbittern":"bird","nankeen":"bird","wwtern":"bird","marshsand":"bird","moorhen":"bird","seaeagle":"big","beareakf":"bird","btbeeater":"bird","greenpigeon":"bird","sunbird":"bird","tailorbird":"bird","prinia":"bird","magpierobin":"bird","fantail":"bird","bruguiera":"tree"};
+const vkey=id=>{const e=runtime.enc,st=e&&e.sp&&VSTYLE[e.sp.id];return id&&st?st+'/'+id:'';};
+function clipCtx(){if(!AC)return null;const c=SFX.ctx||(SFX.ctx=new AC());if(c.state==='suspended')c.resume();return c;}
+function loadClip(id){if(!id||!AC)return Promise.resolve(null);if(CLIP.buf.has(id))return CLIP.buf.get(id);
+  const p=fetch(`voice/${id}.mp3`).then(r=>r.ok?r.arrayBuffer():null).then(ab=>{if(!ab)return null;const c=clipCtx();return new Promise(res=>{try{const pr=c.decodeAudioData(ab,res,()=>res(null));if(pr&&pr.catch)pr.catch(()=>res(null));}catch(e){res(null);}});}).catch(()=>null);
+  CLIP.buf.set(id,p);return p;}
+function preloadLines(ids){ids.forEach(id=>loadClip(vkey(id)));}
+function say(seq,wait){
+  if(typeof seq==='string')seq=[['',seq]];VOICE.last=seq;if(!voiceOn()||!seq.length)return;
+  /* one voice at a time: stop any clip, chatter or phone voice still going before the next line starts */
+  if(VOICE.ok){try{speechSynthesis.cancel();}catch(e){}}chatStop();
+  if(readMode()||!AC){if(VOICE.ok)readAloud(lineText(seq));return;}
+  seq=seq.filter(x=>x[0]!=='#opts');if(!seq.length)return;
+  const run=++CLIP.run;
+  Promise.all(seq.map(x=>loadClip(vkey(x[0])))).then(bufs=>{if(run!==CLIP.run)return;const c=clipCtx();
+    let t=c.currentTime+(wait||0)/1000+.05;const t0=t;
+    seq.forEach(([id,text],i)=>{const b=bufs[i];
+      if(b){const src=c.createBufferSource(),g=c.createGain();src.buffer=b;g.gain.value=1;src.connect(g).connect(c.destination);src.start(t);CHAT.nodes.push(src);t+=b.duration+.18;}
+      else{t+=chatter(text,true,t)+.1;}});
+    $('bubble').classList.add('talk');clearTimeout(CHAT.t);CHAT.t=setTimeout(()=>{if(run===CLIP.run)$('bubble').classList.remove('talk');},(t-c.currentTime)*1000);});
+}
+function readAloud(text){
+  const e=runtime.enc,id=e&&e.sp&&e.sp.id,base=Math.min(1.7,Math.max(1.15,(PITCH[id]||(e&&e.sp.g==='Birds'?1.3:1.15))+.2));
+  try{speechSynthesis.cancel();
+    const parts=text.replace(/\u2019/g,"'").match(/[^.!?]+[.!?]*/g)||[text];let n=0;
+    parts.forEach((pt,i)=>{const t=pt.trim();if(!t)return;const u=new SpeechSynthesisUtterance(t);if(VOICE.v)u.voice=VOICE.v;u.lang=VOICE.v?VOICE.v.lang:'en-GB';
+      const ex=/!$/.test(t),q=/\?$/.test(t),opts=/^Is it:/.test(t);
+      u.pitch=Math.min(1.6,base+(ex?.15:q?.08:0)+(i===0&&ex?.05:0));u.rate=opts?1.02:ex?1.15:1.08;u.volume=1;
+      if(n===0)u.onstart=()=>$('bubble').classList.add('talk');n++;u.onend=u.onerror=()=>{if(!speechSynthesis.speaking)$('bubble').classList.remove('talk');};
+      speechSynthesis.speak(u);});}catch(err){}
+}
+function voiceUI(){const b=$('voiceBtn');if(!b)return;b.hidden=!(VOICE.ok||AC);const on=voiceOn(),lbl=!on?'Animal sounds off':readMode()?'Animals read aloud':'Animal chatter on';b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',lbl);b.title=lbl;b.classList.toggle('off',!on);b.classList.toggle('read',on&&readMode());}
 function renderQ(){
   const e=runtime.enc,q=e.qs[e.i];e.res=e.res||[];e.state='ask';
   e.opts=shuffle(q[1].slice());
-  $('bubble').textContent=(e.i===0?(e.sp.tier==='Rare'?'I\u2019m rare, so my questions are harder. ':e.sp.tier==='Uncommon'?'I\u2019m not easy to find, so I have a tricky question for you. ':'Answer my questions and I\u2019ll join your field guide. '):'')+q[0];
+  const qid=QID.get(q)||'',seq=(e.i===0?[helloLine(e.sp),INTRO[e.sp.tier]||INTRO.Common]:[pickOne(NEXTL)]).concat([[qid,q[0]]]);$('bubble').textContent=lineText(seq);
   $('answers').innerHTML=e.opts.map((o,i)=>`<button class="ans" data-a="${i}"><span class="al" aria-hidden="true">${'ABCDE'[i]}</span><span class="at">${o}</span></button>`).join('');
   $('qsay').textContent=`Question ${e.i+1} of ${e.n}. Get ${e.pass} right to add it to your field guide.`;
   dots();$('answers').querySelector('button')?.focus();
-  voiceUI();say($('bubble').textContent+' Is it: '+e.opts.join(', or ')+'?');
+  voiceUI();say(seq.concat([['#opts','Is it: '+e.opts.join(', or ')+'?']]),e.i===0?650:0);
 }
 function answer(i){
   const e=runtime.enc;if(!e||e.state!=='ask')return;
   const q=e.qs[e.i],ok=e.opts[i]===q[1][0];e.res[e.i]=ok;if(ok)e.score++;e.state='fed';
   [...$('answers').children].forEach((b,j)=>{b.disabled=true;if(e.opts[j]===q[1][0])b.classList.add('right');else if(j===i)b.classList.add('wrong');});
-  $('qsay').textContent=(ok?'Correct! ':'Not quite. ')+q[2];
-  say((ok?'Correct! ':'Not quite. ')+q[2]);sfx(ok?'right':'wrong');
+  const lead=ok?pickOne(YAYL):pickOne(NOPEL),fseq=[lead,['f-'+(QID.get(q)||'').replace(/^(q|qh|w|wh)-/,'$1-'),q[2]]];$('qsay').textContent=lineText(fseq);
+  sfx(ok?'right':'wrong');say(fseq,420);
   $('answers').insertAdjacentHTML('beforeend',`<button class="next" id="nextQ">${e.i<e.n-1?'Next question':'See my result'}</button>`);
   $('nextQ').focus();e.i++;dots();mood(ok?'happy':'sad');
 }
@@ -397,15 +467,15 @@ function finish(){
   runtime.signs=runtime.signs.filter(s=>s!==e.sign);if(sp.id==='bruguiera')runtime.recentPlant=Date.now();
   const before={rank:W.rankFor(Object.keys(S.found).length)[1],badges:BADGES.filter(b=>W.badgeEarned(b,S)).map(b=>b.id)};
   if(pass){const prev=S.found[sp.id],isNew=!prev;if(e.score===e.n)S.perfect=(S.perfect||0)+1;const st=e.score===e.n?3:2;S.found[sp.id]={lvl:Math.max(e.lvl,prev?.lvl||0),stars:Math.max(st,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now()};S.photos++;save();
-    $('bubble').textContent=isNew?'You know your wetland! I\u2019ll join your field guide.':'Nice to see you again! Your best score is saved.';
+    $('bubble').textContent=(isNew?ENDL.win:ENDL.again)[1];runtime.endLine=isNew?ENDL.win:ENDL.again;
     $('qsay').innerHTML=`${'\u2605'.repeat(st)}${'\u2606'.repeat(3-st)} You got ${e.score} of ${e.n}.<br><span style="font-weight:400">${sp.f}</span>`;}
-  else{$('bubble').textContent='Hmm, not this time. I\u2019m off into the mangroves.';
+  else{$('bubble').textContent=ENDL.lose[1];runtime.endLine=ENDL.lose;
     $('qsay').textContent=`You got ${e.score} of ${e.n}. You needed ${e.pass} to add it. Another one will turn up.`;}
   const nowRank=W.rankFor(Object.keys(S.found).length)[1],newB=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.badges.includes(b.id));
   const msgs=[];if(nowRank!==before.rank)msgs.push(`You're now a ${nowRank}!`);for(const b of newB)msgs.push(`New badge: ${b.n}.`);
   if(msgs.length){$('reward').textContent=msgs.join(' ');$('reward').classList.add('on');}
   if(pass){syncScore();awardAnimal(sp.id,e.lvl);}mood(pass?'happy':'sad');
-  say($('bubble').textContent);sfx(msgs.length?'rank':pass?'win':'wrong');
+  sfx(msgs.length?'rank':pass?'win':'wrong');say([runtime.endLine],msgs.length?750:600);
   if(pass)$('scene').insertAdjacentHTML('beforeend',`<div class="confetti" aria-hidden="true">${Array.from({length:22},(_,i)=>`<i style="left:${(i*41)%100}%;animation-delay:${(i%7)*.12}s;background:${['#f2b93b','#ff8a3d','#2f8f6a','#0fa9cc','#ffffff'][i%5]}"></i>`).join('')}</div>`);
   $('answers').innerHTML=(pass?nameForm(sp.id,'quiz')+'<p id="nameDone" class="muted"></p>':'')+'<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
 }
@@ -682,8 +752,8 @@ function resetSigns(){runtime.signs=runtime.signs.filter(s=>s.sp==='bruguiera');
 $('times').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.time=b.dataset.time;resetSigns();});
 $('tides').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.tide=b.dataset.tide;resetSigns();});
 $('leave').addEventListener('click',closeCam);
-$('voiceBtn').addEventListener('click',()=>{S.voice=!voiceOn();save();voiceUI();if(voiceOn())say(VOICE.last);else hush();});
-$('bubble').addEventListener('click',()=>{if(!VOICE.ok)return;if(!voiceOn()){S.voice=true;save();voiceUI();}say(VOICE.last);});
+$('voiceBtn').addEventListener('click',()=>{hush();if(!voiceOn()){S.voice=true;S.vmode='chat';}else if(!readMode()&&VOICE.ok)S.vmode='read';else S.voice=false;save();voiceUI();toast(!voiceOn()?'Animal sounds are off.':readMode()?'Animals now read their questions aloud.':'Animals now chatter in their own fun voices.');if(voiceOn())say(VOICE.last);});
+$('bubble').addEventListener('click',()=>{if(!(VOICE.ok||AC))return;if(!voiceOn()){S.voice=true;save();voiceUI();}hush();say(VOICE.last);});
 $('openGuide').addEventListener('click',()=>openGuide());
 $('closeGuide').addEventListener('click',()=>$('guide').classList.remove('on'));
 function openRanger(){renderRanger();$('ranger').classList.add('on');$('closeRanger').focus();}
