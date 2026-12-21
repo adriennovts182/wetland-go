@@ -62,27 +62,29 @@ function inArea(m){let c=false;const h=AREA.hull;for(let i=0,j=h.length-1;i<h.le
 const map=L.map('map').setView(toLL(S.pos),18);
 map.world({walks:WALKS,hull:AREA.hull,spots:SPOTS,stage:W.STAGE.p,range:RANGE,keep:[...W.HUTS.map(h=>[h.p[0],h.p[1],9]),[W.LEARN.p[0],W.LEARN.p[1],24],[W.STAGE.p[0],W.STAGE.p[1],16]],t:timeNow(),tide:tideNow()});
 const rangeC=L.circle(toLL(S.pos),{radius:RANGE}).addTo(map);
-const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68" rx="15" ry="4" fill="#000" fill-opacity=".25"/><g class="flip"><g class="body">
-<path d="M10 25h10v18H11a3 3 0 0 1-3-3V28a3 3 0 0 1 2-3Z" fill="#b8612c"/><path d="M10 31h9" stroke="#8a4520" stroke-width="1.6"/><rect x="11" y="34" width="6" height="5" rx="1.5" fill="#d07a3c"/>
-<g class="lg1"><rect x="19" y="44" width="8" height="15" rx="3" fill="#4d5b3b"/><path d="M17.5 58h10.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-9Z" fill="#3a2616"/></g>
-<g class="lg2"><rect x="29" y="44" width="8" height="15" rx="3" fill="#5a6a46"/><path d="M28 58h10.5a2 2 0 0 1 2 2v2.5a1.5 1.5 0 0 1-1.5 1.5H28Z" fill="#4a311d"/></g>
-<g class="ar1"><rect x="14" y="25" width="6.5" height="15" rx="3.2" fill="#bba26a"/><circle cx="17.2" cy="40.5" r="2.6" fill="#c98a5b"/></g>
-<path d="M17 24h22a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V27a3 3 0 0 1 3-3Z" fill="#cdb67e"/>
-<path d="M14 41h28v3H14Z" fill="#5e3d24"/><rect x="26" y="41" width="4" height="3" rx=".6" fill="#d9b85a"/>
-<path d="M28 24v17" stroke="#b39c66" stroke-width="1"/><rect x="31" y="29" width="7" height="6" rx="1" fill="none" stroke="#b39c66" stroke-width="1"/>
-<circle cx="21.5" cy="29.5" r="1.8" fill="#f2b93b"/>
-<path d="M21 23l7 7 7-7Z" fill="#1c7c6b"/><path d="M26 28l2 4 2-4Z" fill="#14604f"/>
-<path d="M20 24c3 6 13 6 16 0" fill="none" stroke="#3a2a1a" stroke-width="1"/>
-<rect x="23.5" y="31" width="4" height="6" rx="1.6" fill="#24303a"/><rect x="28.5" y="31" width="4" height="6" rx="1.6" fill="#24303a"/><rect x="26.5" y="32.5" width="3" height="2" fill="#24303a"/><circle cx="25.5" cy="36.3" r="1.1" fill="#7fc1d6"/><circle cx="30.5" cy="36.3" r="1.1" fill="#7fc1d6"/>
-<g class="ar2"><rect x="36" y="25" width="6.5" height="15" rx="3.2" fill="#d4bf8a"/><circle cx="39.2" cy="40.5" r="2.6" fill="#d09566"/></g>
-<rect x="25" y="19" width="6" height="5" fill="#b57a4e"/>
-<circle cx="28" cy="13.5" r="8.5" fill="#c98a5b"/><path d="M19.6 13c0-3 2-5 4-6 0 3 2 4 5 4" fill="#3a2418"/>
-<circle cx="20.6" cy="14.2" r="1.8" fill="#b57a4e"/>
-<circle cx="31.2" cy="13.6" r="1.3" fill="#1a1a1a"/><circle cx="31.6" cy="13.1" r=".4" fill="#fff"/>
-<path d="M29.5 17.4q2.2 1.6 4.2-.2" stroke="#7a4a2a" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="34" cy="15.6" r="1.4" fill="#e39a7a" opacity=".6"/>
-<ellipse cx="28" cy="8.6" rx="15" ry="3.4" fill="#8a6a3a"/><ellipse cx="28" cy="8" rx="15" ry="2.8" fill="#a8844e"/>
-<path d="M20 8q0-7 8-7t8 7Z" fill="#b8925a"/><path d="M28 1.2q-2 3 0 6" stroke="#8a6a3a" stroke-width="1" fill="none"/>
-<path d="M20.2 6.6h15.6v1.8H20.2Z" fill="#1c7c6b"/>
+const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68.5" rx="13" ry="3.2" fill="#000" fill-opacity=".25"/><g class="flip"><g class="body">
+<path d="M11 36h9v16h-8a2.5 2.5 0 0 1-2.5-2.5V38.5A2.5 2.5 0 0 1 11 36Z" fill="#c4672d"/><path d="M10 42h9" stroke="#8a4520" stroke-width="1.4"/><rect x="11.2" y="44.5" width="6" height="5" rx="1.6" fill="#d98244"/><rect x="12.5" y="32" width="3.6" height="7" rx="1.6" fill="#6fb8d0"/>
+<g class="lg1"><rect x="20.5" y="52" width="7" height="9" rx="2.6" fill="#55663f"/><path d="M19 59.5h9.5v4.6a1.4 1.4 0 0 1-1.4 1.4H19.4a1.4 1.4 0 0 1-1.4-1.4v-2.5a2 2 0 0 1 1-2.1Z" fill="#5a3a20"/></g>
+<g class="lg2"><rect x="28.5" y="52" width="7" height="9" rx="2.6" fill="#617349"/><path d="M28 59.5h9.5a2.5 2.5 0 0 1 2.5 2.5v2.1a1.4 1.4 0 0 1-1.4 1.4H28Z" fill="#6a4426"/></g>
+<g class="ar1"><rect x="15.5" y="36.5" width="6" height="11" rx="3" fill="#bea468"/><circle cx="18.5" cy="48" r="2.6" fill="#e0a77a"/></g>
+<path d="M19.5 35h17a3.5 3.5 0 0 1 3.5 3.5V51a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2V38.5a3.5 3.5 0 0 1 3.5-3.5Z" fill="#d2bb82"/>
+<path d="M16 49.5h24V53H16Z" fill="#6a4426"/><rect x="26" y="49.5" width="4" height="3.5" rx=".7" fill="#e3c25e"/>
+<path d="M28 35.5v14" stroke="#b59d66" stroke-width=".9"/><rect x="31" y="40" width="6" height="5" rx="1" fill="none" stroke="#b59d66" stroke-width=".9"/><circle cx="21.8" cy="40" r="1.6" fill="#f2b93b"/>
+<path d="M21.5 34.5l6.5 6 6.5-6Z" fill="#1c7c6b"/><path d="M26.3 39l1.7 4 1.7-4Z" fill="#14604f"/>
+<path d="M22 35.5c2 4.5 10 4.5 12 0" fill="none" stroke="#3a2a1a" stroke-width=".9"/>
+<rect x="23.3" y="41" width="4" height="5.4" rx="1.6" fill="#2a3640"/><rect x="28.7" y="41" width="4" height="5.4" rx="1.6" fill="#2a3640"/><rect x="26.6" y="42.4" width="2.8" height="1.8" fill="#2a3640"/><circle cx="25.3" cy="45.4" r="1" fill="#8fd0e4"/><circle cx="30.7" cy="45.4" r="1" fill="#8fd0e4"/>
+<g class="ar2"><rect x="35" y="36.5" width="6" height="11" rx="3" fill="#d8c48e"/><circle cx="38" cy="48" r="2.6" fill="#e8b085"/></g>
+<rect x="25.2" y="31" width="5.6" height="4.5" rx="1.5" fill="#d29a6c"/>
+<circle cx="28" cy="22" r="12" fill="#e8b085"/>
+<path d="M16.6 20c0-6 4-9.5 8-10 2 4 7 5.5 12 5 1.5 1.5 2.4 3.4 2.6 5.5-3-.6-5-2-6-4-3 2.5-10 3.5-16.6 3.5Z" fill="#4a2c1a"/>
+<circle cx="16.4" cy="23.4" r="2.3" fill="#d89a6e"/>
+<ellipse cx="25.4" cy="23.6" rx="1.7" ry="2.3" fill="#1d1a1a"/><ellipse cx="32.2" cy="23.6" rx="1.7" ry="2.3" fill="#1d1a1a"/><circle cx="26" cy="22.8" r=".7" fill="#fff"/><circle cx="32.8" cy="22.8" r=".7" fill="#fff"/>
+<path d="M24 20.4q1.4-1 2.8 0M30.8 20.4q1.4-1 2.8 0" stroke="#4a2c1a" stroke-width=".8" fill="none" stroke-linecap="round"/>
+<ellipse cx="23" cy="27" rx="2" ry="1.2" fill="#f08a7a" opacity=".55"/><ellipse cx="34.6" cy="27" rx="2" ry="1.2" fill="#f08a7a" opacity=".55"/>
+<path d="M26.6 28.2q2.2 1.8 4.4 0" stroke="#8a3f2a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+<ellipse cx="28" cy="14.2" rx="18.5" ry="4" fill="#7a5a30"/><ellipse cx="28" cy="13.4" rx="18.5" ry="3.4" fill="#a7834b"/>
+<path d="M18.6 13.4q0-11 9.4-11t9.4 11Z" fill="#b8925a"/><path d="M28 2.6q-2.6 4.6 0 9.6" stroke="#8a6a3a" stroke-width="1.1" fill="none"/>
+<path d="M18.8 11.2h18.4v2.4H18.8Z" fill="#1c7c6b"/>
 </g></g></svg>`;
 /* ---------- buildings on the map ---------- */
 const BLD={
@@ -399,7 +401,7 @@ $('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');i
 /* ---------- guide ---------- */
 function openGuide(id){
   const groups=['Birds','Mud and water','Bugs and plants'];
-  $('glist').innerHTML=groups.map(g=>`<h3 class="gh">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'} t-${String(s.tier).toLowerCase().replace(/[^a-z]+/g,'-')}" data-sp="${s.id}">${A[s.id]()}<b>${f?(nickOf(s.id)?esc(nickOf(s.id)):s.n):'Not found yet'}</b>${f&&nickOf(s.id)?`<span>${s.n}</span>`:''}<span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars)+(f.lvl?' Lv '+f.lvl:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
+  $('glist').innerHTML=groups.map(g=>`<h3 class="gh">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'} t-${String(s.tier).toLowerCase().replace(/[^a-z]+/g,'-')}" data-sp="${s.id}"><span class="cart h-${W.TYPE[s.id]||'plant'}">${A[s.id]()}</span><b>${f?(nickOf(s.id)?esc(nickOf(s.id)):s.n):'Not found yet'}</b>${f&&nickOf(s.id)?`<span>${s.n}</span>`:''}<span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars)+(f.lvl?' Lv '+f.lvl:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
   $('gTitle').textContent=`Field guide: ${Object.keys(S.found).length} of ${SP.length}`;
   showDetail(id);$('guide').classList.add('on');$('closeGuide').focus();
 }
@@ -425,7 +427,8 @@ function saveName(id,where){const raw=$('petName').value.trim();const f=S.found[
   else{const v=LB.validName(raw);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}f.name=v;save();toast(`Say hello to ${v} the ${byId[id].n.toLowerCase()}!`);}
   if(where==='guide'){openGuide(id);}else{const n=nickOf(id);$('nameDone').textContent=n?`Named ${n}.`:'';}
   if(stage.holder&&isMine(stage.holder)&&teamOf(stage.holder).some(x=>x.species===id))toast('Place your defenders again on the stage to show the new name there.');}
-function badgeSvg(b){return `<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="25" fill="${b.c}"/><circle cx="28" cy="28" r="19" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><path d="M28 15l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff"/></svg>`;}
+const BICON={night:'<path d="M33 18a11 11 0 1 0 6 16 9 9 0 0 1-6-16Z" fill="#fff"/>',garden:'<g fill="#fff"><circle cx="28" cy="20" r="4.5"/><circle cx="21" cy="26" r="4.5"/><circle cx="35" cy="26" r="4.5"/><circle cx="24" cy="33" r="4.5"/><circle cx="32" cy="33" r="4.5"/></g><circle cx="28" cy="27" r="3.5" fill="#ffd24a"/>',mudflat:'<g fill="#fff"><ellipse cx="28" cy="29" rx="9" ry="6"/><circle cx="18" cy="21" r="3.5"/><circle cx="38" cy="21" r="3.5"/></g><path d="M20 24l4 3M36 24l-4 3M20 33l-4 3M36 33l4 3M21 30h-5M35 30h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',rare:'<path d="M28 15l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff"/>',sky:'<path d="M14 30q8-10 14-2q6-8 14 2q-7-3-14 3q-7-6-14-3Z" fill="#fff"/>',herons:'<path d="M24 40V28q0-8 8-9l6-2-6 4q2 6-3 9l-1 10M22 40h8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',kingfishers:'<path d="M17 30q4-10 14-9l9-3-6 6q2 8-8 10l-9 2Z" fill="#fff"/>'};
+function badgeSvg(b){const ic=BICON[b.id]||BICON.rare;return `<svg viewBox="0 0 56 64" aria-hidden="true"><path d="M17 44l-5 16 9-4 5 7 3-15ZM39 44l5 16-9-4-5 7-3-15Z" fill="${b.c}"/><path d="M17 44l-5 16 9-4 5 7 3-15ZM39 44l5 16-9-4-5 7-3-15Z" fill="#000" fill-opacity=".18"/><circle cx="28" cy="28" r="25" fill="#e2b04a"/><circle cx="28" cy="28" r="25" fill="none" stroke="#a87a1c" stroke-width="2"/><circle cx="28" cy="28" r="20" fill="${b.c}"/><path d="M13 22a16 16 0 0 1 22-10" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>${ic}</svg>`;}
 function rankUI(){const n=Object.keys(S.found).length,r=W.rankFor(n),nx=W.nextRank(n);$('rankName').textContent=r[1];$('hudPts').textContent=(PTS.balance!=null&&canEarn())?fmt(PTS.balance)+' pts':n+' animal'+(n===1?'':'s');return {n,r,nx};}
 function renderRanger(){
   const {n,r,nx}=rankUI();$('rName').textContent=r[1];
@@ -543,7 +546,9 @@ function holderNow(){return S.stageLocal||LOCAL_HOLDER;}
 async function loadHolder(){if(LB.enabled){try{const h=await LB.getStage();if(h)return h;}catch(e){console.error('Stage load failed',e);}}return holderNow();}
 function isMine(h){return LB.enabled?!!(LB.user&&h.holder_id===LB.user.id):!!(S.stageLocal&&S.stageLocal.mine);}
 function heldFor(h){if(!h.since)return '';const m=Math.floor((Date.now()-Date.parse(h.since))/6e4);if(!(m>=0))return '';return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`;}
-function teamRow(team,label,mine){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl),nm=petName(x.name)||(mine?nickOf(x.species):''),sp=byId[x.species];return `<div class="tmi"><span class="ord">${i+1}</span><span class="pkart">${A[x.species]()}</span><b class="pkn">${nm?esc(nm):sp.n}</b><span class="pks">${nm?sp.n:sp.g}</span><span class="pkl">Lv ${x.lvl} ${typeTag(x.species)}</span><span class="pkst">Attack ${st.atk}<br>Defence ${st.def}<br>Energy ${st.hp}</span></div>`;}).join('')}</div></div>`;}
+const tierC=sp=>'t-'+String(sp.tier).toLowerCase().replace(/[^a-z]+/g,'-');
+const statBox=st=>`<span class="pkst"><i><small>Atk</small>${st.atk}</i><i><small>Def</small>${st.def}</i><i><small>Energy</small>${st.hp}</i></span>`;
+function teamRow(team,label,mine){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl),nm=petName(x.name)||(mine?nickOf(x.species):''),sp=byId[x.species];return `<div class="tmi ${tierC(sp)}"><span class="ord">${i+1}</span><span class="pkart h-${TYPE[x.species]}">${A[x.species]()}</span><b class="pkn">${nm?esc(nm):sp.n}</b><span class="pks">${nm?sp.n:sp.g}</span><span class="pkl">Lv ${x.lvl} ${typeTag(x.species)}</span>${statBox(st)}</div>`;}).join('')}</div></div>`;}
 function refreshStageLabel(h){stageM.setIcon(stageIcon(h||LOCAL_HOLDER));}
 async function openStage(){
   const d=dist(S.pos,STG.p);
@@ -558,7 +563,7 @@ async function openStage(){
   if(mine)html+=`<p class="crownline">\u{1F451} You hold the stage. Other rangers have to beat your 3 defenders to take it. You can't challenge your own stage, but you can change your defenders below.</p>`;
   if(own.length<3)html+=`<p>Win at least 3 animals to build a team, then come back. You have ${own.length}.</p>`;
   else if(Date.now()<stage.cool)html+=`<p>Your animals are resting. Try again in ${Math.ceil((stage.cool-Date.now())/1000)} seconds.</p>`;
-  else{html+=`<h3 class="gh">${mine?'Choose your 3 defenders, in order':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk" data-pk="${id}"><span class="ord" hidden></span><span class="pkart">${A[id]()}</span><b class="pkn">${nickOf(id)?esc(nickOf(id)):byId[id].n}</b><span class="pks">${nickOf(id)?byId[id].n:byId[id].g}</span><span class="pkl">Lv ${lv} ${typeTag(id)}</span><span class="pkst">Attack ${st.atk}<br>Defence ${st.def}<br>Energy ${st.hp}</span></button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place my defenders':'Start the contest'}</button>`;}
+  else{html+=`<h3 class="gh">${mine?'Choose your 3 defenders, in order':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk ${tierC(byId[id])}" data-pk="${id}"><span class="ord" hidden></span><span class="pkart h-${TYPE[id]}">${A[id]()}</span><b class="pkn">${nickOf(id)?esc(nickOf(id)):byId[id].n}</b><span class="pks">${nickOf(id)?byId[id].n:byId[id].g}</span><span class="pkl">Lv ${lv} ${typeTag(id)}</span>${statBox(st)}</button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place my defenders':'Start the contest'}</button>`;}
   $('stageBody').innerHTML=html;$('closeArena').focus();
 }
 function togglePick(id){const i=stage.pick.indexOf(id);if(i>=0)stage.pick.splice(i,1);else if(stage.pick.length<3)stage.pick.push(id);

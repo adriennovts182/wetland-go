@@ -361,7 +361,7 @@ body[data-scene=night] .ico-moon,body[data-scene=dusk] .ico-moon{display:inline}
 .card{position:relative;transition:transform .15s ease}
 .card:not(.no):active{transform:scale(.97)}
 .card.t-uncommon{border-color:#7fb8e6}.card.t-rare{border-color:var(--gold);box-shadow:0 0 0 2px #f2b93b55}
-.card.no::after{content:"?";position:absolute;left:10px;right:10px;top:10px;aspect-ratio:1/1;display:grid;place-items:center;font:800 54px/1 "Baloo 2",sans-serif;color:#ffffffcc;pointer-events:none}
+
 .w-sky .fl,.w-sky .st{position:absolute;display:none}
 .w-map[data-scene=day] .w-sky .fl,.w-map[data-scene=dawn] .w-sky .fl{display:block}
 .w-sky .fl{width:22px;height:10px;top:60px;left:-40px;background:radial-gradient(ellipse at 25% 60%,#24303a 35%,transparent 38%),radial-gradient(ellipse at 75% 60%,#24303a 35%,transparent 38%);border-radius:50%;animation:flyx 34s linear infinite}
@@ -371,3 +371,45 @@ body[data-scene=night] .ico-moon,body[data-scene=dusk] .ico-moon{display:inline}
 .w-sky .s1{left:12%;top:30px}.w-sky .s2{left:34%;top:64px;animation-delay:-1s}.w-sky .s3{left:58%;top:24px;animation-delay:-2s}.w-sky .s4{left:76%;top:80px;animation-delay:-.5s}.w-sky .s5{left:90%;top:40px;animation-delay:-1.6s}
 @keyframes tw{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.spl-load i,.ans,.ov.on .panel,#toast,.w-sky .fl,.w-sky .st{animation:none!important}#splash{transition:none}}
+/* ---------- card frames from the design board ---------- */
+.card,.pk,.tmi{--fr:#7dba5f;--fr2:#eef7e6;--frd:#4f8f3a;border:4px solid var(--fr);background:linear-gradient(var(--fr2),#fff 70%);border-radius:18px;box-shadow:0 3px 0 var(--frd),0 6px 14px #14322818}
+.t-uncommon{--fr:#5aa7dc;--fr2:#e7f3fc;--frd:#2f7fb8}
+.t-rare{--fr:#e8b23a;--fr2:#fff4d6;--frd:#b07e14}
+.t-always-there{--fr:#b98a55;--fr2:#f6ecdf;--frd:#8a5a32}
+.card{padding:8px;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:center}
+.card .cart{display:block;position:relative;aspect-ratio:1/1;border-radius:12px;padding:6px;margin-bottom:4px;border:2px solid #ffffffb3;box-shadow:inset 0 0 0 1px #14322814}
+.card .cart svg{width:100%;height:100%;padding:0;background:none;display:block}
+.card b{margin-top:2px}
+.card .rt{display:inline-block;align-self:center;margin-top:4px;padding:1px 10px;border-radius:999px;background:var(--fr);color:#fff;font-size:12px}
+.card.no{--fr:#9aa39d;--fr2:#eef0ee;--frd:#6f7772}
+.card.no .cart::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:800 54px/1 "Baloo 2",sans-serif;color:#ffffffd9;text-shadow:0 2px 6px #0004}
+.card.no .cart{background:linear-gradient(#5d6a64,#3d4843)!important}
+.t-rare::before{content:"\2605";position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:#e8b23a;color:#fff;display:grid;place-items:center;font-size:15px;border:2px solid #fff;box-shadow:0 2px 4px #0003;z-index:3}
+.card,.pk,.tmi{position:relative;overflow:visible}
+.grid,.pick,.tm{row-gap:20px;padding-top:14px}
+.h-water{background:linear-gradient(#bfe6f4,#7cc6dc)!important}
+.h-mud{background:linear-gradient(#e8dcc3,#c9ad84)!important}
+.h-air{background:linear-gradient(#d6efff,#a9d8f2)!important}
+.h-plant,.h-undefined{background:linear-gradient(#dcefd2,#a9d48f)!important}
+.pk .pkst,.tmi .pkst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-top:0;padding-top:6px;color:var(--deep)}
+.pkst i{font-style:normal;display:flex;flex-direction:column;align-items:center;background:#ffffffcc;border:1px solid var(--line);border-radius:8px;padding:2px 0;font:800 14px/1.15 "Baloo 2",sans-serif}
+.pkst small{font:700 11px/1 Nunito,sans-serif;color:var(--soft);margin-bottom:1px}
+.pk.sel{--fr:#ff8a3d;--frd:#c95f1a;background:linear-gradient(#fff1e4,#fff 70%)}
+/* enamel badges */
+.badge{background:none;border:0;padding:6px}
+.badge svg{width:64px;height:74px;filter:drop-shadow(0 3px 3px #0003)}
+.badge b{margin-top:4px}
+.badge.lock svg{filter:grayscale(1) opacity(.4)}
+/* quiz answer labels */
+.ans.right::after,.ans.wrong::after{flex:none;font:800 14px/1 Nunito,sans-serif;padding:5px 10px;border-radius:999px;color:#fff}
+.ans.right::after{content:"Right!";background:#2fb76a}.ans.wrong::after{content:"Not quite";background:#ef5a48}
+/* map rings under animals */
+.mon .gnd{left:8px;right:8px;bottom:6px;height:14px;background:radial-gradient(ellipse,#ffd27a 0 30%,#ff8a3d55 60%,transparent 72%);box-shadow:0 0 0 3px #ffb25a88,0 0 14px 4px #ffb25a66;animation:ringglow 2s ease-in-out infinite}
+.mon.rare .gnd{background:radial-gradient(ellipse,#fff2a8 0 30%,#f2b93b66 60%,transparent 72%);box-shadow:0 0 0 3px #f2b93b,0 0 18px 6px #f2b93b88}
+@keyframes ringglow{50%{box-shadow:0 0 0 4px #ffb25aaa,0 0 20px 8px #ffb25a55}}
+/* loading screen logo */
+.spl-txt{background:none;box-shadow:none;align-self:start;margin-top:12vh;padding:0}
+.spl-txt h1{font:800 clamp(64px,18vw,110px)/.86 "Baloo 2",sans-serif;letter-spacing:1px;color:#ffb21a;background:linear-gradient(#ffe27a,#ffb21a 55%,#f07a1c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:3px #5a2e0e;filter:drop-shadow(0 5px 0 #5a2e0e) drop-shadow(0 10px 14px #0006)}
+.spl-txt p{color:#fff;text-shadow:0 2px 6px #0008;font-size:18px;margin-top:10px}
+.spl-load{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);background:#ffffffd9;border-radius:999px;padding:8px 16px}
+@media (prefers-reduced-motion:reduce){.mon .gnd{animation:none}}
