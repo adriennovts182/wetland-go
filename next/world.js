@@ -16,6 +16,9 @@ const PAL={
   night:{haze:'#17243a',sky:'linear-gradient(#070d22 0%,#111c36 50%,#17243a 80%,rgba(23,36,58,0) 100%)',g:['#1d3a2c','#183224','#21412f','#1a3628','#2f5a40'],tc:['#18331f','#1e3d26','#162d1d'],th:['#2f5a3a','#36643f','#2a5034'],sh:'#050f08',w1:'#33507a',w2:'#1a2f52',we:'#5b7aa6',bw:['#2e2115','#86684a','#5a422a'],mud:['#4f4436','#423a2f'],ff:1}
 };
 const SCN={d:'dawn',y:'day',k:'dusk',n:'night'};
+const RIVERS=[[[-300,40],[-220,52],[-150,40],[-110,10],[-60,-10],[0,-60],[40,-90],[100,-100],[150,-125],[190,-150],[240,-160],[300,-150],[360,-170]],[[147,17],[175,45],[200,58],[236,64],[262,90],[300,110],[350,118]]];
+function crPath(pts){let d=`M${f(pts[0][0])},${f(-pts[0][1])}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];d+=`C${f(c1[0])},${f(-c1[1])} ${f(c2[0])},${f(-c2[1])} ${f(p2[0])},${f(-p2[1])}`;}return d;}
+function segX(a,b,c,d){const r=[b[0]-a[0],b[1]-a[1]],q=[d[0]-c[0],d[1]-c[1]],den=r[0]*q[1]-r[1]*q[0];if(Math.abs(den)<1e-9)return null;const t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;if(t<0||t>1||u<0||u>1)return null;return [a[0]+r[0]*t,a[1]+r[1]*t,Math.atan2(q[1],q[0])];}
 const EXTRA_WATER=[[-120,45,34],[40,-80,28],[-60,-200,32],[150,-120,30],[-200,-140,26],[150,150,20],[237,112,13]];
 function blob(cx,cy,r,seed,n,j){n=n||11;j=j==null?.28:j;const R=rng(seed),pts=[];
   for(let k=0;k<n;k++){const a=2*Math.PI*k/n,rr=r*(1+(R()*2-1)*j);pts.push([cx+rr*Math.cos(a),cy+rr*Math.sin(a)]);}
@@ -42,9 +45,12 @@ World.prototype={
     const segs=[];o.walks.forEach(w=>{for(let i=1;i<w.length;i++)segs.push([w[i-1],w[i]]);});
     const wd=p=>{let b=1e9;for(const [a,c] of segs){const dx=c[0]-a[0],dy=c[1]-a[1],L2=dx*dx+dy*dy||1;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));b=Math.min(b,Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t));}return b;};
     const inH=m=>{let c=false;for(let i=0,j=h.length-1;i<h.length;j=i++){const a=h[i],b=h[j];if((a[1]>m[1])!==(b[1]>m[1])&&m[0]<(b[0]-a[0])*(m[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
+    this.rivers=(o.rivers||RIVERS);const rsegs=[];this.rivers.forEach(r=>{for(let i=1;i<r.length;i++)rsegs.push([r[i-1],r[i]]);});
+    const rd=p=>{let b=1e9;for(const [a,c] of rsegs){const dx=c[0]-a[0],dy=c[1]-a[1],L2=dx*dx+dy*dy||1;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));b=Math.min(b,Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t));}return b;};this.riverDist=rd;
+    const br=[];for(const [a,b] of rsegs)for(const [c,d] of segs){const x=segX(a,b,c,d);if(x)br.push(x);}this.bridges=br;
     const T=[],G=rng(7);
     for(let y=this.Y0;y<this.Y1;y+=9)for(let x=this.X0;x<this.X1;x+=9){const p=[x+(G()-.5)*7,y+(G()-.5)*7];const d=wd(p);
-      if(d<5.5||d>70||!inH(p))continue;if(water.some(w=>Math.hypot(p[0]-w[0],p[1]-w[1])<w[2]+4))continue;if((o.keep||[]).some(k=>Math.hypot(p[0]-k[0],p[1]-k[1])<(k[2]||10)))continue;
+      if(d<5.5||d>70||!inH(p))continue;if(water.some(w=>Math.hypot(p[0]-w[0],p[1]-w[1])<w[2]+4))continue;if(rd(p)<11)continue;if((o.keep||[]).some(k=>Math.hypot(p[0]-k[0],p[1]-k[1])<(k[2]||10)))continue;
       T.push([p[0],p[1],.75+G()*.5,Math.floor(G()*3)]);}
     T.sort((a,b)=>b[1]-a[1]);this.trees=T;
     const R2=rng(8),ff=[];for(let i=0;i<420;i++){const s=segs[Math.floor(R2()*segs.length)],t=R2(),a=R2()*6.28,r=8+R2()*30;ff.push([s[0][0]+(s[1][0]-s[0][0])*t+Math.cos(a)*r,s[0][1]+(s[1][1]-s[0][1])*t+Math.sin(a)*r]);}this.ff=ff;
@@ -58,10 +64,12 @@ World.prototype={
     `<rect x="${f(X0)}" y="${f(-Y1)}" width="${f(w)}" height="${f(hh)}" fill="${pal.haze}"/><path d="${smooth(o.hull)}" fill="url(#mg)"/>`;
     if(tide==='low'){this.water.forEach((q,i)=>{s+=`<path d="${blob(q[0],q[1],q[2]*1.45,100+i)}" fill="${pal.mud[0]}" opacity=".85"/><path d="${blob(q[0],q[1],q[2]*1.2,200+i)}" fill="${pal.mud[1]}" opacity=".6"/>`;});
       this.mud.forEach((p,i)=>{s+=`<path d="${blob(p[0],p[1],26,300+i)}" fill="${pal.mud[0]}" opacity=".85"/>`;});}
+    {const rw=tide==='low'?7:13;this.rivers.forEach(r=>{const d=crPath(r);s+=`<path d="${d}" fill="none" stroke="${pal.mud[0]}" stroke-width="${rw+8}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><path d="${d}" fill="none" stroke="${pal.we}" stroke-width="${rw+1.6}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${pal.w1}" stroke-width="${rw}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${pal.w2}" stroke-width="${rw*.5}" stroke-linecap="round" opacity=".8"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".7" stroke-dasharray="6 9"/>`;});}
     this.water.forEach((q,i)=>{s+=`<path d="${blob(q[0],q[1],q[2]*wr,400+i)}" fill="url(#wg)" stroke="${pal.we}" stroke-width="1.4"/><path d="${blob(q[0],q[1],q[2]*wr*.72,500+i)}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width=".8"/>`;});
     for(const t of this.trees){const r=4.2*t[2];s+=`<ellipse cx="${f(t[0]+1.6)}" cy="${f(-t[1]+1.4)}" rx="${f(r)}" ry="${f(r*.8)}" fill="${pal.sh}" opacity=".45"/><circle cx="${f(t[0])}" cy="${f(-t[1])}" r="${f(r)}" fill="${pal.tc[t[3]]}"/><circle cx="${f(t[0]-r*.3)}" cy="${f(-t[1]-r*.3)}" r="${f(r*.5)}" fill="${pal.th[t[3]]}" opacity=".8"/>`;}
     const wp=o.walks.map(w=>'M'+w.map(p=>f(p[0])+','+f(-p[1])).join(' L')).join('');
     s+=`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${wp}" stroke="${pal.bw[0]}" stroke-width="5.6"/><path d="${wp}" stroke="${pal.bw[1]}" stroke-width="4.2"/><path d="${wp}" stroke="${pal.bw[2]}" stroke-width="4.2" stroke-dasharray=".35 1.5" stroke-linecap="butt"/></g>`;
+    for(const b of this.bridges){const [x,y,a]=b,c=Math.cos(a),sn=Math.sin(a),nx=-sn,ny=c,L=9;for(const side of [-2.6,2.6]){const x0=x-c*L+nx*side,y0=y-sn*L+ny*side,x1=x+c*L+nx*side,y1=y+sn*L+ny*side;s+=`<path d="M${f(x0)},${f(-y0)}L${f(x1)},${f(-y1)}" stroke="${pal.bw[0]}" stroke-width=".9" stroke-linecap="round"/>`;for(let k=-3;k<=3;k++){const px=x+c*k*3+nx*side,py=y+sn*k*3+ny*side;s+=`<circle cx="${f(px)}" cy="${f(-py)}" r=".7" fill="${pal.bw[0]}"/>`;}}}
     if(o.stage){const p=o.stage;s+=`<ellipse cx="${f(p[0])}" cy="${f(-p[1])}" rx="12" ry="9" fill="#e7d3a8" stroke="#a9854f"/><ellipse cx="${f(p[0])}" cy="${f(-p[1])}" rx="7" ry="5" fill="#d8bf8a"/>`;}
     if(pal.ff)this.ff.forEach(p=>{s+=`<circle cx="${f(p[0])}" cy="${f(-p[1])}" r="1.6" fill="#fff27a" opacity=".22"/><circle cx="${f(p[0])}" cy="${f(-p[1])}" r=".45" fill="#fffbd0"/>`;});
     const big=`M${f(X0)},${f(-Y1)}h${f(w)}v${f(hh)}h${f(-w)}Z`;

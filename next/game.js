@@ -62,6 +62,26 @@ function inArea(m){let c=false;const h=AREA.hull;for(let i=0,j=h.length-1;i<h.le
 const map=L.map('map').setView(toLL(S.pos),18);
 map.world({walks:WALKS,hull:AREA.hull,spots:SPOTS,stage:W.STAGE.p,range:RANGE,keep:[...W.HUTS.map(h=>[h.p[0],h.p[1],9]),[W.LEARN.p[0],W.LEARN.p[1],24],[W.STAGE.p[0],W.STAGE.p[1],16]],t:timeNow(),tide:tideNow()});
 const rangeC=L.circle(toLL(S.pos),{radius:RANGE}).addTo(map);
+/* ---------- trees, lamps and benches standing along the boardwalk ---------- */
+(function scenery(){
+  let seed=17;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const segd=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t);};
+  const wd=p=>Math.min(...SEGS.map(([a,b])=>segd(p,a,b)));
+  const keep=[...W.HUTS.map(h=>h.p),W.LEARN.p,W.STAGE.p];
+  const water=map.water||[],near=(p,r)=>water.some(w=>Math.hypot(p[0]-w[0],p[1]-w[1])<w[2]+r);
+  const SZ={'rhizo-s':[64,81],'rhizo-m':[68,94],'avi-m':[64,91],'avi-l':[73,110],'nipah-l':[70,72],'nipah-s':[52,50],'nipah-x':[72,83],'fern':[60,55],'flower':[74,79],'flower-y':[54,61],'brug':[60,98],'lamp':[18,48],'bench':[40,37],'board':[44,58]};
+  const put=(p,k,sc)=>{const [w,h]=SZ[k].map(v=>v*(sc||1));L.marker(toLL(p),{interactive:false,icon:L.divIcon({className:'',iconSize:[w,h],iconAnchor:[w/2,h*.94],html:`<img class="wsp sc sc-${k}" src="world/${k}.webp" alt="" style="width:${w}px;height:${h}px">`})}).addTo(map);};
+  let side=1,lampAt=0;
+  for(const [a,b] of SEGS){const L0=dist(a,b);for(let t=8;t<L0;t+=20){const p=[a[0]+(b[0]-a[0])*t/L0,a[1]+(b[1]-a[1])*t/L0],nx=-(b[1]-a[1])/L0,ny=(b[0]-a[0])/L0;
+      lampAt+=20;if(lampAt>=80){lampAt=0;put([p[0]+nx*side*2.8,p[1]+ny*side*2.8],'lamp');}
+      side=-side;const off=9+R()*8,q=[p[0]+nx*side*off,p[1]+ny*side*off];
+      if(!inArea(q)||wd(q)<7||keep.some(k=>dist(k,q)<16)||(map.riverDist&&map.riverDist(q)<9))continue;
+      let k;if(dist(q,W.LEARN.p)<70)k=R()<.6?'flower':'flower-y';else if(near(q,12)||(map.riverDist&&map.riverDist(q)<16))k=['nipah-l','nipah-s','nipah-x'][Math.floor(R()*3)];else{const r=R();k=r<.35?'rhizo-m':r<.55?'rhizo-s':r<.75?'avi-l':r<.88?'avi-m':r<.95?'fern':'brug';}
+      put(q,k,.9+R()*.35);}}
+  W.HUTS.forEach((h,i)=>{const s=snap(h.p);const a=NODES[s.u],b=NODES[s.v],L0=dist(a,b)||1,nx=-(b[1]-a[1])/L0,ny=(b[0]-a[0])/L0;put([s.q[0]+nx*6,s.q[1]+ny*6],'bench');});
+  put([W.LEARN.p[0]-26,W.LEARN.p[1]-22],'board');
+})();
+
 const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68.5" rx="13" ry="3.2" fill="#000" fill-opacity=".25"/><g class="flip"><g class="body">
 <path d="M11 36h9v16h-8a2.5 2.5 0 0 1-2.5-2.5V38.5A2.5 2.5 0 0 1 11 36Z" fill="#c4672d"/><path d="M10 42h9" stroke="#8a4520" stroke-width="1.4"/><rect x="11.2" y="44.5" width="6" height="5" rx="1.6" fill="#d98244"/><rect x="12.5" y="32" width="3.6" height="7" rx="1.6" fill="#6fb8d0"/>
 <g class="lg1"><rect x="20.5" y="52" width="7" height="9" rx="2.6" fill="#55663f"/><path d="M19 59.5h9.5v4.6a1.4 1.4 0 0 1-1.4 1.4H19.4a1.4 1.4 0 0 1-1.4-1.4v-2.5a2 2 0 0 1 1-2.1Z" fill="#5a3a20"/></g>
@@ -460,7 +480,7 @@ async function renderLB(){
 }
 /* ---------- Learning Centre: the animal guide opens only here ---------- */
 const LRN=W.LEARN;
-L.marker(toLL(LRN.p),{zIndexOffset:250,icon:L.divIcon({className:'',iconSize:[120,96],iconAnchor:[60,90],html:`<div class="stage lcm"><span>${LRN.name}</span>${BLD.centre()}</div>`})}).on('click',()=>openLearn()).addTo(map);
+L.marker(toLL(LRN.p),{zIndexOffset:250,icon:L.divIcon({className:'',iconSize:[160,98],iconAnchor:[80,90],html:`<div class="stage lcm" aria-label="${LRN.name}"><img class="wsp" src="world/lc.webp" alt="${LRN.name}"></div>`})}).on('click',()=>openLearn()).addTo(map);
 function openLearn(){
   const d=dist(S.pos,LRN.p);
   if(d<=LRN.range){$('lc').classList.add('on');renderPrizes();$('closeLc').focus();return;}
@@ -484,7 +504,7 @@ async function awardAnimal(id,lvl,quiet){
 }
 let pendBusy=false;async function flushPending(){if(pendBusy||!canEarn()||!(S.pend&&S.pend.length))return;pendBusy=true;const [id,lvl]=S.pend.shift();save();await awardAnimal(id,lvl,true);pendBusy=false;}
 const HUTS=W.HUTS.map(h=>({...h,p:snap(h.p).q})),HUTR=15;
-const hutIcon=(h,done)=>L.divIcon({className:'',iconSize:[80,72],iconAnchor:[40,67],html:`<div class="hutm${done?' done':''}"><span>${h.n}</span>${h.id==='birdhide'?BLD.hide(done,W.HUTPTS):BLD.hut(done,W.HUTPTS)}</div>`});
+const hutIcon=(h,done)=>L.divIcon({className:'',iconSize:[84,112],iconAnchor:[42,106],html:`<div class="hutm${done?' done':''}"><span>${h.n}</span><img class="wsp" src="world/${h.id==='birdhide'?'hut-c':(+String(h.id).replace(/\D/g,'')%2?'hut-b':'hut-a')}.webp" alt=""><i class="hb">${done?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1c7c6b" stroke="#fff" stroke-width="2"/><path d="M7 12l3.5 3.5L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>':'<b>+'+W.HUTPTS+'</b>'}</i></div>`});
 const hutM=HUTS.map(h=>L.marker(toLL(h.p),{icon:hutIcon(h,false),zIndexOffset:200}).on('click',()=>tryHut(h)).addTo(map));
 function drawHuts(){HUTS.forEach((h,i)=>hutM[i].setIcon(hutIcon(h,PTS.today.includes(h.id))));}
 async function tryHut(h){
@@ -526,16 +546,18 @@ const STG=W.STAGE,TYPE=W.TYPE,TN2={water:'Water',mud:'Mud',air:'Air'};
 /* the stage drawing: an amphitheatre with the holder's name and up to 3 animals standing on it */
 function stageScene(h,small){
   const team=teamOf(h),nm=h&&h.holder_name?h.holder_name:'Wetland Warden';
-  const slots=[[32,77],[60,73],[88,77]];
-  const an=team.map((x,i)=>{const [cx,cy]=slots[i];const nm2=!small&&petName(x.name);return A[x.species]().replace(/^<svg /,`<svg x="${cx-17}" y="${cy-30}" width="34" height="29" `)+(nm2?`<rect x="${cx-nm2.length*1.6-3}" y="${cy+0.5}" width="${nm2.length*3.2+6}" height="7.5" rx="3.7" fill="#fff" fill-opacity=".92"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="5.2" fill="#0f4a3c">${esc(nm2)}</text>`:'');}).join('');
-  const bw=Math.min(116,20+nm.length*6.6),tl=Math.min(bw-14,(nm.length+2)*5.9);
-  return BLD.amph(an,`<rect x="${60-bw/2}" y="2" width="${bw}" height="16" rx="8" fill="#0f4a3c"/>
-  <text x="60" y="13.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="9" fill="#fff" textLength="${tl}" lengthAdjust="spacingAndGlyphs">\u{1F451} ${esc(nm)}</text>`,small?'mini':'big');
+  const slots=[[560,312],[465,388],[655,396]];
+  const an=team.map((x,i)=>{const [cx,cy]=slots[i];return `<ellipse cx="${cx}" cy="${cy-4}" rx="58" ry="16" fill="#fff6c2" opacity=".45"/>`+A[x.species]().replace(/^<svg /,`<svg x="${cx-62}" y="${cy-104}" width="124" height="106" `);}).join('')+
+    team.map((x,i)=>{const [cx,cy]=slots[i],nm2=petName(x.name);return nm2?`<rect x="${cx-nm2.length*6-10}" y="${cy+2}" width="${nm2.length*12+20}" height="26" rx="13" fill="#fff" fill-opacity=".95"/><text x="${cx}" y="${cy+21}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="17" fill="#0f4a3c">${esc(nm2)}</text>`:'';}).join('');
+  const bw=Math.min(420,90+nm.length*19),tl=Math.min(bw-50,(nm.length+2)*16);
+  return `<svg class="${small?'mini':'big'}" viewBox="0 0 852 536" xmlns="${NS}"><image href="world/stage-big.webp" x="0" y="0" width="852" height="536"/>${an}
+  <path d="M${426-bw/2-18} 14h${bw+36}l-12 22 12 22H${426-bw/2-18}l12-22Z" fill="#0f4a3c"/><path d="M${426-bw/2} 8h${bw}v50H${426-bw/2}Z" fill="#1c7c6b" stroke="#0f4a3c" stroke-width="3"/>
+  <text x="426" y="42" text-anchor="middle" font-family="Baloo 2,Nunito,sans-serif" font-weight="800" font-size="26" fill="#fff" textLength="${tl}" lengthAdjust="spacingAndGlyphs">\u{1F451} ${esc(nm)}</text></svg>`;
 }
 const stageIcon0=nm=>L.divIcon({className:'',iconSize:[110,84],iconAnchor:[55,70],html:`<div class="stage"><svg viewBox="0 0 90 70"><ellipse cx="45" cy="62" rx="40" ry="7" fill="#000" fill-opacity=".18"/><path d="M8 56Q45 20 82 56Z" fill="#c9a227"/><path d="M16 56Q45 30 74 56Z" fill="#f2d16b"/><path d="M26 56Q45 40 64 56Z" fill="#fff3c4"/><path d="M45 6v22" stroke="#0f4a3c" stroke-width="3"/><path d="M45 7l16 5-16 5Z" fill="#ff8a3d"/></svg><span>${esc(nm)}</span></div>`});
 
 const LOCAL_HOLDER={holder_id:null,holder_name:'Wetland Warden',team:[{species:'purpleheron',lvl:3},{species:'fiddler',lvl:2},{species:'collaredkf',lvl:2}],since:null};
-const stageIcon=h=>L.divIcon({className:'',iconSize:[96,92],iconAnchor:[48,68],html:`<div class="stage">${stageScene(h,true)}<span>${STG.name}</span></div>`});
+const stageIcon=h=>L.divIcon({className:'',iconSize:[136,104],iconAnchor:[68,98],html:`<div class="stage stm"><span>${STG.name}</span><img src="world/stage-icon.webp" alt="" class="wsp"></div>`});
 const stageM=L.marker(toLL(STG.p),{icon:stageIcon(LOCAL_HOLDER),zIndexOffset:300}).addTo(map);
 stageM.on('click',()=>openStage());
 let stage={holder:null,cool:0,b:null,pick:[]};

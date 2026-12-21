@@ -413,3 +413,20 @@ body[data-scene=night] .ico-moon,body[data-scene=dusk] .ico-moon{display:inline}
 .spl-txt p{color:#fff;text-shadow:0 2px 6px #0008;font-size:18px;margin-top:10px}
 .spl-load{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);background:#ffffffd9;border-radius:999px;padding:8px 16px}
 @media (prefers-reduced-motion:reduce){.mon .gnd{animation:none}}
+/* ---------- painted world pieces from the board ---------- */
+.wsp{display:block;max-width:none;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.hutm{position:relative;width:84px}
+.hutm img.wsp{width:76px;height:88px;margin:0 auto;filter:drop-shadow(0 3px 2px #0002)}
+.hutm .hb{position:absolute;right:-2px;top:14px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe27a,#f2b93b 60%,#c98a1a);border:2px solid #fff;box-shadow:0 2px 5px #0004;font-style:normal}
+.hutm .hb b{font:900 11px/1 Nunito,sans-serif;color:#5a3d00;letter-spacing:-.3px}
+.hutm.done .hb{background:none;border:0;box-shadow:none}
+.hutm .hb svg{width:30px;height:30px;display:block}
+.lcm{width:160px}.lcm img.wsp{width:160px;height:auto}
+.stm{width:136px;height:auto;display:flex;flex-direction:column;align-items:center}
+.stm img.wsp{width:136px;height:auto;filter:drop-shadow(0 3px 3px #0003)}
+.stm span{margin-bottom:2px}
+body[data-scene=dawn] .w-mk .wsp{filter:sepia(.12) brightness(.97) saturate(1.05)}
+body[data-scene=dusk] .w-mk .wsp{filter:sepia(.2) brightness(.78) saturate(.9) hue-rotate(-8deg)}
+body[data-scene=night] .w-mk .wsp{filter:brightness(.5) saturate(.7) hue-rotate(10deg)}
+body[data-scene=night] .w-mk .sc-lamp,body[data-scene=dusk] .w-mk .sc-lamp{filter:brightness(1) drop-shadow(0 0 5px #ffd27a) drop-shadow(0 0 10px #ffb84a)}
+body[data-scene=night] .lcm img.wsp{filter:brightness(.6) saturate(.8) drop-shadow(0 0 8px #ffcf6a88)}
