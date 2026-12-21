@@ -60,29 +60,44 @@ const AREA=(()=>{const pts=[];WALKS.forEach(w=>w.forEach(q=>pts.push(q)));SPOTS.
   return {hull,min:[Math.min(...xs),Math.min(...ys)],max:[Math.max(...xs),Math.max(...ys)]};})();
 function inArea(m){let c=false;const h=AREA.hull;for(let i=0,j=h.length-1;i<h.length;j=i++){const a=h[i],b=h[j];if((a[1]>m[1])!==(b[1]>m[1])&&m[0]<(b[0]-a[0])*(m[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
 const map=L.map('map').setView(toLL(S.pos),18);
-map.world({walks:WALKS,hull:AREA.hull,spots:SPOTS,stage:W.STAGE.p,range:RANGE,keep:[...W.HUTS.map(h=>[h.p[0],h.p[1],9]),[W.LEARN.p[0],W.LEARN.p[1],24],[W.STAGE.p[0],W.STAGE.p[1],16]],t:timeNow(),tide:tideNow()});
+map.world({treeVer:'3',walks:WALKS,hull:AREA.hull,spots:SPOTS,stage:W.STAGE.p,range:RANGE,lc:W.LEARN.p,keep:[...W.HUTS.map(h=>{const q=snap(h.p).q;return [q[0],q[1],12];}),[W.LEARN.p[0],W.LEARN.p[1],24],[W.STAGE.p[0],W.STAGE.p[1],16]],t:timeNow(),tide:tideNow()});
 const rangeC=L.circle(toLL(S.pos),{radius:RANGE}).addTo(map);
-const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68" rx="15" ry="4" fill="#000" fill-opacity=".25"/><g class="flip"><g class="body">
-<path d="M10 25h10v18H11a3 3 0 0 1-3-3V28a3 3 0 0 1 2-3Z" fill="#b8612c"/><path d="M10 31h9" stroke="#8a4520" stroke-width="1.6"/><rect x="11" y="34" width="6" height="5" rx="1.5" fill="#d07a3c"/>
-<g class="lg1"><rect x="19" y="44" width="8" height="15" rx="3" fill="#4d5b3b"/><path d="M17.5 58h10.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-9Z" fill="#3a2616"/></g>
-<g class="lg2"><rect x="29" y="44" width="8" height="15" rx="3" fill="#5a6a46"/><path d="M28 58h10.5a2 2 0 0 1 2 2v2.5a1.5 1.5 0 0 1-1.5 1.5H28Z" fill="#4a311d"/></g>
-<g class="ar1"><rect x="14" y="25" width="6.5" height="15" rx="3.2" fill="#bba26a"/><circle cx="17.2" cy="40.5" r="2.6" fill="#c98a5b"/></g>
-<path d="M17 24h22a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V27a3 3 0 0 1 3-3Z" fill="#cdb67e"/>
-<path d="M14 41h28v3H14Z" fill="#5e3d24"/><rect x="26" y="41" width="4" height="3" rx=".6" fill="#d9b85a"/>
-<path d="M28 24v17" stroke="#b39c66" stroke-width="1"/><rect x="31" y="29" width="7" height="6" rx="1" fill="none" stroke="#b39c66" stroke-width="1"/>
-<circle cx="21.5" cy="29.5" r="1.8" fill="#f2b93b"/>
-<path d="M21 23l7 7 7-7Z" fill="#1c7c6b"/><path d="M26 28l2 4 2-4Z" fill="#14604f"/>
-<path d="M20 24c3 6 13 6 16 0" fill="none" stroke="#3a2a1a" stroke-width="1"/>
-<rect x="23.5" y="31" width="4" height="6" rx="1.6" fill="#24303a"/><rect x="28.5" y="31" width="4" height="6" rx="1.6" fill="#24303a"/><rect x="26.5" y="32.5" width="3" height="2" fill="#24303a"/><circle cx="25.5" cy="36.3" r="1.1" fill="#7fc1d6"/><circle cx="30.5" cy="36.3" r="1.1" fill="#7fc1d6"/>
-<g class="ar2"><rect x="36" y="25" width="6.5" height="15" rx="3.2" fill="#d4bf8a"/><circle cx="39.2" cy="40.5" r="2.6" fill="#d09566"/></g>
-<rect x="25" y="19" width="6" height="5" fill="#b57a4e"/>
-<circle cx="28" cy="13.5" r="8.5" fill="#c98a5b"/><path d="M19.6 13c0-3 2-5 4-6 0 3 2 4 5 4" fill="#3a2418"/>
-<circle cx="20.6" cy="14.2" r="1.8" fill="#b57a4e"/>
-<circle cx="31.2" cy="13.6" r="1.3" fill="#1a1a1a"/><circle cx="31.6" cy="13.1" r=".4" fill="#fff"/>
-<path d="M29.5 17.4q2.2 1.6 4.2-.2" stroke="#7a4a2a" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="34" cy="15.6" r="1.4" fill="#e39a7a" opacity=".6"/>
-<ellipse cx="28" cy="8.6" rx="15" ry="3.4" fill="#8a6a3a"/><ellipse cx="28" cy="8" rx="15" ry="2.8" fill="#a8844e"/>
-<path d="M20 8q0-7 8-7t8 7Z" fill="#b8925a"/><path d="M28 1.2q-2 3 0 6" stroke="#8a6a3a" stroke-width="1" fill="none"/>
-<path d="M20.2 6.6h15.6v1.8H20.2Z" fill="#1c7c6b"/>
+/* ---------- the board's trees, standing on the forest floor beside the boardwalk ---------- */
+const WIMG=v=>`world/${v}.webp?v=3`;
+const RETRY=`onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src.replace(/v=\\d+/,'v=r'+Date.now())}"`;
+(function scenery(){
+  const SZ={'rhizo-s':[60,74],'rhizo-m':[71,88],'rhizo-l':[84,100],'avi-s':[61,70],'avi-m':[61,82],'avi-l':[73,100],'brug':[67,104],'nipah-l':[64,66],'nipah-s':[44,46],'nipah-x':[71,74],'fern':[48,44],'flower':[82,84],'flower-y':[59,62],'lamp':[18,48],'board':[44,58]};
+  const put=(p,k,sc,o)=>{const [w,h]=SZ[k].map(v=>Math.round(v*(sc||1)));L.marker(toLL(p),Object.assign({interactive:false,icon:L.divIcon({className:'',iconSize:[w,h],iconAnchor:[w/2,h*.97],html:`<img class="wsp sc sc-${k}" src="${WIMG(k)}" ${RETRY} alt="" style="width:${w}px;height:${h}px">`})},o||{})).addTo(map);};
+  let lampAt=0,side=1;
+  for(const [a,b] of SEGS){const L0=dist(a,b),nx=-(b[1]-a[1])/L0,ny=(b[0]-a[0])/L0;for(let t=10;t<L0;t+=20){lampAt+=20;if(lampAt<80)continue;lampAt=0;side=-side;
+      const p=[a[0]+(b[0]-a[0])*t/L0+nx*side*3.4,a[1]+(b[1]-a[1])*t/L0+ny*side*3.4];if(W.HUTS.some(h=>dist(snap(h.p).q,p)<14))continue;put(p,'lamp',1,{cull:170});}}
+  put([W.LEARN.p[0]-26,W.LEARN.p[1]-22],'board');
+  if(typeof Image!=='undefined')['lc','stage-icon','lamp','board'].forEach(k=>{const i=new Image();i.src=WIMG(k);});
+})();
+
+const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68.5" rx="13" ry="3.2" fill="#000" fill-opacity=".25"/><g class="flip"><g class="body">
+<path d="M11 36h9v16h-8a2.5 2.5 0 0 1-2.5-2.5V38.5A2.5 2.5 0 0 1 11 36Z" fill="#c4672d"/><path d="M10 42h9" stroke="#8a4520" stroke-width="1.4"/><rect x="11.2" y="44.5" width="6" height="5" rx="1.6" fill="#d98244"/><rect x="12.5" y="32" width="3.6" height="7" rx="1.6" fill="#6fb8d0"/>
+<g class="lg1"><rect x="20.5" y="52" width="7" height="9" rx="2.6" fill="#55663f"/><path d="M19 59.5h9.5v4.6a1.4 1.4 0 0 1-1.4 1.4H19.4a1.4 1.4 0 0 1-1.4-1.4v-2.5a2 2 0 0 1 1-2.1Z" fill="#5a3a20"/></g>
+<g class="lg2"><rect x="28.5" y="52" width="7" height="9" rx="2.6" fill="#617349"/><path d="M28 59.5h9.5a2.5 2.5 0 0 1 2.5 2.5v2.1a1.4 1.4 0 0 1-1.4 1.4H28Z" fill="#6a4426"/></g>
+<g class="ar1"><rect x="15.5" y="36.5" width="6" height="11" rx="3" fill="#bea468"/><circle cx="18.5" cy="48" r="2.6" fill="#e0a77a"/></g>
+<path d="M19.5 35h17a3.5 3.5 0 0 1 3.5 3.5V51a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2V38.5a3.5 3.5 0 0 1 3.5-3.5Z" fill="#d2bb82"/>
+<path d="M16 49.5h24V53H16Z" fill="#6a4426"/><rect x="26" y="49.5" width="4" height="3.5" rx=".7" fill="#e3c25e"/>
+<path d="M28 35.5v14" stroke="#b59d66" stroke-width=".9"/><rect x="31" y="40" width="6" height="5" rx="1" fill="none" stroke="#b59d66" stroke-width=".9"/><circle cx="21.8" cy="40" r="1.6" fill="#f2b93b"/>
+<path d="M21.5 34.5l6.5 6 6.5-6Z" fill="#1c7c6b"/><path d="M26.3 39l1.7 4 1.7-4Z" fill="#14604f"/>
+<path d="M22 35.5c2 4.5 10 4.5 12 0" fill="none" stroke="#3a2a1a" stroke-width=".9"/>
+<rect x="23.3" y="41" width="4" height="5.4" rx="1.6" fill="#2a3640"/><rect x="28.7" y="41" width="4" height="5.4" rx="1.6" fill="#2a3640"/><rect x="26.6" y="42.4" width="2.8" height="1.8" fill="#2a3640"/><circle cx="25.3" cy="45.4" r="1" fill="#8fd0e4"/><circle cx="30.7" cy="45.4" r="1" fill="#8fd0e4"/>
+<g class="ar2"><rect x="35" y="36.5" width="6" height="11" rx="3" fill="#d8c48e"/><circle cx="38" cy="48" r="2.6" fill="#e8b085"/></g>
+<rect x="25.2" y="31" width="5.6" height="4.5" rx="1.5" fill="#d29a6c"/>
+<circle cx="28" cy="22" r="12" fill="#e8b085"/>
+<path d="M16.6 20c0-6 4-9.5 8-10 2 4 7 5.5 12 5 1.5 1.5 2.4 3.4 2.6 5.5-3-.6-5-2-6-4-3 2.5-10 3.5-16.6 3.5Z" fill="#4a2c1a"/>
+<circle cx="16.4" cy="23.4" r="2.3" fill="#d89a6e"/>
+<ellipse cx="25.4" cy="23.6" rx="1.7" ry="2.3" fill="#1d1a1a"/><ellipse cx="32.2" cy="23.6" rx="1.7" ry="2.3" fill="#1d1a1a"/><circle cx="26" cy="22.8" r=".7" fill="#fff"/><circle cx="32.8" cy="22.8" r=".7" fill="#fff"/>
+<path d="M24 20.4q1.4-1 2.8 0M30.8 20.4q1.4-1 2.8 0" stroke="#4a2c1a" stroke-width=".8" fill="none" stroke-linecap="round"/>
+<ellipse cx="23" cy="27" rx="2" ry="1.2" fill="#f08a7a" opacity=".55"/><ellipse cx="34.6" cy="27" rx="2" ry="1.2" fill="#f08a7a" opacity=".55"/>
+<path d="M26.6 28.2q2.2 1.8 4.4 0" stroke="#8a3f2a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+<ellipse cx="28" cy="14.2" rx="18.5" ry="4" fill="#7a5a30"/><ellipse cx="28" cy="13.4" rx="18.5" ry="3.4" fill="#a7834b"/>
+<path d="M18.6 13.4q0-11 9.4-11t9.4 11Z" fill="#b8925a"/><path d="M28 2.6q-2.6 4.6 0 9.6" stroke="#8a6a3a" stroke-width="1.1" fill="none"/>
+<path d="M18.8 11.2h18.4v2.4H18.8Z" fill="#1c7c6b"/>
 </g></g></svg>`;
 /* ---------- buildings on the map ---------- */
 const BLD={
@@ -296,6 +311,7 @@ function openCam(sign){
   qs=shuffle(qs).concat(w.slice(0,n-qs.length));
   runtime.enc={sign,sp,qs,i:0,score:0,state:'ask',n,pass,lvl:lv};
   $('scene').style.background=(timeNow()==='n'&&sign.z!=='sky')?'linear-gradient(#0c1a2a,#0a2a24)':SCN[sign.z];
+  {const bg=$('sceneBg');if(bg)bg.innerHTML=sceneArt(sign.z==='fixed'?'mangrove':sign.z,timeNow());const cf=document.querySelector('#scene .confetti');if(cf&&cf.remove)cf.remove();}
   const MV=window.WG_MOVES||{},mv=MV[sp.id],an=$('animal');
   an.classList.toggle('has-spr',!!mv);an.style.removeProperty('--ar');
   if(mv){an.style.setProperty('--ar',mv[0]+'/'+mv[1]);an.innerHTML=`<div class="spr idle" style="background-image:url(birds/${sp.id}-moves.webp?v=${window.WG_MOVES_V||1})" role="img" aria-label="${sp.n}"></div>`;}
@@ -306,6 +322,39 @@ function openCam(sign){
   if(mv){try{const sc=$('scene'),H=sc.clientHeight*.66,Wd=sc.clientWidth*.94;if(H>0&&Wd>0)an.style.height=Math.min(H,Wd*mv[1]/mv[0])+'px';}catch(e){}}
 }
 function dots(){const e=runtime.enc;$('dots').innerHTML=e.qs.map((q,i)=>`<i class="${i<e.i?(e.res[i]?'ok':'no'):i===e.i?'cur':''}"></i>`).join('');}
+/* ---------- painted backdrops for meeting an animal: habitat and time of day ---------- */
+function sceneArt(z,t){
+  const SK={d:['#9fb8e0','#f6c9a0','#fbe3c8'],y:['#7cc4ea','#bfe6f4','#e3f5f8'],k:['#2b2f5c','#8a5a7a','#f0a36b'],n:['#060c22','#14214a','#24365a']}[t]||['#7cc4ea','#bfe6f4','#e3f5f8'];
+  const night=t==='n',dusk=t==='k';
+  const far=night?'#0f2219':dusk?'#3a3f52':'#6fa877',mid=night?'#16301f':dusk?'#2f4a3a':'#3f8045',dark=night?'#0b1a12':dusk?'#22362a':'#2b5f34';
+  const wt=night?['#1a2b4a','#0d1830']:dusk?['#6a6f9a','#3a4a6e']:['#58b7cc','#2a7f97'];
+  const mud=night?['#3a2f24','#2a2119']:['#a98559','#7f5f3c'];
+  let s=`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" xmlns="${NS}" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SK[0]}"/><stop offset=".55" stop-color="${SK[1]}"/><stop offset="1" stop-color="${SK[2]}"/></linearGradient><linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${wt[0]}"/><stop offset="1" stop-color="${wt[1]}"/></linearGradient></defs><rect width="400" height="300" fill="url(#sk)"/>`;
+  if(night)s+=[[40,30],[90,60],[150,24],[210,50],[260,20],[300,70],[350,36],[120,90],[380,90],[20,100]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?1.2:1.8}" fill="#fff" opacity="${i%2?.6:.9}"/>`).join('')+'<circle cx="320" cy="58" r="20" fill="#f4f1d8"/><circle cx="312" cy="52" r="20" fill="#14214a"/>';
+  else if(dusk)s+='<circle cx="320" cy="170" r="34" fill="#ffc27a" opacity=".85"/>';
+  else if(t==='d')s+='<circle cx="80" cy="160" r="30" fill="#ffd29a" opacity=".9"/>';
+  else s+='<circle cx="330" cy="54" r="24" fill="#fff6c2"/><circle cx="330" cy="54" r="36" fill="#fff6c2" opacity=".25"/><path d="M40 70q12-14 26-4q10-10 22 0q12 0 12 10H34q-2-6 6-6ZM230 40q10-12 22-3q9-8 19 0q10 0 10 8h-56q-1-5 5-5Z" fill="#fff" opacity=".85"/>';
+  if(z==='sky'){s+=`<path d="M0 270q20-18 40-6q16-16 36-2q18-14 38 0q20-16 40-2q20-14 40 0q18-16 40-2q20-12 40 0q18-14 40 0q20-12 46 0L400 270V300H0Z" fill="${mid}" opacity=".9"/>`;}
+  else{
+    s+=`<path d="M0 170q14-22 30-10q10-20 30-8q14-18 32-4q16-20 34-6q12-16 30-4q18-20 36-6q14-16 32-4q16-18 34-4q14-16 30-2q16-14 30-4q12-10 32 0L400 166V210H0Z" fill="${far}" opacity=".85"/>`;
+    if(z==='lagoon'||z==='pond'){s+=`<path d="M0 196q12-20 28-10q12-16 28-4V214H0ZM330 194q14-20 30-8q14-14 40-4V214H330Z" fill="${mid}"/><rect y="205" width="400" height="95" fill="url(#wt)"/><path d="M40 230h50M150 246h70M260 226h60M90 270h60M250 280h80" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" stroke-linecap="round"/><path d="M0 205h400" stroke="${dark}" stroke-width="3" opacity=".5"/>`;}
+    else if(z==='mud'){s+=`<rect y="200" width="400" height="100" fill="${mud[0]}"/><path d="M0 200q100 10 200 0t200 0v12q-100 8-200 0T0 212Z" fill="${mud[1]}" opacity=".5"/><ellipse cx="90" cy="250" rx="46" ry="8" fill="url(#wt)" opacity=".8"/><ellipse cx="300" cy="275" rx="60" ry="9" fill="url(#wt)" opacity=".8"/>${[[60,225],[150,240],[210,232],[250,262],[340,240],[120,285],[190,290]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="4" ry="2" fill="${mud[1]}"/>`).join('')}`;}
+    else if(z==='edge'){s+=`<rect y="200" width="400" height="100" fill="${mud[0]}"/><path d="M0 240q80-14 170 6t230-4V300H0Z" fill="url(#wt)"/><path d="M60 262h40M220 274h70" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" stroke-linecap="round"/>`;}
+    else if(z==='fern'||z==='garden'){const g=night?'#1d3a22':dusk?'#3c5a32':'#7cba52',g2=night?'#163018':dusk?'#2f4a28':'#5e9a3e';s+=`<rect y="200" width="400" height="100" fill="${g}"/>${[30,90,150,250,320,380].map((x,i)=>`<path d="M${x} 300q-6-50 ${i%2?14:-14}-80M${x} 300q4-40 ${i%2?-18:18}-60M${x} 300q2-30 ${i%2?24:-24}-40" stroke="${g2}" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}${z==='garden'&&!night?[[70,250],[200,270],[330,252],[130,284]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#ffd24a"/><circle cx="${x}" cy="${y}" r="2" fill="#e0782f"/>`).join(''):''}`;}
+    else{s+=`<rect y="200" width="400" height="100" fill="url(#wt)"/>${[20,80,140,200,260,320,380].map((x,i)=>`<path d="M${x-26} 300q4-46 26-60q22 14 26 60M${x-14} 300q2-30 14-46q12 16 14 46" stroke="${dark}" stroke-width="4" fill="none"/><ellipse cx="${x}" cy="${206-(i%2)*8}" rx="${44+(i%3)*6}" ry="26" fill="${mid}"/>`).join('')}`;}
+  }
+  if(night&&z!=='sky')s+=[[60,180],[110,150],[170,190],[240,160],[300,185],[350,150]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#fff27a" opacity=".25"/><circle cx="${x}" cy="${y}" r="1.6" fill="#fffbd0"/>`).join('');
+  return s+'</svg>';
+}
+/* ---------- small sounds, made in the browser ---------- */
+const SFX={ctx:null};
+function sfx(kind){
+  if(!(window.AudioContext||window.webkitAudioContext)||S.voice===false)return;
+  try{const c=SFX.ctx||(SFX.ctx=new (window.AudioContext||window.webkitAudioContext)());if(c.state==='suspended')c.resume();
+    const N={tap:[[660,.05]],right:[[660,.09],[880,.09],[1320,.16]],wrong:[[300,.14],[220,.22]],win:[[523,.1],[659,.1],[784,.1],[1047,.28]],coin:[[988,.07],[1319,.18]],rank:[[392,.1],[523,.1],[659,.1],[784,.1],[1047,.32]]}[kind]||[];
+    let t=c.currentTime+.01;for(const [f,d] of N){const o=c.createOscillator(),g=c.createGain();o.type=kind==='wrong'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.02);t+=d*.8;}
+  }catch(e){}
+}
 /* ---------- the animal reads its words aloud, with the phone's own voice ---------- */
 const VOICE={ok:typeof window.speechSynthesis!=='undefined'&&typeof window.SpeechSynthesisUtterance!=='undefined',v:null,last:''};
 function pickVoice(){try{const vs=speechSynthesis.getVoices()||[];return vs.find(v=>/^en[-_](MY|SG)/i.test(v.lang))||vs.find(v=>/^en[-_](GB|AU)/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;}catch(e){return null;}}
@@ -327,7 +376,7 @@ function renderQ(){
   const e=runtime.enc,q=e.qs[e.i];e.res=e.res||[];e.state='ask';
   e.opts=shuffle(q[1].slice());
   $('bubble').textContent=(e.i===0?(e.sp.tier==='Rare'?'I\u2019m rare, so my questions are harder. ':e.sp.tier==='Uncommon'?'I\u2019m not easy to find, so I have a tricky question for you. ':'Answer my questions and I\u2019ll join your field guide. '):'')+q[0];
-  $('answers').innerHTML=e.opts.map((o,i)=>`<button class="ans" data-a="${i}">${o}</button>`).join('');
+  $('answers').innerHTML=e.opts.map((o,i)=>`<button class="ans" data-a="${i}"><span class="al" aria-hidden="true">${'ABCDE'[i]}</span><span class="at">${o}</span></button>`).join('');
   $('qsay').textContent=`Question ${e.i+1} of ${e.n}. Get ${e.pass} right to add it to your field guide.`;
   dots();$('answers').querySelector('button')?.focus();
   voiceUI();say($('bubble').textContent+' Is it: '+e.opts.join(', or ')+'?');
@@ -337,7 +386,7 @@ function answer(i){
   const q=e.qs[e.i],ok=e.opts[i]===q[1][0];e.res[e.i]=ok;if(ok)e.score++;e.state='fed';
   [...$('answers').children].forEach((b,j)=>{b.disabled=true;if(e.opts[j]===q[1][0])b.classList.add('right');else if(j===i)b.classList.add('wrong');});
   $('qsay').textContent=(ok?'Correct! ':'Not quite. ')+q[2];
-  say((ok?'Correct! ':'Not quite. ')+q[2]);
+  say((ok?'Correct! ':'Not quite. ')+q[2]);sfx(ok?'right':'wrong');
   $('answers').insertAdjacentHTML('beforeend',`<button class="next" id="nextQ">${e.i<e.n-1?'Next question':'See my result'}</button>`);
   $('nextQ').focus();e.i++;dots();mood(ok?'happy':'sad');
 }
@@ -356,7 +405,8 @@ function finish(){
   const msgs=[];if(nowRank!==before.rank)msgs.push(`You're now a ${nowRank}!`);for(const b of newB)msgs.push(`New badge: ${b.n}.`);
   if(msgs.length){$('reward').textContent=msgs.join(' ');$('reward').classList.add('on');}
   if(pass){syncScore();awardAnimal(sp.id,e.lvl);}mood(pass?'happy':'sad');
-  say($('bubble').textContent);
+  say($('bubble').textContent);sfx(msgs.length?'rank':pass?'win':'wrong');
+  if(pass)$('scene').insertAdjacentHTML('beforeend',`<div class="confetti" aria-hidden="true">${Array.from({length:22},(_,i)=>`<i style="left:${(i*41)%100}%;animation-delay:${(i%7)*.12}s;background:${['#f2b93b','#ff8a3d','#2f8f6a','#0fa9cc','#ffffff'][i%5]}"></i>`).join('')}</div>`);
   $('answers').innerHTML=(pass?nameForm(sp.id,'quiz')+'<p id="nameDone" class="muted"></p>':'')+'<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
 }
 function closeCam(){hush();$('cam').classList.remove('on');$('reward').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
@@ -364,7 +414,7 @@ $('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');i
 /* ---------- guide ---------- */
 function openGuide(id){
   const groups=['Birds','Mud and water','Bugs and plants'];
-  $('glist').innerHTML=groups.map(g=>`<h3 class="gh">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'}" data-sp="${s.id}">${A[s.id]()}<b>${f?(nickOf(s.id)?esc(nickOf(s.id)):s.n):'Not found yet'}</b>${f&&nickOf(s.id)?`<span>${s.n}</span>`:''}<span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars)+(f.lvl?' Lv '+f.lvl:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
+  $('glist').innerHTML=groups.map(g=>`<h3 class="gh">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'} t-${String(s.tier).toLowerCase().replace(/[^a-z]+/g,'-')}" data-sp="${s.id}"><span class="cart h-${W.TYPE[s.id]||'plant'}">${A[s.id]()}</span><b>${f?(nickOf(s.id)?esc(nickOf(s.id)):s.n):'Not found yet'}</b>${f&&nickOf(s.id)?`<span>${s.n}</span>`:''}<span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars)+(f.lvl?' Lv '+f.lvl:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
   $('gTitle').textContent=`Field guide: ${Object.keys(S.found).length} of ${SP.length}`;
   showDetail(id);$('guide').classList.add('on');$('closeGuide').focus();
 }
@@ -390,7 +440,8 @@ function saveName(id,where){const raw=$('petName').value.trim();const f=S.found[
   else{const v=LB.validName(raw);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}f.name=v;save();toast(`Say hello to ${v} the ${byId[id].n.toLowerCase()}!`);}
   if(where==='guide'){openGuide(id);}else{const n=nickOf(id);$('nameDone').textContent=n?`Named ${n}.`:'';}
   if(stage.holder&&isMine(stage.holder)&&teamOf(stage.holder).some(x=>x.species===id))toast('Place your defenders again on the stage to show the new name there.');}
-function badgeSvg(b){return `<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="25" fill="${b.c}"/><circle cx="28" cy="28" r="19" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><path d="M28 15l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff"/></svg>`;}
+const BICON={night:'<path d="M33 18a11 11 0 1 0 6 16 9 9 0 0 1-6-16Z" fill="#fff"/>',garden:'<g fill="#fff"><circle cx="28" cy="20" r="4.5"/><circle cx="21" cy="26" r="4.5"/><circle cx="35" cy="26" r="4.5"/><circle cx="24" cy="33" r="4.5"/><circle cx="32" cy="33" r="4.5"/></g><circle cx="28" cy="27" r="3.5" fill="#ffd24a"/>',mudflat:'<g fill="#fff"><ellipse cx="28" cy="29" rx="9" ry="6"/><circle cx="18" cy="21" r="3.5"/><circle cx="38" cy="21" r="3.5"/></g><path d="M20 24l4 3M36 24l-4 3M20 33l-4 3M36 33l4 3M21 30h-5M35 30h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',rare:'<path d="M28 15l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff"/>',sky:'<path d="M14 30q8-10 14-2q6-8 14 2q-7-3-14 3q-7-6-14-3Z" fill="#fff"/>',herons:'<path d="M24 40V28q0-8 8-9l6-2-6 4q2 6-3 9l-1 10M22 40h8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',kingfishers:'<path d="M17 30q4-10 14-9l9-3-6 6q2 8-8 10l-9 2Z" fill="#fff"/>'};
+function badgeSvg(b){const ic=BICON[b.id]||BICON.rare;return `<svg viewBox="0 0 56 64" aria-hidden="true"><path d="M17 44l-5 16 9-4 5 7 3-15ZM39 44l5 16-9-4-5 7-3-15Z" fill="${b.c}"/><path d="M17 44l-5 16 9-4 5 7 3-15ZM39 44l5 16-9-4-5 7-3-15Z" fill="#000" fill-opacity=".18"/><circle cx="28" cy="28" r="25" fill="#e2b04a"/><circle cx="28" cy="28" r="25" fill="none" stroke="#a87a1c" stroke-width="2"/><circle cx="28" cy="28" r="20" fill="${b.c}"/><path d="M13 22a16 16 0 0 1 22-10" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>${ic}</svg>`;}
 function rankUI(){const n=Object.keys(S.found).length,r=W.rankFor(n),nx=W.nextRank(n);$('rankName').textContent=r[1];$('hudPts').textContent=(PTS.balance!=null&&canEarn())?fmt(PTS.balance)+' pts':n+' animal'+(n===1?'':'s');return {n,r,nx};}
 function renderRanger(){
   const {n,r,nx}=rankUI();$('rName').textContent=r[1];
@@ -422,7 +473,7 @@ async function renderLB(){
 }
 /* ---------- Learning Centre: the animal guide opens only here ---------- */
 const LRN=W.LEARN;
-L.marker(toLL(LRN.p),{zIndexOffset:250,icon:L.divIcon({className:'',iconSize:[120,96],iconAnchor:[60,90],html:`<div class="stage lcm"><span>${LRN.name}</span>${BLD.centre()}</div>`})}).on('click',()=>openLearn()).addTo(map);
+L.marker(toLL(LRN.p),{zIndexOffset:250,icon:L.divIcon({className:'',iconSize:[160,98],iconAnchor:[80,90],html:`<div class="stage lcm" aria-label="${LRN.name}"><img class="wsp" src="${WIMG('lc')}" ${RETRY} alt="${LRN.name}"></div>`})}).on('click',()=>openLearn()).addTo(map);
 function openLearn(){
   const d=dist(S.pos,LRN.p);
   if(d<=LRN.range){$('lc').classList.add('on');renderPrizes();$('closeLc').focus();return;}
@@ -439,23 +490,59 @@ function ptsMsg(e){const m=String(e&&e.message||e);if(/too soon/.test(m))return 
 /* award points for an animal; if the database says it was too soon after the last one, try again shortly */
 async function awardAnimal(id,lvl,quiet){
   if(!canEarn()){if(LB.enabled&&!quiet)toast('Join the leaderboard with a name to start collecting prize points.');return;}
-  try{const r=await LB.award(id,lvl);PTS.balance=r.balance;toast(`+${fmt(r.pts)} prize points. You have ${fmt(r.balance)}.`);}
+  try{const r=await LB.award(id,lvl);PTS.balance=r.balance;if(!quiet)sfx('coin');toast(`+${fmt(r.pts)} prize points. You have ${fmt(r.balance)}.`);}
   catch(e){const m=ptsMsg(e);const net=/connection|fetch/i.test(LB.why(e));
     if(m==='soon'||net){S.pend=(S.pend||[]).slice(-4);S.pend.push([id,lvl]);save();}
     else{console.error('Award failed',e);toast(m);}}
 }
 let pendBusy=false;async function flushPending(){if(pendBusy||!canEarn()||!(S.pend&&S.pend.length))return;pendBusy=true;const [id,lvl]=S.pend.shift();save();await awardAnimal(id,lvl,true);pendBusy=false;}
 const HUTS=W.HUTS.map(h=>({...h,p:snap(h.p).q})),HUTR=15;
-const hutIcon=(h,done)=>L.divIcon({className:'',iconSize:[80,72],iconAnchor:[40,67],html:`<div class="hutm${done?' done':''}"><span>${h.n}</span>${h.id==='birdhide'?BLD.hide(done,W.HUTPTS):BLD.hut(done,W.HUTPTS)}</div>`});
-const hutM=HUTS.map(h=>L.marker(toLL(h.p),{icon:hutIcon(h,false),zIndexOffset:200}).on('click',()=>tryHut(h)).addTo(map));
-function drawHuts(){HUTS.forEach((h,i)=>hutM[i].setIcon(hutIcon(h,PTS.today.includes(h.id))));}
+const HUTG=W.HUTS.map(h=>{const sn=snap(h.p),a=NODES[sn.u],b=NODES[sn.v],L0=dist(a,b)||1;return {q:sn.q,u:[(b[0]-a[0])/L0,(b[1]-a[1])/L0]};});
+const HUTDONE=new Set();
+function shelterSVG(h,g,done,prj){
+  const [ux,uy]=g.u,nx=-uy,ny=ux,A=8.5,Bw=4.6,Hp=40,Rr=17,hide=h.id==='birdhide';
+  const P=(al,ac,hh)=>prj([g.q[0]+ux*al+nx*ac,g.q[1]+uy*al+ny*ac],hh);
+  const pts=[[-A,-Bw],[A,-Bw],[A,Bw],[-A,Bw]].map(([al,ac])=>P(al,ac,0));if(pts.some(v=>!v))return '';
+  const k=pts[0][2],pt=v=>v[0].toFixed(1)+','+v[1].toFixed(1),poly=(arr,fill,extra)=>`<path d="M${arr.map(pt).join('L')}Z" fill="${fill}" ${extra||''}/>`;
+  const depth=(al,ac)=>{const v=P(al,ac,0);return v?v[1]:0;};
+  let back='',front='';
+  const add=(al,ac,svg)=>{if(depth(al,ac)<depth(0,0))back+=svg;else front+=svg;};
+  // shadow on the boardwalk
+  let o=poly([[-A*1.1,-Bw*1.15],[A*1.1,-Bw*1.15],[A*1.1,Bw*1.15],[-A*1.1,Bw*1.15]].map(([al,ac])=>P(al+1.2,ac+.8,0)),'#0b1d14','opacity=".22"');
+  // benches, or plank walls for the bird hide
+  for(const sd of [-1,1]){
+    if(hide){const w=[[-A*.82,sd*Bw*.92,0],[A*.82,sd*Bw*.92,0],[A*.82,sd*Bw*.92,20],[-A*.82,sd*Bw*.92,20]].map(v=>P(...v));
+      let sv=poly(w,'#9a6a3c','stroke="#5e3b1c" stroke-width="'+(1.2*k).toFixed(1)+'"');for(let i=1;i<4;i++){const y=i*5;sv+=`<path d="M${pt(P(-A*.82,sd*Bw*.92,y))}L${pt(P(A*.82,sd*Bw*.92,y))}" stroke="#6e4826" stroke-width="${(.8*k).toFixed(1)}"/>`;}
+      add(0,sd*Bw,sv);continue;}
+    const seat=[[-A*.62,sd*Bw*.78,9],[A*.62,sd*Bw*.78,9],[A*.62,sd*Bw*.5,9],[-A*.62,sd*Bw*.5,9]].map(v=>P(...v));
+    let sv='';for(const al of [-A*.5,A*.5])sv+=`<path d="M${pt(P(al,sd*Bw*.64,0))}L${pt(P(al,sd*Bw*.64,9))}" stroke="#5e3b1c" stroke-width="${(1.6*k).toFixed(1)}"/>`;
+    sv+=poly(seat,'#b07a45','stroke="#6e4826" stroke-width="'+(.8*k).toFixed(1)+'"');add(0,sd*Bw,sv);}
+  // slim posts and beams
+  for(const al of [-A*.8,A*.8])for(const ac of [-Bw*.9,Bw*.9]){const sv=`<path d="M${pt(P(al,ac,0))}L${pt(P(al,ac,Hp))}" stroke="#2f4a40" stroke-width="${(2.6*k).toFixed(1)}" stroke-linecap="round"/><path d="M${pt(P(al,ac,0))}L${pt(P(al,ac,Hp))}" stroke="#4f6e60" stroke-width="${(1*k).toFixed(1)}" stroke-linecap="round" transform="translate(${(-.6*k).toFixed(1)},0)"/>`;add(al,ac,sv);}
+  for(const ac of [-Bw*.9,Bw*.9])add(0,ac,`<path d="M${pt(P(-A*.8,ac,Hp))}L${pt(P(A*.8,ac,Hp))}" stroke="#2f4a40" stroke-width="${(1.8*k).toFixed(1)}"/>`);
+  o+=back+front;
+  // metal gable roof: two planes, the far one first, ribbed, with a dark trim
+  const planes=[-1,1].map(sd=>{const c=[[-A,sd*Bw,Hp],[A,sd*Bw,Hp],[A,0,Hp+Rr],[-A,0,Hp+Rr]].map(v=>P(...v));const lit=(-nx*sd*-.6+-ny*sd*.8)>0;return {sd,c,d:depth(0,sd*Bw*.6),lit};}).sort((a,b)=>a.d-b.d);
+  for(const pl of planes){o+=poly(pl.c,pl.lit?'#6f817a':'#4a5a54','stroke="#26332e" stroke-width="'+(1.3*k).toFixed(1)+'" stroke-linejoin="round" style="pointer-events:auto;cursor:pointer"');
+    for(let i=1;i<8;i++){const al=-A+2*A*i/8;o+=`<path d="M${pt(P(al,pl.sd*Bw,Hp))}L${pt(P(al,0,Hp+Rr))}" stroke="${pl.lit?'#86978f':'#3d4b46'}" stroke-width="${(.7*k).toFixed(1)}"/>`;}}
+  for(const al of [-A,A]){const e1=P(al,-Bw,Hp),e2=P(al,Bw,Hp),r=P(al,0,Hp+Rr),m=P(al,0,Hp);o+=`<path d="M${pt(e1)}L${pt(r)}L${pt(e2)}M${pt(e1)}L${pt(e2)}M${pt(m)}L${pt(r)}" fill="none" stroke="#26332e" stroke-width="${(1.4*k).toFixed(1)}" stroke-linejoin="round"/>`;}
+  o+=`<path d="M${pt(P(-A,0,Hp+Rr))}L${pt(P(A,0,Hp+Rr))}" stroke="#26332e" stroke-width="${(1.8*k).toFixed(1)}" stroke-linecap="round"/>`;
+  // name tag and the check-in coin above the ridge
+  const top=P(0,0,Hp+Rr+14);if(top){const tw=Math.round((h.n.length*7+16)),s1=Math.min(1,k);
+    o+=`<g transform="translate(${top[0].toFixed(1)},${top[1].toFixed(1)}) scale(${s1.toFixed(2)})" style="pointer-events:auto;cursor:pointer"><rect x="${-tw/2-12}" y="-11" width="${tw}" height="20" rx="10" fill="#fff" stroke="#0f4a3c22"/><text x="${-12}" y="3.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="12" fill="#5b3a1e">${esc(h.n)}</text>`+
+      (done?`<circle cx="${tw/2+2}" cy="-1" r="12" fill="#1c7c6b" stroke="#fff" stroke-width="2"/><path d="M${tw/2-4} -1l4 4 7-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`
+        :`<circle cx="${tw/2+2}" cy="-1" r="13" fill="#f2b93b" stroke="#fff" stroke-width="2"/><circle cx="${tw/2-1}" cy="-5" r="5" fill="#ffe27a" opacity=".7"/><text x="${tw/2+2}" y="3" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="9.5" fill="#5a3d00">+${W.HUTPTS}</text>`)+`</g>`;}
+  return `<svg class="wsp shel" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none">${o}</svg>`;
+}
+const hutM=HUTS.map((h,i)=>L.marker(toLL(HUTG[i].q),{zIndexOffset:40,draw:prj=>shelterSVG(h,HUTG[i],HUTDONE.has(h.id),prj)}).on('click',()=>tryHut(h)).addTo(map));
+function drawHuts(){HUTDONE.clear();PTS.today.forEach(id=>HUTDONE.add(id));map.dirty=true;}
 async function tryHut(h){
   const d=dist(S.pos,h.p);
   if(d>HUTR){toast(`${h.n} is about ${Math.round(d)} m away. Walk there to check in for ${W.HUTPTS} points.`);if(!runtime.fix)walkTo(h.p);return;}
   if(!LB.enabled){toast('Prize points need the online scoreboard.');return;}
   if(!S.nickLocked){toast('Join the leaderboard with a name to collect prize points.');openBoard();return;}
   if(PTS.today.includes(h.id)){toast(`You already checked in at ${h.n} today. Come back tomorrow.`);return;}
-  try{const r=await LB.checkIn(h.id);PTS.balance=r.balance;PTS.today.push(h.id);drawHuts();toast(`Checked in at ${h.n}: +${r.pts} points. You have ${fmt(r.balance)}. ${PTS.today.length} of ${HUTS.length} places visited today.`);}
+  try{const r=await LB.checkIn(h.id);PTS.balance=r.balance;sfx('coin');PTS.today.push(h.id);drawHuts();toast(`Checked in at ${h.n}: +${r.pts} points. You have ${fmt(r.balance)}. ${PTS.today.length} of ${HUTS.length} places visited today.`);}
   catch(e){const m=ptsMsg(e);if(m==='soon')toast('Take a moment to look around first. You can check in again in a few seconds.');else{if(/already/.test(m)){PTS.today.push(h.id);drawHuts();}toast(m);}}
 }
 async function renderPrizes(){
@@ -488,17 +575,19 @@ const STG=W.STAGE,TYPE=W.TYPE,TN2={water:'Water',mud:'Mud',air:'Air'};
 /* the stage drawing: an amphitheatre with the holder's name and up to 3 animals standing on it */
 function stageScene(h,small){
   const team=teamOf(h),nm=h&&h.holder_name?h.holder_name:'Wetland Warden';
-  const slots=[[32,77],[60,73],[88,77]];
-  const an=team.map((x,i)=>{const [cx,cy]=slots[i];const nm2=!small&&petName(x.name);return A[x.species]().replace(/^<svg /,`<svg x="${cx-17}" y="${cy-30}" width="34" height="29" `)+(nm2?`<rect x="${cx-nm2.length*1.6-3}" y="${cy+0.5}" width="${nm2.length*3.2+6}" height="7.5" rx="3.7" fill="#fff" fill-opacity=".92"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="5.2" fill="#0f4a3c">${esc(nm2)}</text>`:'');}).join('');
-  const bw=Math.min(116,20+nm.length*6.6),tl=Math.min(bw-14,(nm.length+2)*5.9);
-  return BLD.amph(an,`<rect x="${60-bw/2}" y="2" width="${bw}" height="16" rx="8" fill="#0f4a3c"/>
-  <text x="60" y="13.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="9" fill="#fff" textLength="${tl}" lengthAdjust="spacingAndGlyphs">\u{1F451} ${esc(nm)}</text>`,small?'mini':'big');
+  const slots=[[560,312],[465,388],[655,396]];
+  const an=team.map((x,i)=>{const [cx,cy]=slots[i];return `<ellipse cx="${cx}" cy="${cy-4}" rx="58" ry="16" fill="#fff6c2" opacity=".45"/>`+A[x.species]().replace(/^<svg /,`<svg x="${cx-62}" y="${cy-104}" width="124" height="106" `);}).join('')+
+    team.map((x,i)=>{const [cx,cy]=slots[i],nm2=petName(x.name);return nm2?`<rect x="${cx-nm2.length*6-10}" y="${cy+2}" width="${nm2.length*12+20}" height="26" rx="13" fill="#fff" fill-opacity=".95"/><text x="${cx}" y="${cy+21}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="17" fill="#0f4a3c">${esc(nm2)}</text>`:'';}).join('');
+  const bw=Math.min(420,90+nm.length*19),tl=Math.min(bw-50,(nm.length+2)*16);
+  return `<svg class="${small?'mini':'big'}" viewBox="0 0 852 536" xmlns="${NS}"><image href="world/stage-big.webp" x="0" y="0" width="852" height="536"/>${an}
+  <path d="M${426-bw/2-18} 14h${bw+36}l-12 22 12 22H${426-bw/2-18}l12-22Z" fill="#0f4a3c"/><path d="M${426-bw/2} 8h${bw}v50H${426-bw/2}Z" fill="#1c7c6b" stroke="#0f4a3c" stroke-width="3"/>
+  <text x="426" y="42" text-anchor="middle" font-family="Baloo 2,Nunito,sans-serif" font-weight="800" font-size="26" fill="#fff" textLength="${tl}" lengthAdjust="spacingAndGlyphs">\u{1F451} ${esc(nm)}</text></svg>`;
 }
 const stageIcon0=nm=>L.divIcon({className:'',iconSize:[110,84],iconAnchor:[55,70],html:`<div class="stage"><svg viewBox="0 0 90 70"><ellipse cx="45" cy="62" rx="40" ry="7" fill="#000" fill-opacity=".18"/><path d="M8 56Q45 20 82 56Z" fill="#c9a227"/><path d="M16 56Q45 30 74 56Z" fill="#f2d16b"/><path d="M26 56Q45 40 64 56Z" fill="#fff3c4"/><path d="M45 6v22" stroke="#0f4a3c" stroke-width="3"/><path d="M45 7l16 5-16 5Z" fill="#ff8a3d"/></svg><span>${esc(nm)}</span></div>`});
 
 const LOCAL_HOLDER={holder_id:null,holder_name:'Wetland Warden',team:[{species:'purpleheron',lvl:3},{species:'fiddler',lvl:2},{species:'collaredkf',lvl:2}],since:null};
-const stageIcon=h=>L.divIcon({className:'',iconSize:[96,92],iconAnchor:[48,68],html:`<div class="stage">${stageScene(h,true)}<span>${STG.name}</span></div>`});
-const stageM=L.marker(toLL(STG.p),{icon:stageIcon(LOCAL_HOLDER),zIndexOffset:300}).addTo(map);
+const stageIcon=h=>L.divIcon({className:'',iconSize:[136,104],iconAnchor:[68,98],html:`<div class="stage stm"><span>${STG.name}</span><img src="${WIMG('stage-icon')}" ${RETRY} alt="" class="wsp"></div>`});
+const stageM=L.marker(toLL(STG.p),{icon:stageIcon(LOCAL_HOLDER),zIndexOffset:300,near:34}).addTo(map);
 stageM.on('click',()=>openStage());
 let stage={holder:null,cool:0,b:null,pick:[]};
 const MOVES={power:{n:'Big splash',give:1.3,take:1.25},steady:{n:'Steady move',give:1,take:1},brace:{n:'Hold firm',give:.6,take:.5}};
@@ -508,7 +597,9 @@ function holderNow(){return S.stageLocal||LOCAL_HOLDER;}
 async function loadHolder(){if(LB.enabled){try{const h=await LB.getStage();if(h)return h;}catch(e){console.error('Stage load failed',e);}}return holderNow();}
 function isMine(h){return LB.enabled?!!(LB.user&&h.holder_id===LB.user.id):!!(S.stageLocal&&S.stageLocal.mine);}
 function heldFor(h){if(!h.since)return '';const m=Math.floor((Date.now()-Date.parse(h.since))/6e4);if(!(m>=0))return '';return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`;}
-function teamRow(team,label,mine){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl),nm=petName(x.name)||(mine?nickOf(x.species):''),sp=byId[x.species];return `<div class="tmi"><span class="ord">${i+1}</span><span class="pkart">${A[x.species]()}</span><b class="pkn">${nm?esc(nm):sp.n}</b><span class="pks">${nm?sp.n:sp.g}</span><span class="pkl">Lv ${x.lvl} ${typeTag(x.species)}</span><span class="pkst">Attack ${st.atk}<br>Defence ${st.def}<br>Energy ${st.hp}</span></div>`;}).join('')}</div></div>`;}
+const tierC=sp=>'t-'+String(sp.tier).toLowerCase().replace(/[^a-z]+/g,'-');
+const statBox=st=>`<span class="pkst"><i><small>Atk</small>${st.atk}</i><i><small>Def</small>${st.def}</i><i><small>Energy</small>${st.hp}</i></span>`;
+function teamRow(team,label,mine){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl),nm=petName(x.name)||(mine?nickOf(x.species):''),sp=byId[x.species];return `<div class="tmi ${tierC(sp)}"><span class="ord">${i+1}</span><span class="pkart h-${TYPE[x.species]}">${A[x.species]()}</span><b class="pkn">${nm?esc(nm):sp.n}</b><span class="pks">${nm?sp.n:sp.g}</span><span class="pkl">Lv ${x.lvl} ${typeTag(x.species)}</span>${statBox(st)}</div>`;}).join('')}</div></div>`;}
 function refreshStageLabel(h){stageM.setIcon(stageIcon(h||LOCAL_HOLDER));}
 async function openStage(){
   const d=dist(S.pos,STG.p);
@@ -523,7 +614,7 @@ async function openStage(){
   if(mine)html+=`<p class="crownline">\u{1F451} You hold the stage. Other rangers have to beat your 3 defenders to take it. You can't challenge your own stage, but you can change your defenders below.</p>`;
   if(own.length<3)html+=`<p>Win at least 3 animals to build a team, then come back. You have ${own.length}.</p>`;
   else if(Date.now()<stage.cool)html+=`<p>Your animals are resting. Try again in ${Math.ceil((stage.cool-Date.now())/1000)} seconds.</p>`;
-  else{html+=`<h3 class="gh">${mine?'Choose your 3 defenders, in order':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk" data-pk="${id}"><span class="ord" hidden></span><span class="pkart">${A[id]()}</span><b class="pkn">${nickOf(id)?esc(nickOf(id)):byId[id].n}</b><span class="pks">${nickOf(id)?byId[id].n:byId[id].g}</span><span class="pkl">Lv ${lv} ${typeTag(id)}</span><span class="pkst">Attack ${st.atk}<br>Defence ${st.def}<br>Energy ${st.hp}</span></button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place my defenders':'Start the contest'}</button>`;}
+  else{html+=`<h3 class="gh">${mine?'Choose your 3 defenders, in order':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk ${tierC(byId[id])}" data-pk="${id}"><span class="ord" hidden></span><span class="pkart h-${TYPE[id]}">${A[id]()}</span><b class="pkn">${nickOf(id)?esc(nickOf(id)):byId[id].n}</b><span class="pks">${nickOf(id)?byId[id].n:byId[id].g}</span><span class="pkl">Lv ${lv} ${typeTag(id)}</span>${statBox(st)}</button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place my defenders':'Start the contest'}</button>`;}
   $('stageBody').innerHTML=html;$('closeArena').focus();
 }
 function togglePick(id){const i=stage.pick.indexOf(id);if(i>=0)stage.pick.splice(i,1);else if(stage.pick.length<3)stage.pick.push(id);
@@ -625,5 +716,6 @@ if(!inArea(S.pos)){S.pos=snap(START).q;save();}
 map.setView(toLL(S.pos),18);
 for(let i=0;i<MAXLIVE;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
 setTimeout(()=>setAvatar(false),0);
+{const sp=$('splash');const go=()=>{if(!sp||sp.classList.contains('gone'))return;sp.classList.add('gone');setTimeout(()=>sp.remove(),700);};document.addEventListener('wg-world-ready',()=>setTimeout(go,300),{once:true});setTimeout(go,6000);if(sp)sp.addEventListener('click',go);}
 if(!Object.keys(S.found).length)toast('Tap the map to walk your ranger. At the wetland, tap Use my GPS.');
 }

@@ -4,13 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f4a3c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Wetland Go</title>
 <meta name="description" content="A GPS wildlife game at Kota Kinabalu Wetland, Sabah. Walk the boardwalk, meet real animals and answer their questions to fill your field guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797777816">
+<link rel="stylesheet" href="style.css?v=1797821140">
 </head>
 <body class="game">
+<div id="splash" role="status" aria-live="polite">
+  <svg class="spl-art" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ssk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4f8f"/><stop offset=".35" stop-color="#c77a8a"/><stop offset=".62" stop-color="#ffb46b"/><stop offset=".72" stop-color="#ffe1a0"/></linearGradient><linearGradient id="swt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c58a"/><stop offset=".25" stop-color="#7fb6c4"/><stop offset="1" stop-color="#1f5f78"/></linearGradient><linearGradient id="sbw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a3e"/><stop offset="1" stop-color="#d9a066"/></linearGradient></defs>
+<rect width="400" height="700" fill="url(#ssk)"/><circle cx="200" cy="470" r="70" fill="#ffd27a" opacity=".9"/><circle cx="200" cy="470" r="110" fill="#ffd27a" opacity=".25"/>
+<path d="M0 470q20-24 40-12q16-22 40-8q20-18 40-4q20-20 40-6q20 0 40 0q20-14 40 6q20-14 40 4q20-14 40 8q22-12 40 12V510H0Z" fill="#5b5a6e" opacity=".8"/>
+<rect y="490" width="400" height="210" fill="url(#swt)"/>
+<path d="M190 500q-14 50-60 100t-100 100h230q10-70 0-110t-58-90Z" fill="url(#sbw)"/><path d="M190 500q-14 50-60 100t-100 100M202 500q34 40 58 90t0 110" stroke="#6a4426" stroke-width="4" fill="none"/><path d="M178 540h36M160 570h56M136 600h88M106 630h124M76 660h168M46 690h214" stroke="#7a4a26" stroke-width="3" opacity=".55"/>
+<g fill="#1f3a2a"><path d="M-10 700V430q24-34 56-18q24-24 46 0q14 26-2 50q-8 40-8 238Z"/><path d="M410 700V420q-24-34-56-18q-24-24-46 0q-14 26 2 50q8 40 8 248Z"/></g>
+<g stroke="#1f3a2a" stroke-width="5" fill="none"><path d="M20 700q6-70 40-90q34 20 40 90M70 700q4-50 30-66q26 16 30 66M300 700q6-70 40-90q34 20 40 90M250 700q4-50 30-66q26 16 30 66"/></g>
+<path d="M90 300q8-6 16 0q8-6 16 0M260 250q6-5 12 0q6-5 12 0M300 330q5-4 10 0q5-4 10 0" stroke="#2a2440" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+  <div class="spl-txt"><h1>Wetland<br>Go</h1><p>Kota Kinabalu Wetland</p><span class="spl-load">Getting the wetland ready<i></i><i></i><i></i></span></div>
+</div>
 <main>
   <div id="mapwrap">
     <div id="map" role="application" aria-label="Map of the wetland with your ranger. Tap a spot on the boardwalk to walk there."></div>
@@ -85,7 +101,7 @@
 <div class="ov" id="cam" role="dialog" aria-modal="true" aria-labelledby="camTitle">
   <div class="panel">
     <div class="phead"><h2 id="camTitle">A wild visitor</h2><button class="ghost vbtn" id="voiceBtn" aria-pressed="true" aria-label="Animal voice on" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="won" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="woff" d="m16 9 6 6M22 9l-6 6"/></svg></button><button class="ghost" id="leave">Leave quietly</button></div>
-    <div id="scene"><div id="bubble" title="Tap to hear it again"></div><div id="animal"></div><div id="dots"></div></div>
+    <div id="scene"><div id="sceneBg" aria-hidden="true"></div><div id="bubble" title="Tap to hear it again"></div><div id="animal"></div><div id="dots"></div></div>
     <div id="answers"></div>
     <p id="qsay"></p>
     <div id="reward"></div>
@@ -102,13 +118,13 @@
 </div>
 <div id="toast" role="status"></div>
 
-<script src="world.js?v=1797777816"></script>
-<script src="config.js?v=1797777816"></script>
-<script src="art.js?v=1797777816"></script>
-<script src="art-birds.js?v=1797777816"></script>
-<script src="data.js?v=1797777816"></script>
-<script src="leaderboard.js?v=1797777816"></script>
-<script src="real.js?v=1797777816"></script>
-<script src="game.js?v=1797777816"></script>
+<script src="world.js?v=1797821140"></script>
+<script src="config.js?v=1797821140"></script>
+<script src="art.js?v=1797821140"></script>
+<script src="art-birds.js?v=1797821140"></script>
+<script src="data.js?v=1797821140"></script>
+<script src="leaderboard.js?v=1797821140"></script>
+<script src="real.js?v=1797821140"></script>
+<script src="game.js?v=1797821140"></script>
 </body>
 </html>
