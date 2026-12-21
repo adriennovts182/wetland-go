@@ -60,7 +60,7 @@ const AREA=(()=>{const pts=[];WALKS.forEach(w=>w.forEach(q=>pts.push(q)));SPOTS.
   return {hull,min:[Math.min(...xs),Math.min(...ys)],max:[Math.max(...xs),Math.max(...ys)]};})();
 function inArea(m){let c=false;const h=AREA.hull;for(let i=0,j=h.length-1;i<h.length;j=i++){const a=h[i],b=h[j];if((a[1]>m[1])!==(b[1]>m[1])&&m[0]<(b[0]-a[0])*(m[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
 const map=L.map('map').setView(toLL(S.pos),18);
-map.world({walks:WALKS,hull:AREA.hull,spots:SPOTS,stage:W.STAGE.p,range:RANGE,lc:W.LEARN.p,keep:[...W.HUTS.map(h=>{const q=snap(h.p).q;return [q[0],q[1],12];}),[W.LEARN.p[0],W.LEARN.p[1],24],[W.STAGE.p[0],W.STAGE.p[1],16]],t:timeNow(),tide:tideNow()});
+map.world({treeVer:'3',walks:WALKS,hull:AREA.hull,spots:SPOTS,stage:W.STAGE.p,range:RANGE,lc:W.LEARN.p,keep:[...W.HUTS.map(h=>{const q=snap(h.p).q;return [q[0],q[1],12];}),[W.LEARN.p[0],W.LEARN.p[1],24],[W.STAGE.p[0],W.STAGE.p[1],16]],t:timeNow(),tide:tideNow()});
 const rangeC=L.circle(toLL(S.pos),{radius:RANGE}).addTo(map);
 /* ---------- the board's trees, standing on the forest floor beside the boardwalk ---------- */
 const WIMG=v=>`world/${v}.webp?v=3`;
@@ -68,12 +68,11 @@ const RETRY=`onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src.rep
 (function scenery(){
   const SZ={'rhizo-s':[60,74],'rhizo-m':[71,88],'rhizo-l':[84,100],'avi-s':[61,70],'avi-m':[61,82],'avi-l':[73,100],'brug':[67,104],'nipah-l':[64,66],'nipah-s':[44,46],'nipah-x':[71,74],'fern':[48,44],'flower':[82,84],'flower-y':[59,62],'lamp':[18,48],'board':[44,58]};
   const put=(p,k,sc,o)=>{const [w,h]=SZ[k].map(v=>Math.round(v*(sc||1)));L.marker(toLL(p),Object.assign({interactive:false,icon:L.divIcon({className:'',iconSize:[w,h],iconAnchor:[w/2,h*.97],html:`<img class="wsp sc sc-${k}" src="${WIMG(k)}" ${RETRY} alt="" style="width:${w}px;height:${h}px">`})},o||{})).addTo(map);};
-  for(const t of map.forest||[])put([t[0],t[1]],t[2],t[3],{fade:1,cull:170});
   let lampAt=0,side=1;
   for(const [a,b] of SEGS){const L0=dist(a,b),nx=-(b[1]-a[1])/L0,ny=(b[0]-a[0])/L0;for(let t=10;t<L0;t+=20){lampAt+=20;if(lampAt<80)continue;lampAt=0;side=-side;
       const p=[a[0]+(b[0]-a[0])*t/L0+nx*side*3.4,a[1]+(b[1]-a[1])*t/L0+ny*side*3.4];if(W.HUTS.some(h=>dist(snap(h.p).q,p)<14))continue;put(p,'lamp',1,{cull:170});}}
   put([W.LEARN.p[0]-26,W.LEARN.p[1]-22],'board');
-  if(typeof Image!=='undefined')['lc','stage-icon',...Object.keys(SZ)].forEach(k=>{const i=new Image();i.src=WIMG(k);});
+  if(typeof Image!=='undefined')['lc','stage-icon','lamp','board'].forEach(k=>{const i=new Image();i.src=WIMG(k);});
 })();
 
 const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68.5" rx="13" ry="3.2" fill="#000" fill-opacity=".25"/><g class="flip"><g class="body">
@@ -588,7 +587,7 @@ const stageIcon0=nm=>L.divIcon({className:'',iconSize:[110,84],iconAnchor:[55,70
 
 const LOCAL_HOLDER={holder_id:null,holder_name:'Wetland Warden',team:[{species:'purpleheron',lvl:3},{species:'fiddler',lvl:2},{species:'collaredkf',lvl:2}],since:null};
 const stageIcon=h=>L.divIcon({className:'',iconSize:[136,104],iconAnchor:[68,98],html:`<div class="stage stm"><span>${STG.name}</span><img src="${WIMG('stage-icon')}" ${RETRY} alt="" class="wsp"></div>`});
-const stageM=L.marker(toLL(STG.p),{icon:stageIcon(LOCAL_HOLDER),zIndexOffset:300}).addTo(map);
+const stageM=L.marker(toLL(STG.p),{icon:stageIcon(LOCAL_HOLDER),zIndexOffset:300,near:34}).addTo(map);
 stageM.on('click',()=>openStage());
 let stage={holder:null,cool:0,b:null,pick:[]};
 const MOVES={power:{n:'Big splash',give:1.3,take:1.25},steady:{n:'Steady move',give:1,take:1},brace:{n:'Hold firm',give:.6,take:.5}};
