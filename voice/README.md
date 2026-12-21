@@ -1,3 +1,3 @@
 # Voice clips
 
-Drop the Wetland Go voice clips here as MP3 files, named exactly as in the voice script (for example hello-purpleheron.mp3). Any line without a clip uses the animal chatter sound.
+Wetland Go voice clips, one MP3 per line in the voice script (for example hello-purpleheron.mp3). Made with the open-source Piper voices. Replace any clip with a better recording of the same name. Any line without a clip uses the animal chatter sound.
