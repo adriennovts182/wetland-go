@@ -10,10 +10,10 @@ const TH=40*Math.PI/180,CT=Math.cos(TH),SN=Math.sin(TH),P=650,B=3,ZNEAR=4/3,ZFAR
 const f=v=>Math.round(v*10)/10;
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 const PAL={
-  day:{haze:'#d9eee9',sky:'linear-gradient(#9fd3ea 0%,#c7e7ef 40%,#d9eee9 70%,rgba(217,238,233,0) 100%)',g:['#4a8f3c','#3d8035','#57a046','#438a39','#76bd57'],tc:['#3f8a3a','#4f9a3f','#367a35'],th:['#7cc35a','#8bcf5f','#6db552'],sh:'#1f4d22',w1:'#5cc6d6',w2:'#2a8fb2',we:'#c9f0f4',bw:['#5e3b1c','#d29a5c','#9a6534'],mud:['#a48c68','#8d7656'],ff:0},
-  dawn:{haze:'#efe0d2',sky:'linear-gradient(#8fb6e0 0%,#f3c7a6 45%,#efe0d2 72%,rgba(239,224,210,0) 100%)',g:['#4a8a3e','#3d7c37','#56994a','#43853b','#78b75b'],tc:['#3f853b','#4e9440','#367535'],th:['#7fbf5c','#8bc960','#6db254'],sh:'#244a25',w1:'#7ec2d4',w2:'#3d88ad',we:'#f3e6dc',bw:['#5e3b1c','#d29a5c','#9a6534'],mud:['#a48c68','#8d7656'],ff:0},
-  dusk:{haze:'#d99a7a',sky:'linear-gradient(#1d2850 0%,#4a4577 35%,#b9757a 62%,#d99a7a 80%,rgba(217,154,122,0) 100%)',g:['#2f5a3a','#284f33','#356341','#2b5636','#4f7d52'],tc:['#2a5133','#31603a','#244a2e'],th:['#4d7f50','#588a57','#44744a'],sh:'#0f2416',w1:'#6a86b4',w2:'#2f4f7a',we:'#c7c9e0',bw:['#4a301a','#b98a5a','#7d5532'],mud:['#7d6a52','#6a5944'],ff:1},
-  night:{haze:'#17243a',sky:'linear-gradient(#070d22 0%,#111c36 50%,#17243a 80%,rgba(23,36,58,0) 100%)',g:['#1d3a2c','#183224','#21412f','#1a3628','#2f5a40'],tc:['#18331f','#1e3d26','#162d1d'],th:['#2f5a3a','#36643f','#2a5034'],sh:'#050f08',w1:'#33507a',w2:'#1a2f52',we:'#5b7aa6',bw:['#2e2115','#86684a','#5a422a'],mud:['#4f4436','#423a2f'],ff:1}
+  day:{haze:'#d9eee9',sky:'linear-gradient(rgba(168,214,234,.92) 0%,rgba(199,231,239,.6) 38%,rgba(217,238,233,0) 100%)',g:['#4a8f3c','#3d8035','#57a046','#438a39','#76bd57'],tc:['#4b8636','#5a9a3e','#7a9670'],th:['#84bd58','#93c862','#a8bf9c'],fl:['#5f8a3e','#4f7a35','#6b5233'],sh:'#1f4d22',w1:'#5cc6d6',w2:'#2a8fb2',we:'#c9f0f4',bw:['#5e3b1c','#d29a5c','#9a6534'],mud:['#a48c68','#8d7656'],ff:0},
+  dawn:{haze:'#efe0d2',sky:'linear-gradient(rgba(150,180,224,.9) 0%,rgba(243,199,166,.6) 40%,rgba(239,224,210,0) 100%)',g:['#4a8a3e','#3d7c37','#56994a','#43853b','#78b75b'],tc:['#4a8238','#58963f','#7a9270'],th:['#86ba5c','#93c562','#a6bb9a'],fl:['#62863f','#527637','#6a5234'],sh:'#244a25',w1:'#7ec2d4',w2:'#3d88ad',we:'#f3e6dc',bw:['#5e3b1c','#d29a5c','#9a6534'],mud:['#a48c68','#8d7656'],ff:0},
+  dusk:{haze:'#d99a7a',sky:'linear-gradient(rgba(40,44,90,.92) 0%,rgba(150,100,120,.6) 42%,rgba(217,154,122,0) 100%)',g:['#2f5a3a','#284f33','#356341','#2b5636','#4f7d52'],tc:['#2c5232','#335d39','#4a5d4a'],th:['#4f7d4c','#5a8a55','#6d806a'],fl:['#3c5536','#33492f','#3a2e22'],sh:'#0f2416',w1:'#6a86b4',w2:'#2f4f7a',we:'#c7c9e0',bw:['#4a301a','#b98a5a','#7d5532'],mud:['#7d6a52','#6a5944'],ff:1},
+  night:{haze:'#17243a',sky:'linear-gradient(rgba(7,13,34,.94) 0%,rgba(17,28,54,.6) 42%,rgba(23,36,58,0) 100%)',g:['#1d3a2c','#183224','#21412f','#1a3628','#2f5a40'],tc:['#17301f','#1c3824','#26322a'],th:['#2e5538','#345c3d','#3c4a40'],fl:['#1d3024','#18281d','#1a1510'],sh:'#050f08',w1:'#33507a',w2:'#1a2f52',we:'#5b7aa6',bw:['#2e2115','#86684a','#5a422a'],mud:['#4f4436','#423a2f'],ff:1}
 };
 const SCN={d:'dawn',y:'day',k:'dusk',n:'night'};
 const RIVERS=[[[-300,40],[-220,52],[-150,40],[-110,10],[-60,-10],[0,-60],[40,-90],[100,-100],[150,-125],[190,-150],[240,-160],[300,-150],[360,-170]],[[147,17],[175,45],[200,58],[236,64],[262,90],[300,110],[350,118]]];
@@ -50,15 +50,26 @@ World.prototype={
     const br=[];for(const [a,b] of rsegs)for(const [c,d] of segs){const x=segX(a,b,c,d);if(x)br.push(x);}this.bridges=br;
     const T=[],G=rng(7);
     for(let y=this.Y0;y<this.Y1;y+=9)for(let x=this.X0;x<this.X1;x+=9){const p=[x+(G()-.5)*7,y+(G()-.5)*7];const d=wd(p);
-      if(d<5.5||d>70||!inH(p))continue;if(water.some(w=>Math.hypot(p[0]-w[0],p[1]-w[1])<w[2]+4))continue;if(rd(p)<11)continue;if((o.keep||[]).some(k=>Math.hypot(p[0]-k[0],p[1]-k[1])<(k[2]||10)))continue;
+      if(d<5.5||!inH(p))continue;if(water.some(w=>Math.hypot(p[0]-w[0],p[1]-w[1])<w[2]+4))continue;if(rd(p)<11)continue;if((o.keep||[]).some(k=>Math.hypot(p[0]-k[0],p[1]-k[1])<(k[2]||10)))continue;
       T.push([p[0],p[1],.75+G()*.5,Math.floor(G()*3)]);}
-    T.sort((a,b)=>b[1]-a[1]);this.trees=T;
+    T.sort((a,b)=>b[1]-a[1]);this.trees=T.filter(t=>wd(t)>52);
+    {const FR=rng(31),F=[],dW=p=>{let b=rd(p)-7.5;for(const w of water)b=Math.min(b,Math.hypot(p[0]-w[0],p[1]-w[1])-w[2]*1.1);return b;},lc=o.lc||null;
+      for(let y=this.Y0;y<this.Y1;y+=12.5)for(let x=this.X0;x<this.X1;x+=12.5){const p=[x+(FR()-.5)*9,y+(FR()-.5)*9],r=FR(),sc=.78+FR()*.2;
+        if(!inH(p))continue;const d=wd(p);if(d<9||d>58)continue;const dw=dW(p);if(dw<1.5)continue;
+        if((o.keep||[]).some(k=>Math.hypot(p[0]-k[0],p[1]-k[1])<(k[2]||10)+4))continue;
+        let k;if(lc&&Math.hypot(p[0]-lc[0],p[1]-lc[1])<34)k=r<.35?'flower':r<.6?'flower-y':r<.8?'fern':'rhizo-m';
+        else if(dw<7)k=r<.42?'nipah-l':r<.6?'nipah-x':r<.75?'nipah-s':r<.92?'rhizo-m':'rhizo-s';
+        else if(d<12)k=r<.5?'fern':r<.8?'rhizo-s':'avi-s';
+        else if(dw<18)k=r<.45?'rhizo-l':r<.8?'rhizo-m':r<.86?'brug':'avi-m';
+        else k=r<.38?'rhizo-l':r<.46?'brug':r<.62?'rhizo-m':r<.84?'avi-l':'avi-m';
+        F.push([p[0],p[1],k,sc]);}
+      this.forest=F;}
     const R2=rng(8),ff=[];for(let i=0;i<420;i++){const s=segs[Math.floor(R2()*segs.length)],t=R2(),a=R2()*6.28,r=8+R2()*30;ff.push([s[0][0]+(s[1][0]-s[0][0])*t+Math.cos(a)*r,s[0][1]+(s[1][1]-s[0][1])*t+Math.sin(a)*r]);}this.ff=ff;
     this.plane.style.width=(this.X1-this.X0)*B+'px';this.plane.style.height=(this.Y1-this.Y0)*B+'px';this.ringEl.style.width=this.ringEl.style.height=(o.range||20)*2*B+'px';
     this.scene(o.t||'y',o.tide||'high');return this;},
   svg(pal,tide){const o=this.data,X0=this.X0,Y1=this.Y1,w=this.X1-X0,hh=this.Y1-this.Y0;const g=pal.g,wr=tide==='low'?.82:1.1;
     let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${w*B}" height="${hh*B}" viewBox="${f(X0)} ${f(-Y1)} ${f(w)} ${f(hh)}"><defs>`+
-    `<pattern id="mg" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="${g[0]}"/><circle cx="6" cy="7" r="6" fill="${g[1]}"/><circle cx="19" cy="5" r="5" fill="${g[2]}"/><circle cx="14" cy="17" r="7" fill="${g[3]}"/><circle cx="3" cy="22" r="4.5" fill="${g[2]}"/><circle cx="23" cy="21" r="4" fill="${g[1]}"/><circle cx="12" cy="15" r="2.5" fill="${g[4]}" opacity=".7"/><circle cx="17" cy="3" r="2" fill="${g[4]}" opacity=".7"/></pattern>`+
+    `<pattern id="mg" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="${pal.fl[0]}"/><path d="M3 6q6-5 11 1t12-2M1 19q5 4 9-1t9 3 10-2M6 28q4-6 9-2" fill="none" stroke="${pal.fl[2]}" stroke-width=".9" stroke-linecap="round" opacity=".55"/><ellipse cx="21" cy="12" rx="6" ry="3.6" fill="${pal.fl[1]}" opacity=".55"/><ellipse cx="7" cy="24" rx="4.5" ry="2.6" fill="${pal.fl[1]}" opacity=".45"/><circle cx="14" cy="15" r="1.1" fill="${pal.fl[2]}" opacity=".5"/><circle cx="26" cy="25" r=".9" fill="${pal.fl[2]}" opacity=".5"/></pattern>`+
     `<linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pal.w1}"/><stop offset="1" stop-color="${pal.w2}"/></linearGradient>`+
     `<filter id="hz" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter></defs>`+
     `<rect x="${f(X0)}" y="${f(-Y1)}" width="${f(w)}" height="${f(hh)}" fill="${pal.haze}"/><path d="${smooth(o.hull)}" fill="url(#mg)"/>`;
@@ -66,7 +77,12 @@ World.prototype={
       this.mud.forEach((p,i)=>{s+=`<path d="${blob(p[0],p[1],26,300+i)}" fill="${pal.mud[0]}" opacity=".85"/>`;});}
     {const rw=tide==='low'?7:13;this.rivers.forEach(r=>{const d=crPath(r);s+=`<path d="${d}" fill="none" stroke="${pal.mud[0]}" stroke-width="${rw+8}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><path d="${d}" fill="none" stroke="${pal.we}" stroke-width="${rw+1.6}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${pal.w1}" stroke-width="${rw}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${pal.w2}" stroke-width="${rw*.5}" stroke-linecap="round" opacity=".8"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".7" stroke-dasharray="6 9"/>`;});}
     this.water.forEach((q,i)=>{s+=`<path d="${blob(q[0],q[1],q[2]*wr,400+i)}" fill="url(#wg)" stroke="${pal.we}" stroke-width="1.4"/><path d="${blob(q[0],q[1],q[2]*wr*.72,500+i)}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width=".8"/>`;});
-    for(const t of this.trees){const r=4.2*t[2];s+=`<ellipse cx="${f(t[0]+1.6)}" cy="${f(-t[1]+1.4)}" rx="${f(r)}" ry="${f(r*.8)}" fill="${pal.sh}" opacity=".45"/><circle cx="${f(t[0])}" cy="${f(-t[1])}" r="${f(r)}" fill="${pal.tc[t[3]]}"/><circle cx="${f(t[0]-r*.3)}" cy="${f(-t[1]-r*.3)}" r="${f(r*.5)}" fill="${pal.th[t[3]]}" opacity=".8"/>`;}
+    for(const t of this.trees){const r=4.6*t[2],c=pal.tc[t[3]],hl=pal.th[t[3]],x=t[0],y=-t[1],cl=[[-.45,.2,.7],[.45,.25,.68],[0,-.3,.75],[-.1,.45,.55]];
+      s+=`<ellipse cx="${f(x+2)}" cy="${f(y+1.8)}" rx="${f(r*1.2)}" ry="${f(r*.95)}" fill="${pal.sh}" opacity=".4"/>`;
+      for(const q of cl)s+=`<circle cx="${f(x+r*q[0])}" cy="${f(y+r*q[1])}" r="${f(r*q[2]+.45)}" fill="${pal.sh}" opacity=".55"/>`;
+      for(const q of cl)s+=`<circle cx="${f(x+r*q[0])}" cy="${f(y+r*q[1])}" r="${f(r*q[2])}" fill="${c}"/>`;
+      s+=`<circle cx="${f(x-r*.25)}" cy="${f(y-r*.5)}" r="${f(r*.36)}" fill="${hl}" opacity=".8"/><circle cx="${f(x+r*.42)}" cy="${f(y)}" r="${f(r*.24)}" fill="${hl}" opacity=".6"/><circle cx="${f(x-r*.5)}" cy="${f(y+r*.15)}" r="${f(r*.2)}" fill="${hl}" opacity=".5"/>`;}
+    for(const t of this.forest||[]){const r=t[2].startsWith('fern')||t[2]==='nipah-s'?2.6:4.4;s+=`<ellipse cx="${f(t[0]+.8)}" cy="${f(-t[1]+.4)}" rx="${f(r*t[3])}" ry="${f(r*.7*t[3])}" fill="${pal.sh}" opacity=".32"/>`;}
     const wp=o.walks.map(w=>'M'+w.map(p=>f(p[0])+','+f(-p[1])).join(' L')).join('');
     s+=`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${wp}" stroke="${pal.bw[0]}" stroke-width="5.6"/><path d="${wp}" stroke="${pal.bw[1]}" stroke-width="4.2"/><path d="${wp}" stroke="${pal.bw[2]}" stroke-width="4.2" stroke-dasharray=".35 1.5" stroke-linecap="butt"/></g>`;
     for(const b of this.bridges){const [x,y,a]=b,c=Math.cos(a),sn=Math.sin(a),nx=-sn,ny=c,L=9;for(const side of [-2.6,2.6]){const x0=x-c*L+nx*side,y0=y-sn*L+ny*side,x1=x+c*L+nx*side,y1=y+sn*L+ny*side;s+=`<path d="M${f(x0)},${f(-y0)}L${f(x1)},${f(-y1)}" stroke="${pal.bw[0]}" stroke-width=".9" stroke-linecap="round"/>`;for(let k=-3;k<=3;k++){const px=x+c*k*3+nx*side,py=y+sn*k*3+ny*side;s+=`<circle cx="${f(px)}" cy="${f(-py)}" r=".7" fill="${pal.bw[0]}"/>`;}}}
@@ -93,12 +109,19 @@ World.prototype={
     if(moved)this.apply();},
   apply(){const [AX,AY]=this.anchor(),[px,py]=this.plotC(),st=this.plane.style;
     st.left=(AX-px)+'px';st.top=(AY-py)+'px';st.transformOrigin=`${px}px ${py}px`;st.transform=`perspective(${P}px) rotateX(${TH}rad) rotateZ(${this.phi}rad) scale(${this.Z})`;
-    this.sky.style.height=Math.max(80,AY-150)+'px';
+    this.sky.style.height=Math.max(70,Math.round(AY*.42))+'px';
     if(this.ring){const r=(this.ring[0]-this.X0)*B,q=(this.Y1-this.ring[1])*B;this.ringEl.style.transform=`translate(${r}px,${q}px) translate(-50%,-50%)`;}
-    const W=this.size(),zs=Math.max(.7,Math.min(1,this.Z/ZNEAR*1.1));
-    for(const mk of this.markers){const p=this.project(mk.m),e=mk.el;
-      if(!p||p.k<.3||p.x<-120||p.x>W.x+120||p.y<-120||p.y>W.y+160){e.style.display='none';continue;}
-      const k=Math.min(1.25,p.k)*zs;e.style.display='';e.style.transform=`translate(${p.x-mk.ax*k}px,${p.y-mk.ay*k}px) scale(${k})`;e.style.zIndex=String(Math.round(p.y)+(mk.zo||0));}},
+    const W=this.size(),zs=Math.max(.7,Math.min(1,this.Z/ZNEAR*1.1));this.zs=zs;
+    const me=this.tgt?this.project(this.c):null;
+    for(const mk of this.markers){const e=mk.el;
+      if(mk.o.draw){const q=this.project(mk.m);if(!q||q.k<.3||q.x<-260||q.x>W.x+260||q.y<-260||q.y>W.y+300){e.style.display='none';continue;}
+        e.style.display='';e.style.transform='none';e.style.zIndex=String(Math.round(q.y)+(mk.zo||0));e.innerHTML=mk.o.draw((m,h)=>this.prj(m,h),q,zs);continue;}
+      const p=this.project(mk.m);
+      if(!p||p.k<.3||p.x<-120||p.x>W.x+120||p.y<-120||p.y>W.y+160||(mk.o.cull&&Math.hypot(mk.m[0]-this.c[0],mk.m[1]-this.c[1])>mk.o.cull)){e.style.display='none';continue;}
+      const k=Math.min(1.25,p.k)*zs;e.style.display='';e.style.transform=`translate(${p.x-mk.ax*k}px,${p.y-mk.ay*k}px) scale(${k})`;e.style.zIndex=String(Math.round(p.y)+(mk.zo||0));
+      if(mk.o.fade&&me){const x0=p.x-mk.ax*k,y0=p.y-mk.ay*k,w=mk.icon.iconSize[0]*k,h=mk.icon.iconSize[1]*k,hit=p.y>me.y+2&&me.x>x0+w*.12&&me.x<x0+w*.88&&me.y-40>y0&&me.y-60<y0+h*.85;
+        e.style.opacity=hit?'.38':'';}}},
+  prj(m,h){const p=this.project(m);if(!p)return null;const k=Math.min(1.25,p.k)*(this.zs||1);return [p.x,p.y-(h||0)*k,k];},
   follow(m){const prev=this.tgt;this.tgt=m.slice();if(!prev){this.c=m.slice();this.dirty=true;return;}
     const vx=m[0]-(this.lastP?this.lastP[0]:prev[0]),vy=m[1]-(this.lastP?this.lastP[1]:prev[1]);
     if(Math.hypot(vx,vy)>1.5){if(Math.hypot(vx,vy)<80)this.phiT=-Math.PI/2-Math.atan2(-vy,vx);this.lastP=m.slice();}
@@ -113,7 +136,7 @@ Marker.prototype={
       this.el.addEventListener('click',ev=>{ev.stopPropagation();this.fns.forEach(fn=>fn(ev));});}
     this.render();w.spr.appendChild(this.el);w.markers.add(this);if(this.o.follow)w.follow(this.m);w.dirty=true;return this;},
   render(){const ic=this.icon,s=ic.iconSize||[40,40],a=ic.iconAnchor||[s[0]/2,s[1]/2];this.ax=a[0];this.ay=a[1];this.zo=this.o.zIndexOffset||0;
-    if(this.el){this.el.style.width=s[0]+'px';this.el.style.height=s[1]+'px';this.el.innerHTML=ic.html||'';}},
+    if(this.el){if(this.o.draw){this.el.style.width=this.el.style.height='0px';this.el.style.overflow='visible';return;}this.el.style.width=s[0]+'px';this.el.style.height=s[1]+'px';this.el.innerHTML=ic.html||'';}},
   setIcon(ic){this.icon=ic;this.render();if(this.w)this.w.dirty=true;return this;},
   setLatLng(ll){this.m=toM(ll);if(this.w){if(this.o.follow)this.w.follow(this.m);this.w.dirty=true;}return this;},
   on(ev,fn){if(ev==='click')this.fns.push(fn);return this;},
