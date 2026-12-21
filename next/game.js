@@ -409,18 +409,22 @@ function chatter(text,inSeq,at){
   }catch(err){return .4;}
 }
 const CLIP={buf:new Map(),run:0,t:0};
+/* each animal speaks every line in its own voice: voice/<style>/<line>.mp3 */
+const VSTYLE={"purpleheron":"bubbly","littleegret":"bird","chineseegret":"bird","adjutant":"big","nightheron":"bird","striatedheron":"bird","collaredkf":"bird","storkbillkf":"bird","waterhen":"bird","kite":"big","redshank":"bird","swallow":"bird","bulbul":"bird","mudskipper":"critter","fiddler":"critter","mudlobster":"bubbly","archerfish":"bubbly","horseshoe":"big","monitor":"big","firefly":"critter","weaverant":"critter","integret":"bird","cbittern":"bird","nankeen":"bird","wwtern":"bird","marshsand":"bird","moorhen":"bird","seaeagle":"big","beareakf":"bird","btbeeater":"bird","greenpigeon":"bird","sunbird":"bird","tailorbird":"bird","prinia":"bird","magpierobin":"bird","fantail":"bird","bruguiera":"tree"};
+const vkey=id=>{const e=runtime.enc,st=e&&e.sp&&VSTYLE[e.sp.id];return id&&st?st+'/'+id:'';};
 function clipCtx(){if(!AC)return null;const c=SFX.ctx||(SFX.ctx=new AC());if(c.state==='suspended')c.resume();return c;}
 function loadClip(id){if(!id||!AC)return Promise.resolve(null);if(CLIP.buf.has(id))return CLIP.buf.get(id);
   const p=fetch(`voice/${id}.mp3`).then(r=>r.ok?r.arrayBuffer():null).then(ab=>{if(!ab)return null;const c=clipCtx();return new Promise(res=>{try{const pr=c.decodeAudioData(ab,res,()=>res(null));if(pr&&pr.catch)pr.catch(()=>res(null));}catch(e){res(null);}});}).catch(()=>null);
   CLIP.buf.set(id,p);return p;}
-function preloadLines(ids){ids.forEach(id=>loadClip(id));}
+function preloadLines(ids){ids.forEach(id=>loadClip(vkey(id)));}
 function say(seq,wait){
   if(typeof seq==='string')seq=[['',seq]];VOICE.last=seq;if(!voiceOn()||!seq.length)return;
   /* one voice at a time: stop any clip, chatter or phone voice still going before the next line starts */
   if(VOICE.ok){try{speechSynthesis.cancel();}catch(e){}}chatStop();
   if(readMode()||!AC){if(VOICE.ok)readAloud(lineText(seq));return;}
+  seq=seq.filter(x=>x[0]!=='#opts');if(!seq.length)return;
   const run=++CLIP.run;
-  Promise.all(seq.map(x=>loadClip(x[0]))).then(bufs=>{if(run!==CLIP.run)return;const c=clipCtx();
+  Promise.all(seq.map(x=>loadClip(vkey(x[0])))).then(bufs=>{if(run!==CLIP.run)return;const c=clipCtx();
     let t=c.currentTime+(wait||0)/1000+.05;const t0=t;
     seq.forEach(([id,text],i)=>{const b=bufs[i];
       if(b){const src=c.createBufferSource(),g=c.createGain();src.buffer=b;g.gain.value=1;src.connect(g).connect(c.destination);src.start(t);CHAT.nodes.push(src);t+=b.duration+.18;}
@@ -445,7 +449,7 @@ function renderQ(){
   $('answers').innerHTML=e.opts.map((o,i)=>`<button class="ans" data-a="${i}"><span class="al" aria-hidden="true">${'ABCDE'[i]}</span><span class="at">${o}</span></button>`).join('');
   $('qsay').textContent=`Question ${e.i+1} of ${e.n}. Get ${e.pass} right to add it to your field guide.`;
   dots();$('answers').querySelector('button')?.focus();
-  voiceUI();say(seq.concat([['','Is it: '+e.opts.join(', or ')+'?']]),e.i===0?650:0);
+  voiceUI();say(seq.concat([['#opts','Is it: '+e.opts.join(', or ')+'?']]),e.i===0?650:0);
 }
 function answer(i){
   const e=runtime.enc;if(!e||e.state!=='ask')return;
