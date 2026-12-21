@@ -363,19 +363,24 @@ const YAY=()=>pickOne(['Yes! Brilliant! ','Woohoo, you got it! ','Spot on! ','Ya
 const NOPE=()=>pickOne(['Ooh, so close! ','Nearly! ','Good try! ','Not quite, but here\u2019s a fun fact! ']);
 /* ---------- the animal reads its words aloud, with the phone's own voice ---------- */
 const VOICE={ok:typeof window.speechSynthesis!=='undefined'&&typeof window.SpeechSynthesisUtterance!=='undefined',v:null,last:''};
-function pickVoice(){try{const vs=speechSynthesis.getVoices()||[];return vs.find(v=>/^en[-_](MY|SG)/i.test(v.lang))||vs.find(v=>/^en[-_](GB|AU)/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;}catch(e){return null;}}
+function pickVoice(){try{const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^en/i.test(v.lang));if(!vs.length)return null;
+  const score=v=>{const n=v.name||'';let x=0;if(/natural|neural|online|enhanced|premium/i.test(n))x+=6;if(/samantha|karen|tessa|moira|serena|kate|aria|jenny|libby|sonia|natasha|emma|ava|allison|google uk english female|google us english/i.test(n))x+=4;if(/^en[-_](GB|AU|MY|SG|NZ|IE)/i.test(v.lang))x+=1;if(/fred|albert|bad news|bells|boing|bubbles|cellos|deranged|hysterical|organ|trinoids|whisper|zarvox|junior|ralph|grandpa|grandma|rocko|shelley|eddy|reed|sandy|flo/i.test(n))x-=10;if(v.localService===false)x+=1;return x;};
+  return vs.slice().sort((a,b)=>score(b)-score(a))[0];}catch(e){return null;}}
 if(VOICE.ok){VOICE.v=pickVoice();try{speechSynthesis.addEventListener('voiceschanged',()=>{VOICE.v=pickVoice();});}catch(e){}}
 const PITCH={monitor:.7,adjutant:.75,seaeagle:.8,kite:.85,bruguiera:.6,horseshoe:.8,mudlobster:.9,purpleheron:.95,archerfish:1.1,firefly:1.6,sunbird:1.6,prinia:1.55,tailorbird:1.55,fantail:1.5,swallow:1.5,weaverant:1.6,fiddler:1.35,mudskipper:1.3,btbeeater:1.4,magpierobin:1.4,bulbul:1.45,greenpigeon:1.25};
 const voiceOn=()=>VOICE.ok&&S.voice!==false;
 function hush(){if(VOICE.ok){try{speechSynthesis.cancel();}catch(e){}}$('bubble').classList.remove('talk');}
 function say(text){
   VOICE.last=text;if(!voiceOn()||!text)return;
-  const e=runtime.enc,id=e&&e.sp&&e.sp.id;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/\u2019/g,"'"));
-    if(VOICE.v)u.voice=VOICE.v;u.lang=VOICE.v?VOICE.v.lang:'en-GB';
-    u.pitch=Math.min(2,Math.max(1.1,(PITCH[id]||(e&&e.sp.g==='Birds'?1.3:1.15))+.3));u.rate=1.08;
-    u.onstart=()=>$('bubble').classList.add('talk');u.onend=u.onerror=()=>$('bubble').classList.remove('talk');
-    speechSynthesis.speak(u);}catch(err){}
+  const e=runtime.enc,id=e&&e.sp&&e.sp.id,base=Math.min(1.7,Math.max(1.15,(PITCH[id]||(e&&e.sp.g==='Birds'?1.3:1.15))+.2));
+  try{speechSynthesis.cancel();
+    /* speak sentence by sentence, lifting the pitch and pace on the excited ones so it sounds cheerful, not flat */
+    const parts=text.replace(/\u2019/g,"'").match(/[^.!?]+[.!?]*/g)||[text];let n=0;
+    parts.forEach((pt,i)=>{const t=pt.trim();if(!t)return;const u=new SpeechSynthesisUtterance(t);if(VOICE.v)u.voice=VOICE.v;u.lang=VOICE.v?VOICE.v.lang:'en-GB';
+      const ex=/!$/.test(t),q=/\?$/.test(t),opts=/^Is it:/.test(t);
+      u.pitch=Math.min(1.6,base+(ex?.15:q?.08:0)+(i===0&&ex?.05:0));u.rate=opts?1.02:ex?1.15:1.08;u.volume=1;
+      if(n===0)u.onstart=()=>$('bubble').classList.add('talk');n++;u.onend=u.onerror=()=>{if(!speechSynthesis.speaking)$('bubble').classList.remove('talk');};
+      speechSynthesis.speak(u);});}catch(err){}
 }
 function voiceUI(){const b=$('voiceBtn');if(!b)return;b.hidden=!VOICE.ok;const on=voiceOn();b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Animal voice on':'Animal voice off');b.classList.toggle('off',!on);}
 function renderQ(){
