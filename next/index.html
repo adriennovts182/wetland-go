@@ -14,7 +14,7 @@
 <meta name="description" content="A GPS wildlife game at Kota Kinabalu Wetland, Sabah. Walk the boardwalk, meet real animals and answer their questions to fill your field guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="next/style.css?v=1797909335">
+<link rel="stylesheet" href="next/style.css?v=1797909492">
 </head>
 <body class="game">
 <div id="splash" role="status" aria-live="polite">
@@ -134,7 +134,7 @@
     <div class="eaform">
       <label>Animal<select id="eaSp"></select></label>
       <label>Level<select id="eaLvl"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label>
-      <label>Starts<select id="eaStart"><option value="0" selected>Now</option><option value="5">In 5 minutes</option><option value="15">In 15 minutes</option><option value="30">In 30 minutes</option><option value="60">In 1 hour</option><option value="180">In 3 hours</option><option value="1440">Tomorrow, same time</option></select></label>
+      <label>Starts<select id="eaStart"><option value="keep" hidden>Keep the same start time</option><option value="0" selected>Now</option><option value="5">In 5 minutes</option><option value="15">In 15 minutes</option><option value="30">In 30 minutes</option><option value="60">In 1 hour</option><option value="180">In 3 hours</option><option value="1440">Tomorrow, same time</option></select></label>
       <label>On the map for (minutes)<input id="eaMins" type="number" min="1" max="180" value="10"></label>
       <label>Questions<input id="eaQn" type="number" min="3" max="15" value="10"></label>
       <label>Right answers needed<input id="eaPass" type="number" min="1" max="15" value="10"></label>
@@ -142,6 +142,7 @@
       <label>Tries per player (0 for no limit)<input id="eaTries" type="number" min="0" max="10" value="0"></label>
       <p class="muted">If a player fails, the animal runs off and hides somewhere else on the map, and they can look for it again while tries are left.</p>
       <button class="next" id="eaGo">Release it for everyone</button>
+      <button class="ghost" id="eaCancel" hidden>Stop editing</button>
     </div>
     <div class="sec"><h3>Released by an admin</h3><div id="eaList"></div></div>
   </div>
@@ -180,13 +181,13 @@
 <div class="evbar" id="evbar" role="status" hidden></div>
 <div id="toast" role="status"></div>
 
-<script src="world.js?v=1797909335"></script>
-<script src="config.js?v=1797909335"></script>
-<script src="art.js?v=1797909335"></script>
-<script src="art-birds.js?v=1797909335"></script>
-<script src="data.js?v=1797909335"></script>
-<script src="leaderboard.js?v=1797909335"></script>
-<script src="real.js?v=1797909335"></script>
-<script src="next/game.js?v=1797909335"></script>
+<script src="world.js?v=1797909492"></script>
+<script src="config.js?v=1797909492"></script>
+<script src="art.js?v=1797909492"></script>
+<script src="art-birds.js?v=1797909492"></script>
+<script src="data.js?v=1797909492"></script>
+<script src="leaderboard.js?v=1797909492"></script>
+<script src="real.js?v=1797909492"></script>
+<script src="next/game.js?v=1797909492"></script>
 </body>
 </html>

@@ -511,3 +511,4 @@ body.admin #mode{background:#7a3fb8;color:#fff}
 .eaform select,.eaform input{font:inherit;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink)}
 .eaform .muted,.eaform .next{grid-column:1/-1}
 .earow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.earow span{display:block;font-size:13px;color:var(--soft)}
+.eabtns{display:flex;gap:6px}.eaform .ghost{grid-column:1/-1}

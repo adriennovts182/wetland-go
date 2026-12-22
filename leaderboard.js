@@ -61,6 +61,7 @@ LB.useResetCode=async function(name,code,pw){await LB.init();const {data,error}=
 /* special animals an admin released: everyone reads them, only admins add or end them (checked in Supabase) */
 LB.listEvents=async function(){await LB.init();const since=new Date(Date.now()-864e5).toISOString();const {data,error}=await LB.client.from('events').select('id,sp,lvl,start_at,mins,qn,qsec,pass,tries').gte('start_at',since).order('start_at');if(error)throw error;return data||[];};
 LB.releaseEvent=async function(a){await LB.init();const {error}=await LB.client.rpc('release_event',a);if(error)throw error;};
+LB.updateEvent=async function(a){await LB.init();const {error}=await LB.client.rpc('update_event',a);if(error)throw error;};
 LB.endEvent=async function(id){await LB.init();const {error}=await LB.client.rpc('end_event',{p_id:id});if(error)throw error;};
 /* public game profile: field guide, levels and stage team only, never login details */
 LB.saveProfile=async function(prof){await LB.init();const {error}=await LB.client.from('leaderboard').update({profile:prof}).eq('id',LB.user.id);if(error)throw error;};

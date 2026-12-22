@@ -101,6 +101,14 @@ begin
     returning id into nid;
   return nid;
 end $$;
+create or replace function public.update_event(p_id uuid, p_sp text, p_lvl int, p_start timestamptz, p_mins int, p_qn int, p_qsec int, p_pass int, p_tries int)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'admins only'; end if;
+  update public.events set sp = p_sp, lvl = p_lvl, start_at = coalesce(p_start, start_at), mins = p_mins, qn = p_qn, qsec = p_qsec,
+    pass = least(p_pass, p_qn), tries = coalesce(p_tries, 0) where id = p_id;
+  return found;
+end $$;
 create or replace function public.end_event(p_id uuid) returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
@@ -108,5 +116,5 @@ begin
   delete from public.events where id = p_id;
   return true;
 end $$;
-revoke all on function public.release_event(text, int, timestamptz, int, int, int, int, int), public.end_event(uuid) from public, anon;
-grant execute on function public.release_event(text, int, timestamptz, int, int, int, int, int), public.end_event(uuid) to authenticated;
+revoke all on function public.release_event(text, int, timestamptz, int, int, int, int, int), public.update_event(uuid, text, int, timestamptz, int, int, int, int, int), public.end_event(uuid) from public, anon;
+grant execute on function public.release_event(text, int, timestamptz, int, int, int, int, int), public.update_event(uuid, text, int, timestamptz, int, int, int, int, int), public.end_event(uuid) to authenticated;

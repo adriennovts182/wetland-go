@@ -811,7 +811,7 @@ $('giftBtn').addEventListener('click',()=>{const v=$('giftCode').value;if(!v.tri
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
 $('evAdminBtn').addEventListener('click',()=>{$('ranger').classList.remove('on');evAdminOpen();});
-$('evAdmin').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='closeEvAdmin')$('evAdmin').classList.remove('on');else if(b.id==='eaGo')evAdminRelease();
+$('evAdmin').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='closeEvAdmin')$('evAdmin').classList.remove('on');else if(b.id==='eaGo')evAdminRelease();else if(b.id==='eaCancel')evAdminEdit(null);else if(b.dataset.edit){evAdminEdit(b.dataset.edit);if($('eaSp').scrollIntoView)$('eaSp').scrollIntoView({block:'center'});}
   else if(b.dataset.end){b.disabled=true;try{await LB.endEvent(b.dataset.end);await loadEvents();evTick(Date.now());toast('Done. It\u2019s gone from the map for everyone.');}catch(e){toast('Couldn\u2019t end it: '+LB.why(e));b.disabled=false;}}});
 $('eaQn').addEventListener('input',()=>{$('eaPass').max=$('eaQn').value;if(+$('eaPass').value>+$('eaQn').value)$('eaPass').value=$('eaQn').value;});
 $('ggGo').addEventListener('click',()=>{runtime.gps!=null&&navigator.geolocation&&navigator.geolocation.clearWatch(runtime.gps);runtime.gps=null;useGPS();if(runtime.gps!=null)gpsGate('wait');});
@@ -1013,15 +1013,20 @@ function loadEvents(){const db=(LB.enabled&&LB.listEvents)?LB.listEvents().catch
 /* ---------- admin: release a special animal for everyone (saved in Supabase, admins only) ---------- */
 function evAdminOpen(){if(!ADMIN.on)return;const o=$('evAdmin');if(!o)return;
   $('eaSp').innerHTML=SP.filter(s=>s.z[0]!=='fixed').map(s=>`<option value="${s.id}">${esc(s.n)} (${esc(s.tier)})</option>`).join('');
-  o.classList.add('on');evAdminList();}
+  evAdminEdit(null);o.classList.add('on');evAdminList();}
+/* editing a released animal fills the same form; Starts becomes "keep the time" unless changed */
+function evAdminEdit(id){const x=id&&(EV.db||[]).find(r=>String(r.id)===String(id));EV.edit=x?x.id:null;
+  if(x){$('eaSp').value=x.sp;$('eaLvl').value=String(x.lvl);$('eaMins').value=x.mins;$('eaQn').value=x.qn;$('eaPass').value=x.pass;$('eaQsec').value=x.qsec;$('eaTries').value=x.tries;$('eaStart').value='keep';}
+  {const k=$('eaStart').querySelector&&$('eaStart').querySelector('option[value="keep"]');if(k)k.hidden=!x;}
+  if(!x&&$('eaStart').value==='keep')$('eaStart').value='0';$('eaGo').textContent=x?'Save changes':'Release it for everyone';$('eaCancel').hidden=!x;$('eaTitle').textContent=x?`Edit the ${(byId[x.sp]||{n:'animal'}).n.toLowerCase()}`:'Release a special animal';}
 function evAdminList(){const now=Date.now(),l=(EV.db||[]).filter(x=>Date.parse(x.start_at)+x.mins*60e3>now).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
-  $('eaList').innerHTML=l.length?l.map(x=>{const a=Date.parse(x.start_at),on=a<=now;return `<div class="earow"><div><b>Level ${x.lvl} ${esc((byId[x.sp]||{n:x.sp}).n.toLowerCase())}</b><span>${on?'On the map now':'Starts '+new Date(a).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})}, ${x.mins} min \u00b7 ${x.qn} questions, ${x.pass} to pass, ${x.qsec?x.qsec+' s each':'no timer'}, ${x.tries?x.tries+' tr'+(x.tries>1?'ies':'y'):'unlimited tries'}</span></div><button class="ghost" data-end="${esc(x.id)}">${on?'End now':'Cancel'}</button></div>`;}).join(''):'<p class="muted">No animals released by an admin right now.</p>';}
+  $('eaList').innerHTML=l.length?l.map(x=>{const a=Date.parse(x.start_at),on=a<=now;return `<div class="earow"><div><b>Level ${x.lvl} ${esc((byId[x.sp]||{n:x.sp}).n.toLowerCase())}</b><span>${on?'On the map now':'Starts '+new Date(a).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})}, ${x.mins} min \u00b7 ${x.qn} questions, ${x.pass} to pass, ${x.qsec?x.qsec+' s each':'no timer'}, ${x.tries?x.tries+' tr'+(x.tries>1?'ies':'y'):'unlimited tries'}</span></div><div class="eabtns"><button class="ghost" data-edit="${esc(x.id)}">Edit</button><button class="ghost" data-end="${esc(x.id)}">${on?'End now':'Cancel'}</button></div></div>`;}).join(''):'<p class="muted">No animals released by an admin right now.</p>';}
 async function evAdminRelease(){const g=id=>$(id).value,num=(id,lo,hi)=>Math.max(lo,Math.min(hi,parseInt(g(id),10)||0));
-  const sp=g('eaSp'),lvl=num('eaLvl',1,5),mins=num('eaMins',1,180),qn=num('eaQn',3,15),qsec=num('eaQsec',0,60),pass=Math.min(qn,num('eaPass',1,15)),tries=num('eaTries',0,10),wait=num('eaStart',0,10080);
-  if(!byId[sp])return;const start=new Date(Date.now()+wait*60e3).toISOString();$('eaGo').disabled=true;
-  try{await LB.releaseEvent({p_sp:sp,p_lvl:lvl,p_start:start,p_mins:mins,p_qn:qn,p_qsec:qsec,p_pass:pass,p_tries:tries});await loadEvents();
-    toast(`Released a level ${lvl} ${byId[sp].n.toLowerCase()} for ${mins} minutes${wait?`, starting in ${wait} minutes`:''}. Everyone will see it.`);evTick(Date.now());}
-  catch(e){toast('Couldn\u2019t release it: '+LB.why(e));}$('eaGo').disabled=false;}
+  const sp=g('eaSp'),lvl=num('eaLvl',1,5),mins=num('eaMins',1,180),qn=num('eaQn',3,15),qsec=num('eaQsec',0,60),pass=Math.min(qn,num('eaPass',1,15)),tries=num('eaTries',0,10),keep=g('eaStart')==='keep',wait=keep?0:num('eaStart',0,10080);
+  if(!byId[sp])return;const start=keep?null:new Date(Date.now()+wait*60e3).toISOString(),args={p_sp:sp,p_lvl:lvl,p_start:start,p_mins:mins,p_qn:qn,p_qsec:qsec,p_pass:pass,p_tries:tries};$('eaGo').disabled=true;
+  try{if(EV.edit){await LB.updateEvent({p_id:EV.edit,...args});evAdminEdit(null);await loadEvents();toast(`Saved. Everyone gets the new settings within a minute.`);}
+    else{args.p_start=start||new Date().toISOString();await LB.releaseEvent(args);await loadEvents();toast(`Released a level ${lvl} ${byId[sp].n.toLowerCase()} for ${mins} minutes${wait?`, starting in ${wait} minutes`:''}. Everyone will see it.`);}evTick(Date.now());}
+  catch(e){toast((EV.edit?'Couldn\u2019t save it: ':'Couldn\u2019t release it: ')+LB.why(e));}$('eaGo').disabled=false;}
 
 /* a repeating entry like {"repeat":{"days":[6,0],"times":["09:00","17:00"],"tz":8,"mins":15,"rotate":["monitor","seaeagle"]}} becomes real events for the coming week */
 function expandEvents(raw,now){const out=[];
