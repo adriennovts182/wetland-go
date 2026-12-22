@@ -562,6 +562,13 @@ function claimGift(code,fromUi){
   const prev=S.found[g.sp];S.found[g.sp]={...(prev||{}),lvl:Math.max(g.lvl,prev?.lvl||0),stars:Math.max(3,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now()};
   S.gifts.push(code);delete S.pendGift;save();clear();syncScore();try{rankUI();panel();if($('guide').classList.contains('on'))openGuide();if($('ranger').classList.contains('on'))renderRanger();}catch(e){}
   toast(`Gift added: ${byId[g.sp].n} level ${g.lvl} is in your field guide.`);}
+/* gift packs made by an admin in Supabase, locked to one ranger's login */
+async function claimPack(code){if(!LB.enabled||LB.isAnon()){toast('Log in first, then type the gift pack code.');return;}
+  try{const a=await LB.claimGiftPack(code);if(!a||typeof a!=='object'){toast('That gift pack code doesn\u2019t work for this ranger. It works once, only on the login it was made for.');return;}
+    const now=Date.now();let n=0;for(const [id,l] of Object.entries(a)){if(!byId[id])continue;const lv=Math.max(1,Math.min(5,l|0)),prev=S.found[id];
+      S.found[id]={...(prev||{}),lvl:Math.max(lv,prev?.lvl||0),stars:Math.max(2,prev?.stars||0),n:Math.max(1,prev?.n||0),t:prev?.t||now,at:now};if(S.gone)delete S.gone[id];n++;}
+    save();syncScore();try{rankUI();panel();if($('ranger').classList.contains('on'))renderRanger();}catch(e){}sfx('rank');toast(`Gift pack added: ${n} animal${n===1?' is':'s are'} back in your field guide.`);}
+  catch(e){toast('Couldn\u2019t open the gift pack: '+LB.why(e));}}
 function syncScore(){if(!LB.enabled||!S.nickLocked)return;LB.submit(myRow()).catch(e=>console.error('Score sync failed',e));saveProfileSoon();}
 async function renderLB(){
   const box=$('lbox'),n=Object.keys(S.found).length,sc=W.score(S);
@@ -807,7 +814,7 @@ $('board').addEventListener('click',ev=>{const r=ev.target.closest('[data-pid]')
 $('closeProfile').addEventListener('click',()=>$('profile').classList.remove('on'));
 $('shareMe').addEventListener('change',ev=>{S.share=ev.target.checked;save();peersShare(true);toast(S.share?'Other rangers can see you on the map.':'You\u2019re hidden from other rangers.');});
 $('logOut').addEventListener('click',async()=>{try{if(PEERS.ch)PEERS.ch.untrack();}catch(e){}try{await LB.signOut();}catch(e){}S.nickLocked=false;S.nick='';save();location.reload();});
-$('giftBtn').addEventListener('click',()=>{const v=$('giftCode').value;if(!v.trim()){toast('Type or paste a gift code first.');return;}claimGift(v,true);$('giftCode').value='';});
+$('giftBtn').addEventListener('click',()=>{const v=$('giftCode').value;if(!v.trim()){toast('Type or paste a gift code first.');return;}if(/^\s*pack-/i.test(v)){claimPack(v);$('giftCode').value='';return;}claimGift(v,true);$('giftCode').value='';});
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
 $('evAdminBtn').addEventListener('click',()=>{$('ranger').classList.remove('on');evAdminOpen();});
@@ -862,12 +869,16 @@ async function openProfile(id){const o=$('profile');if(!o)return;$('pfBody').inn
       ${pr.team&&pr.team.length?`<div class="sec"><h3>Bakau Stage team</h3><div class="pfteam">${pr.team.map(([sp,l])=>byId[sp]?`<span>${esc(byId[sp].n)} Lv ${esc(l)}</span>`:'').join('')}</div></div>`:''}
       ${fresh?`<div class="sec"><p class="muted">${esc(r.nickname)} hasn\u2019t played since profiles were added, so their field guide and badges will show here after their next game.</p></div>`:''}<div class="sec"${fresh?' hidden':''}><h3>Field guide</h3>${ids.length?`<div class="pfgrid">${ids.map(id=>{const [l,st,nm]=f[id];return `<div class="pfc t-${String(byId[id].tier).toLowerCase().replace(/ /g,'-')}"><div class="pfa">${A[id]?A[id]():''}</div><b>${esc(nm||byId[id].n)}</b><span>Lv ${esc(l)} ${'\u2605'.repeat(Math.min(3,st|0))}</span></div>`;}).join('')}</div>`:'<p class="muted">No animals shared yet.</p>'}</div>
       <div class="sec"${fresh?' hidden':''}><h3>Badges</h3><p class="muted">${(pr.b||[]).length} earned \u00b7 ${esc(pr.q||0)} quizzes passed \u00b7 ${esc(pr.w||0)} m walked</p></div>`;
-    if(ADMIN.on&&id!==PEERS.key&&(!LB.user||id!==LB.user.id)){const sec=document.createElement('div');sec.className='sec adminbox';sec.innerHTML='<h3>Admin</h3><p class="muted" id="pfBan">Checking ban status\u2026</p><button class="ghost" id="pfBanBtn" hidden></button><button class="ghost" id="pfReset">Reset login</button><p class="muted" id="pfResetMsg"></p>';$('pfBody').appendChild(sec);
+    if(ADMIN.on&&id!==PEERS.key&&(!LB.user||id!==LB.user.id)){const sec=document.createElement('div');sec.className='sec adminbox';sec.innerHTML='<h3>Admin</h3><p class="muted" id="pfBan">Checking ban status\u2026</p><button class="ghost" id="pfBanBtn" hidden></button><button class="ghost" id="pfReset">Reset login</button><p class="muted" id="pfResetMsg"></p><button class="ghost" id="pfPack">Make a gift pack of their animals</button><p class="muted" id="pfPackMsg"></p>';$('pfBody').appendChild(sec);
       const show=st=>{$('pfBan').textContent=st?`Banned: ${st.reason||'no reason given'}.`:'Not banned.';const b=$('pfBanBtn');b.hidden=false;b.textContent=st?'Lift ban':'Ban this ranger';b.dataset.arm='';
         b.onclick=async()=>{if(!st&&!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to ban '+r.nickname;return;}b.disabled=true;try{if(st)await LB.unban(id);else await LB.ban(id,'Banned by an admin');show(await LB.banStatus(id));toast(st?`Lifted the ban on ${r.nickname}.`:`${r.nickname} is banned.`);}catch(e){toast('Couldn\u2019t change the ban: '+LB.why(e));}b.disabled=false;};};
       {const rb=$('pfReset');rb.onclick=async()=>{if(!rb.dataset.arm){rb.dataset.arm='1';rb.textContent='Tap again to reset '+r.nickname+'\u2019s login';$('pfResetMsg').textContent='Their old password will stop working and they\u2019ll be logged out. Their name, animals and points stay.';return;}
         rb.disabled=true;try{const code=await LB.resetLogin(id);$('pfResetMsg').innerHTML=`Reset code for ${esc(r.nickname)}: <b class="rcode">${esc(code)}</b><br>Give it to them in person. On the login screen they tap Got a reset code and choose their own new password. It works once, for 24 hours.`;rb.textContent='Make a new reset code';}
         catch(e){const m=LB.why(e);$('pfResetMsg').innerHTML=`<b class="rerr">Couldn\u2019t reset the login.</b> ${/could not find the function|reset_login/i.test(m)?'Run supabase-admin.sql in Supabase first, then try again.':esc(m)}`;rb.textContent='Reset login';}rb.dataset.arm='';rb.disabled=false;};}
+      {const pb=$('pfPack');pb.onclick=async()=>{pb.disabled=true;try{const g=await LB.makeGiftPack(id);const a=(g&&g.animals)||{},ids=Object.keys(a).filter(k=>byId[k]);
+          if(!g||!g.code||!ids.length)$('pfPackMsg').textContent=`Supabase has no record of ${r.nickname}\u2019s animals, in their cloud save or their profile, so there\u2019s nothing to put in a pack.`;
+          else $('pfPackMsg').innerHTML=`Gift pack for ${esc(r.nickname)}: <b class="rcode">${esc(g.code)}</b><br>${ids.length} animal${ids.length>1?'s':''}: ${ids.map(k=>`${esc(byId[k].n)} Lv ${a[k]|0}`).join(', ')}.<br>Give the code to them in person. They type it in Gift code on their ranger card while logged in. Only their login can use it, once, within 30 days.`;}
+        catch(e){const m=LB.why(e);$('pfPackMsg').innerHTML=`<b class="rerr">Couldn\u2019t make the gift pack.</b> ${/could not find the function/i.test(m)?'Run supabase-admin.sql in Supabase first, then try again.':esc(m)}`;}pb.disabled=false;};}
       LB.banStatus(id).then(show).catch(e=>{$('pfBan').textContent='Couldn\u2019t check the ban: '+LB.why(e);});}
     const tb=$('pfTrade');if(tb)tb.onclick=()=>{if(!peerNear(id)){toast(`Stand within ${TR.near} m of ${r.nickname} to trade.`);return;}$('profile').classList.remove('on');openTrade(id,r.nickname,f);};}
   catch(e){$('pfBody').innerHTML=`<p class="muted">Couldn\u2019t load this profile: ${esc(LB.why(e))}</p>`;}}
