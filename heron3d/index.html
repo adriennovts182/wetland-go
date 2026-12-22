@@ -5,25 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wetland Go: 3D purple heron (test)</title>
 <style>
-  html,body{margin:0;height:100%;background:#cfe8dc;font-family:"Baloo 2",system-ui,sans-serif;color:#143228;overflow:hidden}
+  html,body{margin:0;height:100%;background:#bfdccf;font-family:"Baloo 2",system-ui,sans-serif;color:#143228;overflow:hidden}
   #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  .top{position:fixed;left:0;right:0;top:0;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+  .top{position:fixed;left:0;right:0;top:0;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none;flex-wrap:wrap}
   .top b{font-size:20px;background:#ffffffd9;padding:4px 12px;border-radius:999px}
   .top span{font-size:13px;background:#ffffffd9;padding:4px 10px;border-radius:999px}
   .bar{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
   .bar button{font:700 16px/1 inherit;font-family:inherit;padding:12px 16px;border-radius:999px;border:0;background:#2f8f6a;color:#fff;box-shadow:0 4px 0 #1f6b4c;cursor:pointer}
   .bar button.on{background:#f2b93b;color:#3d2a00;box-shadow:0 4px 0 #b07e14}
   #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;padding:12px 16px;border-radius:14px;display:none}
+  #old{pointer-events:auto;color:#143228}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="A 3D purple heron standing in shallow water"></canvas>
-<div class="top"><b>Purple heron in 3D</b><span>Drag to turn it, pinch or scroll to zoom</span></div>
+<div class="top"><b>Purple heron in 3D</b><span>Drag to turn it, pinch or scroll to zoom · <a id="old" href="simple.html">simple version</a></span></div>
 <div class="bar">
   <button data-a="idle" class="on">Stand</button>
   <button data-a="walk">Walk</button>
   <button data-a="strike">Catch a fish</button>
-  <button data-a="flap">Flap</button>
+  <button data-a="fly">Fly</button>
+  <button data-a="stretch">Stretch</button>
 </div>
 <div id="msg">This browser can't show 3D graphics.</div>
 <script type="importmap">
@@ -32,159 +34,340 @@
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
+/* ================= renderer, camera, light ================= */
 const canvas=document.getElementById('c');
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true});}catch(e){document.getElementById('msg').style.display='block';throw e;}
-renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#cfe8dc');scene.fog=new THREE.Fog('#cfe8dc',14,30);
-const camera=new THREE.PerspectiveCamera(38,1,0.1,100);camera.position.set(5.2,3.4,6.4);
-const controls=new OrbitControls(camera,canvas);controls.target.set(0,1.7,0);controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=14;controls.maxPolarAngle=Math.PI*0.49;controls.enablePan=false;
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog('#bcd9cc',16,42);
+try{const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;}catch(e){}
+const camera=new THREE.PerspectiveCamera(36,1,0.05,120);camera.position.set(4.6,2.9,5.6);
+const controls=new OrbitControls(camera,canvas);controls.target.set(0,1.75,0.2);controls.enableDamping=true;
+controls.minDistance=1.6;controls.maxDistance=16;controls.maxPolarAngle=Math.PI*0.495;controls.enablePan=false;
 
-/* light: soft sky, warm sun */
-scene.add(new THREE.HemisphereLight('#e8f6ff','#5d7a4a',1.15));
-const sun=new THREE.DirectionalLight('#fff3dc',2.2);sun.position.set(4,8,3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:20});scene.add(sun);
+scene.add(new THREE.HemisphereLight('#eaf6ff','#4f6b3e',0.75));
+const sun=new THREE.DirectionalLight('#fff0d6',2.6);sun.position.set(5,9,4);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:1,far:30});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;scene.add(sun);
+const rim=new THREE.DirectionalLight('#cfe6ff',0.9);rim.position.set(-6,4,-5);scene.add(rim);
 
-/* materials: flat shaded for the low-poly look */
-const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:.85,metalness:0,...o});
-const C={back:M('#8d89ad'),wing:M('#7c78a0'),wingTip:M('#4a4666'),chest:M('#a8532f'),neck:M('#c06a3c'),stripe:M('#2b2633'),cap:M('#24212c'),cheek:M('#d98a55'),bill:M('#e0ac3c'),billTip:M('#7a5a1e'),leg:M('#d9b44a'),eyeW:M('#fffdf6'),eyeB:M('#14121a'),plume:M('#2b2633'),belly:M('#6e3526')};
+/* sky: a soft gradient dome */
+{const g=new THREE.SphereGeometry(60,32,16),c=[],top=new THREE.Color('#8fc3e0'),mid=new THREE.Color('#d6ecf0'),low=new THREE.Color('#bcd9cc');
+ const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/60;const col=y>0.15?mid.clone().lerp(top,Math.min(1,(y-0.15)/0.7)):low.clone().lerp(mid,Math.max(0,(y+0.05)/0.2));c.push(col.r,col.g,col.b);}
+ g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false})));}
 
-/* low-poly round shape */
-const blob=(r,detail=1)=>new THREE.IcosahedronGeometry(r,detail);
-function mesh(g,m,parent,pos,scale,rot){const o=new THREE.Mesh(g,m);o.castShadow=true;o.receiveShadow=true;if(pos)o.position.set(...pos);if(scale)o.scale.set(...scale);if(rot)o.rotation.set(...rot);parent.add(o);return o;}
+/* ================= helpers ================= */
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const col=h=>new THREE.Color(h);
 function pivot(parent,pos){const g=new THREE.Group();if(pos)g.position.set(...pos);parent.add(g);return g;}
+function add(geo,mat,parent,pos,scale,rot){const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;if(pos)m.position.set(...pos);if(scale)m.scale.set(...scale);if(rot)m.rotation.set(...rot);parent.add(m);return m;}
+function paint(geo,fn){const p=geo.attributes.position,c=new Float32Array(p.count*3),v=V(),o=col('#fff');for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);fn(v,o,i);c[i*3]=o.r;c[i*3+1]=o.g;c[i*3+2]=o.b;}geo.setAttribute('color',new THREE.BufferAttribute(c,3));return geo;}
+const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const lerp=(a,b,k)=>a+(b-a)*k;
+// a tiny value noise for feather streaks
+const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);};
 
-/* ---------- the heron (faces +z) ---------- */
+/* materials: soft feathers with a little sheen, glossy bill, legs and eyes */
+const feather=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.78,metalness:0,sheen:.55,sheenRoughness:.55,sheenColor:col('#d8cfee'),side:THREE.DoubleSide});
+const featherSolid=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.8,metalness:0,sheen:.5,sheenRoughness:.6,sheenColor:col('#e6d6c8')});
+const billMat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.35,clearcoat:.6,clearcoatRoughness:.3});
+const legMat=new THREE.MeshPhysicalMaterial({color:'#c99f3c',roughness:.5,clearcoat:.25,clearcoatRoughness:.5});
+const clawMat=new THREE.MeshStandardMaterial({color:'#2c2519',roughness:.4});
+const irisMat=new THREE.MeshPhysicalMaterial({color:'#f3c62e',roughness:.2,clearcoat:1,clearcoatRoughness:.05,emissive:'#3a2a00',emissiveIntensity:.25});
+const pupilMat=new THREE.MeshPhysicalMaterial({color:'#08070a',roughness:.1,clearcoat:1});
+const glintMat=new THREE.MeshBasicMaterial({color:'#ffffff'});
+
+/* plumage colours */
+const P={grey:col('#8a8aa6'),greyD:col('#5f5f7e'),slate:col('#3b3a52'),chest:col('#9a4428'),chestn:col('#b95f30'),maroon:col('#5a2420'),cream:col('#ecd9b8'),black:col('#1a1820'),buff:col('#b08e70'),belly:col('#2d2230')};
+
+/* ================= the heron (faces +z, stands at the origin) ================= */
 const heron=new THREE.Group();scene.add(heron);
-const bodyP=pivot(heron,[0,1.75,0]);                       // moves for breathing, bobbing and flying
-const body=mesh(blob(0.62,1),C.back,bodyP,[0,0,0],[0.85,0.78,1.35],[0.18,0,0]);
-mesh(blob(0.5,1),C.belly,bodyP,[0,-0.2,0.25],[0.78,0.6,1.0],[0.3,0,0]);
-mesh(blob(0.42,1),C.chest,bodyP,[0,0.12,0.62],[0.78,0.85,0.7]);
-// tail
-mesh(new THREE.ConeGeometry(0.28,0.7,6),C.wingTip,bodyP,[0,-0.05,-0.85],[1,1,0.45],[-Math.PI/2-0.25,0,0]);
-// wings: pivot at the shoulder so they can open
+const bodyP=pivot(heron,[0,1.72,0]);
+const torso=pivot(bodyP);   // tilts a little when it walks or flies
+
+/* body: an egg shape, fuller at the chest, tapering to the tail */
+{const g=new THREE.SphereGeometry(1,56,40);const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   const front=smooth(-1,1,z);                         // 0 at tail, 1 at chest
+   const w=0.25+0.11*Math.sin(front*Math.PI*0.95);      // width along the body
+   const h=0.25+0.08*Math.sin(front*Math.PI*0.9)+0.04*front;
+   x*=w;y=y*h+(1-front)*0.06;z=z*0.78;
+   if(y<0)y*=1.05+0.1*front;                            // a round belly
+   p.setXYZ(i,x,y,z);}
+ g.computeVertexNormals();
+ paint(g,(v,o)=>{const top=smooth(-0.04,0.16,v.y),fr=smooth(0.25,0.7,v.z),side=Math.abs(v.x)/0.36;
+   o.copy(P.belly).lerp(P.maroon,smooth(-0.3,-0.1,v.y));      // dark belly, maroon flanks
+   o.lerp(P.chest,fr*smooth(-0.35,0.0,v.y));                  // chestnut breast
+   o.lerp(P.grey,top*(1-fr*0.7));                             // grey back
+   const n=hash(Math.round(v.x*40),Math.round(v.z*30));if(top>0.5)o.multiplyScalar(0.92+n*0.16); // feather texture
+ });
+ const b=add(g,featherSolid,torso,[0,0,0],null,[-0.12,0,0]);}
+
+/* ---------- tail: a small fan of grey feathers ---------- */
+function featherGeo(len,wid,tint,tip){const s=new THREE.Shape();s.moveTo(0,0);s.bezierCurveTo(wid*0.6,len*0.05,wid*0.55,len*0.6,wid*0.18,len*0.92);s.quadraticCurveTo(0,len*1.02,-wid*0.18,len*0.92);s.bezierCurveTo(-wid*0.55,len*0.6,-wid*0.6,len*0.05,0,0);
+  const g=new THREE.ShapeGeometry(s,10);
+  return paint(g,(v,o)=>{const t=v.y/len;o.copy(tint).lerp(tip||tint,smooth(0.45,1,t));if(Math.abs(v.x)<wid*0.04)o.multiplyScalar(0.78);});}   // darker shaft line
+function basisQuat(dir,normal){const y=dir.clone().normalize(),z=normal.clone().sub(y.clone().multiplyScalar(normal.dot(y))).normalize(),x=y.clone().cross(z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));}
+{const tail=pivot(torso,[0,0.05,-0.7]);
+ for(let i=0;i<9;i++){const a=(i-4)*0.11;const f=new THREE.Mesh(featherGeo(0.42,0.11,P.greyD,P.slate),feather);f.castShadow=true;
+   f.quaternion.copy(basisQuat(V(Math.sin(a),-0.22,-Math.cos(a)),V(0,1,0)));f.position.set(Math.sin(a)*0.05,0.01*Math.abs(i-4),0);tail.add(f);}}
+
+/* ---------- back plumes: long chestnut-buff scapulars over the folded wings ---------- */
+const plumes=[];
+for(let i=0;i<8;i++){const s=i%2?1:-1,k=Math.floor(i/2);const f=new THREE.Mesh(featherGeo(0.62-k*0.06,0.07,P.buff,col('#7a5c4a')),feather);f.castShadow=true;
+  const base=pivot(torso,[s*(0.05+k*0.05),0.38-k*0.02,0.12-k*0.07]);base.add(f);
+  f.quaternion.copy(basisQuat(V(s*0.14,-0.22,-1),V(s*0.3,1,0)));plumes.push(base);}
+
+/* ---------- breast plumes: long thin strands hanging from the lower neck ---------- */
+const breast=[];
+for(let i=0;i<9;i++){const a=(i-4)*0.13;const f=new THREE.Mesh(featherGeo(0.5,0.05,P.chestn,P.maroon),feather);f.castShadow=true;
+  const base=pivot(torso,[Math.sin(a)*0.16,0.2,0.62+Math.cos(a)*0.02]);base.add(f);f.quaternion.copy(basisQuat(V(Math.sin(a)*0.25,-1,0.35),V(Math.sin(a),0,1)));breast.push(base);}
+
+/* ---------- wings: real feathers that fold along the body and spread to fly ---------- */
 const wings=[];
-for(const s of [-1,1]){const sh=pivot(bodyP,[s*0.42,0.18,0.25]);
-  const w=pivot(sh,[0,0,0]);
-  mesh(blob(0.5,1),C.wing,w,[s*0.1,-0.02,-0.3],[0.3,0.48,1.1],[0.15,0,0]);
-  mesh(blob(0.32,1),C.wingTip,w,[s*0.1,-0.08,-0.85],[0.24,0.34,0.85],[0.25,0,0]);
-  // the open wing, shown when it flies: broad, with dark flight feathers along the back edge
-  const f=pivot(sh,[0,0,0]);
-  mesh(blob(0.5,1),C.wing,f,[s*0.7,0,-0.05],[1.45,0.12,0.62]);
-  mesh(blob(0.4,1),C.wingTip,f,[s*1.55,0,-0.1],[0.9,0.1,0.55]);
-  for(let i=0;i<6;i++)mesh(new THREE.BoxGeometry(0.2,0.035,0.55),C.wingTip,f,[s*(0.35+i*0.3),0,-0.45-i*0.03],null,[0,s*(0.05+i*0.06),0]);
-  f.visible=false;
-  wings.push({sh,w,f,s});}
+function mirrorQ(q,s){return s>0?q.clone():new THREE.Quaternion(q.x,-q.y,-q.z,q.w);}
+for(const s of [-1,1]){
+  const sh=pivot(torso,[s*0.215,0.15,0.3]);const wrist=pivot(sh,[0,0,0]);
+  const items=[];
+  const addF=(len,wid,tint,tip,open,fold,parent)=>{const m=new THREE.Mesh(featherGeo(len,wid,tint,tip),feather);m.castShadow=true;(parent||sh).add(m);
+    items.push({m,op:V(s*open.p[0],open.p[1],open.p[2]),oq:mirrorQ(basisQuat(V(open.d[0],open.d[1],open.d[2]),V(open.n[0],open.n[1],open.n[2])),s),
+                    fp:V(s*fold.p[0],fold.p[1],fold.p[2]),fq:mirrorQ(basisQuat(V(fold.d[0],fold.d[1],fold.d[2]),V(fold.n[0],fold.n[1],fold.n[2])),s)});};
+  // primaries (outer hand): fan out from the wrist when open; lie long and dark past the tail when folded
+  for(let j=0;j<9;j++){const ph=0.25+j*0.15;
+    addF(0.78-Math.abs(j-5)*0.03,0.15,P.slate,P.black,{p:[1.02+j*0.07,0.0+j*0.004,0.02-j*0.012],d:[Math.sin(ph),0,-Math.cos(ph)],n:[0,1,0]},
+         {p:[0.085-j*0.004,0.02-j*0.006,-0.2-j*0.015],d:[-0.13,-0.12,-1],n:[1,0.45,-0.12]});}
+  // secondaries (forearm): point back along the wing's trailing edge
+  for(let j=0;j<11;j++){const x=0.12+j*0.085;
+    addF(0.58,0.16,P.greyD,P.slate,{p:[x,0.002*j,-0.02],d:[0.08+j*0.02,0,-1],n:[0,1,0]},
+         {p:[0.105-j*0.002,0.04-j*0.011,0.12-j*0.04],d:[-0.07,-0.18,-1],n:[1,0.4,-0.07]});}
+  // coverts: two rows of small grey feathers over the base
+  for(let r=0;r<2;r++)for(let j=0;j<9;j++){const x=0.12+j*0.105;
+    addF(0.32-r*0.08,0.13,r?P.grey:P.greyD,P.greyD,{p:[x,0.012+r*0.008,0.08+r*0.06],d:[0.1,0,-1],n:[0,1,0]},
+         {p:[0.115+r*0.01,0.09-j*0.01+r*0.03,0.2-j*0.04+r*0.04],d:[-0.04,-0.2,-1],n:[1,0.55,-0.04]});}
+  // a smooth folded wing shape under the feathers so there are no gaps when it's closed
+  const pad=add(paint(new THREE.SphereGeometry(1,28,18),(v,o)=>{o.copy(P.grey).lerp(P.greyD,smooth(0.2,-0.6,v.y)).lerp(P.slate,smooth(0.2,-1,v.z));}),featherSolid,sh,[s*0.02,-0.06,-0.16],[0.065,0.2,0.52],[0.1,0,0]);
+  wings.push({s,sh,items,pad});}
 
-// neck: a chain of segments, each one a pivot, so it can curl into an S and shoot forward
-const neckBase=pivot(bodyP,[0,0.3,0.72]);
-const NECK=5,neck=[];let parent=neckBase;
-for(let i=0;i<NECK;i++){const p=pivot(parent,i===0?[0,0,0]:[0,0.27,0]);
-  mesh(new THREE.CapsuleGeometry(0.13-i*0.01,0.17,3,7),i%2?C.neck:C.cheek,p,[0,0.135,0]);
-  // the dark stripe down the side of the neck
-  for(const s of [-1,1])mesh(new THREE.BoxGeometry(0.012,0.24,0.03),C.stripe,p,[s*(0.118-i*0.0095),0.135,0.03]);
-  neck.push(p);parent=p;}
-const headP=pivot(parent,[0,0.3,0]);
-const head=mesh(blob(0.27,1),C.cheek,headP,[0,0.05,0.04],[0.95,0.92,1.08]);
-mesh(blob(0.275,1),C.cap,headP,[0,0.15,-0.02],[0.97,0.5,1.1]);
-// cute big eyes
-for(const s of [-1,1]){mesh(blob(0.1,1),C.eyeW,headP,[s*0.2,0.08,0.1]);const pu=mesh(blob(0.06,1),C.eyeB,headP,[s*0.255,0.09,0.13]);pu.userData.eye=true;
-  mesh(blob(0.022,0),C.eyeW,headP,[s*0.3,0.12,0.15]);}
-// long dagger bill
-const bill=mesh(new THREE.ConeGeometry(0.06,0.85,6),C.bill,headP,[0,0.0,0.62],[1,1,0.7],[Math.PI/2,0,0]);
-mesh(new THREE.ConeGeometry(0.022,0.16,6),C.billTip,headP,[0,0.0,1.0],[1,1,0.7],[Math.PI/2,0,0]);
-// plumes at the back of the head
-for(const s of [-1,1])mesh(new THREE.ConeGeometry(0.03,0.5,5),C.plume,headP,[s*0.05,0.12,-0.4],null,[-Math.PI/2-0.55,0,s*0.12]);
+/* ---------- neck: one smooth tube that follows a chain of joints ---------- */
+const NJ=6,neckJ=[];
+let jp=pivot(torso,[0,0.26,0.66]);const neckBase=jp;
+for(let i=0;i<NJ;i++){const p=pivot(jp,i===0?[0,0,0]:[0,0.215,0]);neckJ.push(p);jp=p;}
+const headP=pivot(jp,[0,0.2,0]);
+const RINGS=46,SEG=18;
+const neckGeo=new THREE.BufferGeometry();
+{const pos=new Float32Array(RINGS*(SEG+1)*3),c=new Float32Array(RINGS*(SEG+1)*3),idx=[];
+ for(let r=0;r<RINGS;r++)for(let k=0;k<=SEG;k++){const t=r/(RINGS-1),a=k/SEG*Math.PI*2,front=Math.cos(a),side=Math.sin(a),o=col('#fff');
+   o.copy(P.chestn).lerp(col('#7e4733'),smooth(-0.3,-0.9,front));                      // chestnut, darker at the back
+   if(front>0.9){o.copy(P.cream);if((k===0||k===SEG)&&r%4<2&&t<0.72&&t>0.12)o.copy(col('#4a3428'));} // pale throat with a line of dark dashes
+   if(Math.abs(side-0.72*Math.sign(side))<0.09&&front>0&&t>0.12)o.copy(P.black);              // the black stripe down each side
+   if(t<0.1)o.lerp(P.chest,0.6);
+   const n=(r*(SEG+1)+k)*3;c[n]=o.r;c[n+1]=o.g;c[n+2]=o.b;}
+ for(let r=0;r<RINGS-1;r++)for(let k=0;k<SEG;k++){const a=r*(SEG+1)+k,b=a+SEG+1;idx.push(a,b,a+1,b,b+1,a+1);}
+ neckGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));neckGeo.setAttribute('color',new THREE.BufferAttribute(c,3));neckGeo.setIndex(idx);}
+const neckMesh=new THREE.Mesh(neckGeo,featherSolid);neckMesh.castShadow=true;neckMesh.receiveShadow=true;neckMesh.frustumCulled=false;scene.add(neckMesh);
+let bulge=-1;   // where a swallowed fish is on its way down (1 = head, 0 = body)
+const _w=[],_curve=new THREE.CatmullRomCurve3([V(),V(),V(),V()],false,'centripetal');
+function updateNeck(){
+  heron.updateMatrixWorld(true);
+  const pts=[];pts.push(neckBase.localToWorld(V(0,-0.12,-0.06)));
+  for(const j of neckJ)pts.push(j.localToWorld(V(0,0,0)));
+  pts.push(headP.localToWorld(V(0,0,0)));pts.push(headP.localToWorld(V(0,0.08,0.02)));
+  _curve.points=pts;
+  const side=V(1,0,0).transformDirection(torso.matrixWorld);
+  const pos=neckGeo.attributes.position,T=V(),S=V(),F=V(),P0=V();
+  for(let r=0;r<RINGS;r++){const t=r/(RINGS-1);_curve.getPointAt(t,P0);_curve.getTangentAt(t,T);
+    S.copy(side).sub(T.clone().multiplyScalar(side.dot(T))).normalize();F.copy(S).cross(T).normalize();
+    let rad=lerp(0.125,0.068,smooth(0,0.5,t))+0.028*smooth(0.86,1,t);                 // thick at the base, slim, then into the head
+    if(bulge>=0)rad*=1+0.55*Math.exp(-Math.pow((t-bulge)/0.07,2));
+    for(let k=0;k<=SEG;k++){const a=k/SEG*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
+      const rr=rad*(1+0.08*ca);   // a little deeper at the front
+      const n=r*(SEG+1)+k;pos.setXYZ(n,P0.x+(F.x*ca+S.x*sa)*rr,P0.y+(F.y*ca+S.y*sa)*rr,P0.z+(F.z*ca+S.z*sa)*rr);}}
+  pos.needsUpdate=true;neckGeo.computeVertexNormals();neckGeo.computeBoundingSphere();}
 
-// legs: hip -> knee (bends backwards, like a real heron's ankle) -> foot
+/* ---------- head: crown, cheek stripes, big yellow eyes, dagger bill ---------- */
+const head=pivot(headP,[0,0.07,0.03]);
+{const g=new THREE.SphereGeometry(0.15,40,30);const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);z*=1.25;if(z>0){y*=1-0.25*z/0.19;x*=1-0.2*z/0.19;}if(z<0)z*=1.05;p.setXYZ(i,x*0.92,y,z);}
+ g.computeVertexNormals();
+ paint(g,(v,o)=>{const u=v.clone().normalize();o.copy(P.chestn);
+   if(u.y>0.38||(u.y>0.1&&u.z<-0.55))o.copy(P.black);                              // black crown
+   if(Math.abs(u.y+0.05)<0.1&&u.z<0.15&&Math.abs(u.x)>0.55)o.copy(P.black);        // stripe from the eye back
+   if(Math.abs(u.y+0.42)<0.08&&u.z>0&&Math.abs(u.x)>0.4)o.copy(P.black);            // stripe from the bill along the cheek
+   if(u.y<-0.62)o.copy(P.cream);});                                                // pale chin
+ add(g,featherSolid,head);}
+const eyes=[];
+for(const s of [-1,1]){const e=pivot(head,[s*0.118,0.025,0.065]);e.rotation.y=s*0.95;
+  add(new THREE.SphereGeometry(0.042,24,16),irisMat,e,[0,0,0],[1,1,0.6]);
+  add(new THREE.SphereGeometry(0.02,16,12),pupilMat,e,[0,0,0.022],[1,1,0.5]);
+  add(new THREE.SphereGeometry(0.008,8,6),glintMat,e,[0.012,0.014,0.03]);
+  const lid=add(new THREE.SphereGeometry(0.047,20,12,0,Math.PI*2,0,Math.PI/2),featherSolid,e,[0,0,0.004],[1,1,0.75],[-Math.PI/2,0,0]);
+  paint(lid.geometry,(v,o)=>o.copy(P.chestn));lid.scale.y=0.05;eyes.push(lid);}
+// bill: upper and lower halves, so it can open
+function billHalf(len,w,h,up){const g=new THREE.CylinderGeometry(0.001,1,1,10,8,false);g.translate(0,0.5,0);g.rotateX(Math.PI/2);  // points +z
+  const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=z;
+    x*=w;y=y*h*(up?1:0.8);if(up&&y<0)y*=0.15;if(!up&&y>0)y*=0.15;if(up)y+=h*0.12*(1-t)*(1-t);else y-=h*0.05*(1-t);p.setXYZ(i,x,y,z*len);}
+  g.computeVertexNormals();
+  return paint(g,(v,o)=>{const t=v.z/len;o.copy(up?col('#4a3c22'):col('#e4b443'));if(up)o.lerp(col('#d8a83a'),smooth(0.0,-0.02,v.y)*0.8);o.lerp(col('#2a2314'),smooth(0.86,1,t));});}
+const billUp=add(billHalf(0.62,0.045,0.05,true),billMat,head,[0,-0.012,0.15]);
+const jaw=pivot(head,[0,-0.018,0.12]);const billLo=add(billHalf(0.6,0.04,0.045,false),billMat,jaw,[0,0,0.03]);
+// crest plumes: two long black ribbons from the back of the head
+const crest=[];
+for(const s of [-1,1]){const base=pivot(head,[s*0.025,0.1,-0.12]);const f=new THREE.Mesh(featherGeo(0.38,0.05,P.black,P.black),feather);f.castShadow=true;base.add(f);
+  f.quaternion.copy(basisQuat(V(s*0.15,-0.25,-1),V(s,1,0)));crest.push(base);}
+
+/* ---------- legs: feathered thigh, long scaly shank bending at the ankle, long toes ---------- */
 const legs=[];
-for(const s of [-1,1]){const hip=pivot(bodyP,[s*0.22,-0.38,0.05]);
-  mesh(new THREE.CapsuleGeometry(0.075,0.25,3,6),C.back,hip,[0,-0.12,0]);           // feathered thigh
-  const up=pivot(hip,[0,-0.28,0]);mesh(new THREE.CylinderGeometry(0.035,0.035,0.62,6),C.leg,up,[0,-0.31,0]);
-  const knee=pivot(up,[0,-0.62,0]);mesh(blob(0.05,0),C.leg,knee);
-  mesh(new THREE.CylinderGeometry(0.033,0.03,0.55,6),C.leg,knee,[0,-0.27,0]);
-  const foot=pivot(knee,[0,-0.55,0]);
-  for(const a of [-0.45,0,0.45])mesh(new THREE.CylinderGeometry(0.022,0.015,0.36,5),C.leg,foot,[Math.sin(a)*0.16,0,Math.cos(a)*0.16],null,[Math.PI/2,0,-a]);
-  mesh(new THREE.CylinderGeometry(0.02,0.012,0.18,5),C.leg,foot,[0,0,-0.09],null,[-Math.PI/2,0,0]);
-  legs.push({hip,up,knee,foot,s});}
+function taper(r1,r2,len){const g=new THREE.CylinderGeometry(r2,r1,len,12,6);g.translate(0,-len/2,0);return g;}
+for(const s of [-1,1]){const hip=pivot(torso,[s*0.15,-0.28,0.04]);
+  add(paint(new THREE.CapsuleGeometry(0.055,0.16,6,12),(v,o)=>o.copy(P.maroon).lerp(P.belly,smooth(0.1,-0.2,v.y))),featherSolid,hip,[0,-0.1,0]);
+  const tib=pivot(hip,[0,-0.22,0]);add(taper(0.036,0.03,0.6),legMat,tib);
+  const ank=pivot(tib,[0,-0.6,0]);add(new THREE.SphereGeometry(0.036,12,10),legMat,ank);
+  add(taper(0.03,0.026,0.6),legMat,ank);
+  const foot=pivot(ank,[0,-0.6,0]);const toes=[];
+  for(const a of [-0.5,0,0.5]){const t1=pivot(foot,[0,0,0]);t1.rotation.y=a;
+    const seg=pivot(t1);add(taper(0.02,0.016,0.2),legMat,seg,null,null,[Math.PI/2,0,0]);   // first joint
+    const seg2=pivot(seg,[0,0,0.2]);add(taper(0.016,0.01,0.16),legMat,seg2,null,null,[Math.PI/2,0,0]);
+    add(new THREE.ConeGeometry(0.01,0.05,6),clawMat,seg2,[0,0,0.18],null,[Math.PI/2,0,0]);toes.push(seg,seg2);}
+  const hind=pivot(foot);add(taper(0.016,0.01,0.15),legMat,hind,null,null,[-Math.PI/2,0,0]);
+  legs.push({s,hip,tib,ank,foot,toes,hind});}
 
-/* ---------- the wetland around it ---------- */
-const water=new THREE.Mesh(new THREE.CircleGeometry(9,48),new THREE.MeshStandardMaterial({color:'#7fbfb3',roughness:.25,metalness:.05,transparent:true,opacity:.92}));
-water.rotation.x=-Math.PI/2;water.position.y=0.02;water.receiveShadow=true;scene.add(water);
-const mud=new THREE.Mesh(new THREE.CircleGeometry(12,48),M('#8a7a55'));mud.rotation.x=-Math.PI/2;mud.position.y=-0.05;mud.receiveShadow=true;scene.add(mud);
-const reedM=M('#5e8c45'),reedTop=M('#7a5a32');
-for(let i=0;i<46;i++){const a=i*2.39996,r=3.2+((i*37)%17)/6,h=1.2+((i*13)%7)/5;const g=pivot(scene,[Math.cos(a)*r,0,Math.sin(a)*r]);
-  mesh(new THREE.CylinderGeometry(0.02,0.035,h,4),reedM,g,[0,h/2,0],null,[((i*7)%5-2)*0.04,0,((i*11)%5-2)*0.04]);
-  if(i%3===0)mesh(new THREE.CapsuleGeometry(0.05,0.22,2,5),reedTop,g,[0,h+0.1,0]);g.userData.sway=i;}
-// mangrove roots in the back
-const rootM=M('#5b4636');
-for(let i=0;i<9;i++){const a=Math.PI*0.9+i*0.17,r=6.2;const g=pivot(scene,[Math.cos(a)*r,0,Math.sin(a)*r]);
-  for(let k=0;k<4;k++)mesh(new THREE.TorusGeometry(0.5+k*0.07,0.05,4,8,Math.PI),rootM,g,[k*0.25-0.4,0,0],null,[0,k*0.7,0]);
-  mesh(new THREE.CylinderGeometry(0.12,0.18,2.4,6),rootM,g,[0,1.6,0]);mesh(blob(0.9,1),M('#3f7d4a'),g,[0,3.0,0],[1.3,0.8,1.3]);}
-// a little fish for the catch
-const fish=pivot(scene,[0,0.05,1.9]);mesh(blob(0.12,1),M('#d9e3e8'),fish,null,[0.55,0.5,1.3]);mesh(new THREE.ConeGeometry(0.08,0.14,4),M('#d9e3e8'),fish,[0,0,-0.2],null,[-Math.PI/2,0,0]);fish.visible=false;
-// ripples
-const rippleM=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0});
-const ripples=[0,1].map(()=>{const r=new THREE.Mesh(new THREE.RingGeometry(0.2,0.24,32),rippleM.clone());r.rotation.x=-Math.PI/2;r.position.y=0.03;scene.add(r);r.userData.t=9;return r;});
-function ripple(x,z){const r=ripples.find(q=>q.userData.t>1.2)||ripples[0];r.position.x=x;r.position.z=z;r.userData.t=0;}
+/* ================= the wetland ================= */
+const WS=110;
+const waterGeo=new THREE.PlaneGeometry(24,24,WS,WS);waterGeo.rotateX(-Math.PI/2);
+const waterMat=new THREE.MeshPhysicalMaterial({color:'#4f8c83',roughness:.06,metalness:0,transparent:true,opacity:.86,envMapIntensity:1.2,clearcoat:1,clearcoatRoughness:.08});
+const water=new THREE.Mesh(waterGeo,waterMat);water.position.y=0.04;water.receiveShadow=true;scene.add(water);
+const wbase=Float32Array.from(waterGeo.attributes.position.array);
+{const g=new THREE.CircleGeometry(30,64);g.rotateX(-Math.PI/2);const m=add(g,new THREE.MeshStandardMaterial({color:'#5d5236',roughness:1}),scene,[0,-0.1,0]);m.castShadow=false;}
+// reeds
+const reeds=[];const reedM=new THREE.MeshStandardMaterial({color:'#5f8f44',roughness:.8}),reedTop=new THREE.MeshStandardMaterial({color:'#6b4a2a',roughness:.9});
+for(let i=0;i<70;i++){const a=i*2.39996+0.3,r=3.4+((i*37)%23)/5,h=1.3+((i*13)%9)/5;const g=pivot(scene,[Math.cos(a)*r,0,Math.sin(a)*r]);
+  if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a))-0.85)<0.55&&r<5)continue;    // keep the view clear
+  for(let k=0;k<3;k++){const b=pivot(g,[((i+k)%3-1)*0.06,0,((i*k)%3-1)*0.05]);b.rotation.set(((i*7+k)%5-2)*0.05,0,((i*11+k)%5-2)*0.05);
+    const m=add(new THREE.CylinderGeometry(0.008,0.02,h*(0.8+k*0.12),5),reedM,b,[0,h*(0.4+k*0.06),0]);m.castShadow=false;
+    if(k===0&&i%2===0)add(new THREE.CapsuleGeometry(0.035,0.24,4,8),reedTop,b,[0,h*0.86,0]);}
+  reeds.push(g);}
+// lily pads
+const padM=new THREE.MeshStandardMaterial({color:'#3f7a3a',roughness:.7,side:THREE.DoubleSide});
+for(let i=0;i<14;i++){const a=i*1.7,r=2.2+(i%5)*0.7;const m=add(new THREE.CircleGeometry(0.22+(i%3)*0.06,20,0.3,Math.PI*2-0.6),padM,scene,[Math.cos(a)*r,0.055,Math.sin(a)*r],null,[-Math.PI/2,0,a]);m.castShadow=false;}
+// mangroves behind: trunks on arching prop roots and full canopies
+const barkM=new THREE.MeshStandardMaterial({color:'#4d3b2e',roughness:.95}),leafM=new THREE.MeshStandardMaterial({color:'#3c7444',roughness:.85});
+for(let i=0;i<11;i++){const a=Math.PI*0.9+i*0.17+((i*7)%3)*0.03,r=13+(i%3)*1.6;const g=pivot(scene,[Math.cos(a)*r,0,Math.sin(a)*r]);g.rotation.y=i;
+  const h=2.4+(i%4)*0.5;add(new THREE.CylinderGeometry(0.13,0.2,h,10),barkM,g,[0,0.9+h/2,0]);
+  for(let k=0;k<6;k++){const ang=k/6*Math.PI*2,c=new THREE.CatmullRomCurve3([V(0,1.4,0),V(Math.cos(ang)*0.5,1.0,Math.sin(ang)*0.5),V(Math.cos(ang)*0.9,0.3,Math.sin(ang)*0.9),V(Math.cos(ang)*1.0,-0.1,Math.sin(ang)*1.0)]);
+    add(new THREE.TubeGeometry(c,16,0.045,6),barkM,g);}
+  for(let k=0;k<7;k++){const m=add(new THREE.IcosahedronGeometry(0.9+(k%3)*0.25,3),leafM,g,[Math.cos(k*1.3)*0.9,0.9+h+Math.sin(k*2.1)*0.35,Math.sin(k*1.3)*0.9],[1.2,0.75,1.2]);m.material=leafM.clone();m.material.color.offsetHSL(((k*13)%7-3)*0.006,0,((k*5)%5-2)*0.03);}}
+// the fish, and water drops for the splash
+const fishG=new THREE.Group();scene.add(fishG);fishG.visible=false;
+{const g=new THREE.SphereGeometry(0.07,20,14);g.scale(0.55,0.75,1.9);add(g,new THREE.MeshPhysicalMaterial({color:'#c9d6dc',metalness:.6,roughness:.25,clearcoat:1}),fishG);
+ add(new THREE.ConeGeometry(0.06,0.1,3),new THREE.MeshPhysicalMaterial({color:'#9fb1b8',metalness:.5,roughness:.3}),fishG,[0,0,-0.17],[0.25,1,1],[-Math.PI/2,0,0]);
+ add(new THREE.SphereGeometry(0.012,8,6),pupilMat,fishG,[0.032,0.02,0.09]);add(new THREE.SphereGeometry(0.012,8,6),pupilMat,fishG,[-0.032,0.02,0.09]);}
+const dropM=new THREE.MeshPhysicalMaterial({color:'#e6f4f6',roughness:.05,transparent:true,opacity:.85,clearcoat:1});
+const drops=[...Array(36)].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(0.018,8,6),dropM);m.visible=false;scene.add(m);m.userData.v=V();return m;});
+function splash(at,n=18,up=1.6){let c=0;for(const d of drops){if(d.visible||c>=n)continue;c++;d.visible=true;d.position.copy(at);d.position.y=0.06;const a=Math.random()*Math.PI*2,s=0.4+Math.random()*0.9;d.userData.v.set(Math.cos(a)*s,up*(0.6+Math.random()*0.8),Math.sin(a)*s);}}
+const ripples=[];
+function ripple(x,z,size=1){ripples.push({x,z,t:0,s:size});if(ripples.length>10)ripples.shift();}
 
-/* ---------- poses and moves ---------- */
-const REST={neck:[0.75,-0.45,-0.75,-0.1,0.75],head:-0.4};   // an S-shaped neck at rest
-let act='idle',t0=performance.now()/1000,walkA=0,blinkT=2;
-const lerp=(a,b,k)=>a+(b-a)*k,ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
-function setNeck(arr,head,k=1){neck.forEach((p,i)=>p.rotation.x=lerp(p.rotation.x,arr[i],k));headP.rotation.x=lerp(headP.rotation.x,head,k);}
-function pose(t,dt){
-  const tt=t-t0;let lift=0,bob=0;
-  // wings fold by default
-  let wingOpen=0,wingBeat=0;
-  // legs straight by default
-  let legSwing=[0,0],kneeBend=[0,0];
+/* ================= poses and moves ================= */
+// neck joint angles (positive = bend forward) for a relaxed S
+const REST=[0.72,-0.28,-0.62,-0.42,0.26,0.62],REST_HEAD=-0.38;
+const COIL=[0.2,0.5,0.15,-0.7,-0.2,0.9],COIL_HEAD=0.15;            // drawn back, ready to strike
+const STRIKE=[1.3,0.35,0.1,0.05,0.05,0.1],STRIKE_HEAD=0.0;          // fully stretched at the water
+const TALL=[0.15,-0.1,-0.15,-0.1,0.05,0.2],TALL_HEAD=0.05;          // swallowing, head up
+let act='idle',t0=0,clock=0,blinkT=1.5,lookT=0,lookY=0,lookTarget=0,walkA=0,wingK=0;
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+function neckTo(arr,hd,k){neckJ.forEach((j,i)=>j.rotation.x=lerp(j.rotation.x,arr[i],k));headP.rotation.x=lerp(headP.rotation.x,hd,k);}
+function mix(a,b,k){return a.map((v,i)=>lerp(v,b[i],k));}
+function legPose(l,hipX,ankX,toeCurl,dt){const k=Math.min(1,dt*14);l.hip.rotation.x=lerp(l.hip.rotation.x,hipX,k);l.ank.rotation.x=lerp(l.ank.rotation.x,ankX,k);
+  l.foot.rotation.x=-(l.hip.rotation.x+l.ank.rotation.x+torso.rotation.x);l.toes.forEach((t,i)=>t.rotation.x=lerp(t.rotation.x,toeCurl*(i%2?0.9:0.5),k));l.hind.rotation.x=lerp(l.hind.rotation.x,-toeCurl*0.6,k);}
+function pose(dt){
+  clock+=dt;const t=clock,tt=t-t0;let bob=0,lift=0,tilt=0,beat=0,openT=0,legs2=[[0,0,0],[0,0,0]],jawOpen=0;
   if(act==='idle'){
-    bob=Math.sin(t*1.6)*0.015;
-    setNeck(REST.neck.map((v,i)=>v+Math.sin(t*1.1+i*0.6)*0.03),REST.head+Math.sin(t*0.9)*0.05,Math.min(1,dt*4));
-    headP.rotation.y=Math.sin(t*0.45)*0.35;heron.rotation.y=lerp(heron.rotation.y,0,dt*2);
+    bob=Math.sin(t*1.5)*0.012;
+    // looks around in quick little turns, like a real heron
+    lookT-=dt;if(lookT<0){lookT=1.2+Math.random()*2.4;lookTarget=(Math.random()-0.5)*1.1;}
+    lookY=lerp(lookY,lookTarget,Math.min(1,dt*7));headP.rotation.y=lookY*0.6;neckJ[3].rotation.y=lookY*0.25;
+    neckTo(REST.map((v,i)=>v+Math.sin(t*0.9+i)*0.02),REST_HEAD+Math.sin(t*0.7)*0.04,Math.min(1,dt*4));
+    heron.rotation.y=lerp(heron.rotation.y,0,dt*1.5);heron.position.x=lerp(heron.position.x,0,dt*1.2);heron.position.z=lerp(heron.position.z,0,dt*1.2);
   }else if(act==='walk'){
-    walkA+=dt*0.42;const ph=t*4.2;
-    heron.position.set(Math.sin(walkA)*1.6,0,Math.cos(walkA)*1.6-0.4);heron.rotation.y=walkA+Math.PI/2;
-    legSwing=[Math.sin(ph)*0.45,Math.sin(ph+Math.PI)*0.45];kneeBend=[Math.max(0,Math.cos(ph))*0.9,Math.max(0,Math.cos(ph+Math.PI))*0.9];
-    bob=Math.abs(Math.sin(ph))*0.06-0.03;
-    // herons push the head forward and back as they step
-    const push=Math.sin(ph*2)*0.12;setNeck(REST.neck.map((v,i)=>v+(i<2?push:-push*0.6)),REST.head-push,Math.min(1,dt*8));
-    if(Math.abs(Math.sin(ph))<0.08)ripple(heron.position.x+Math.cos(heron.rotation.y)*0.2,heron.position.z);
+    walkA+=dt*0.3;const ph=t*2.6;heron.position.set(Math.sin(walkA)*1.5,0,Math.cos(walkA)*1.5-0.5);heron.rotation.y=walkA+Math.PI/2;
+    // slow high steps: the lifted foot curls its toes, then spreads them as it lands
+    const sA=Math.sin(ph),sB=Math.sin(ph+Math.PI);
+    legs2=[[sA*0.42,Math.max(0,Math.cos(ph))*1.25,Math.max(0,Math.cos(ph))*1.1],[sB*0.42,Math.max(0,Math.cos(ph+Math.PI))*1.25,Math.max(0,Math.cos(ph+Math.PI))*1.1]];
+    bob=Math.abs(Math.sin(ph))*0.05-0.03;tilt=0.04;
+    const push=Math.sin(ph*2)*0.14;neckTo(REST.map((v,i)=>v+(i<2?push:i<4?-push*0.6:push*0.3)),REST_HEAD-push*0.6,Math.min(1,dt*7));headP.rotation.y=lerp(headP.rotation.y,0,dt*3);
+    if(Math.abs(Math.cos(ph))<0.06&&!walkA.__s){const side=Math.cos(ph)>0?0:1;const f=legs[side].foot.getWorldPosition(V());ripple(f.x,f.z,0.7);}
   }else if(act==='strike'){
-    heron.rotation.y=lerp(heron.rotation.y,0,dt*4);heron.position.x=lerp(heron.position.x,0,dt*3);heron.position.z=lerp(heron.position.z,0,dt*3);
-    // 0-1.2 s: slowly coil and aim; 1.2-1.45 s: shoot down; then lift the fish and swallow
-    if(tt<1.2){const k=ease(tt/1.2);setNeck(REST.neck.map((v,i)=>v+[-0.25,0.35,0.25,-0.1,0.2][i]*k),REST.head+0.5*k,1);bob=-0.05*k;}
-    else if(tt<1.45){const k=ease((tt-1.2)/0.25);setNeck([1.15,0.15,0.05,0.1,0.15].map((v,i)=>lerp(REST.neck[i]-0.25,v,k)),lerp(0.1,-0.2,k),1);bob=-0.08;if(tt>1.4&&!fish.userData.splash){fish.userData.splash=1;ripple(0,1.9);}}
-    else if(tt<2.4){fish.visible=true;fish.position.copy(bill.getWorldPosition(new THREE.Vector3()));fish.rotation.y=Math.PI/2;fish.rotation.z=Math.sin(t*25)*0.4;setNeck(REST.neck.map(v=>v*0.6),0.1,Math.min(1,dt*5));}
-    else if(tt<3.0){fish.visible=false;setNeck(REST.neck.map(v=>v*0.7),-0.4,Math.min(1,dt*6));}   // swallow: head up
-    else{fish.userData.splash=0;act='idle';markBtn();}
-  }else if(act==='flap'){
-    const k=Math.min(1,tt/0.4);wingOpen=k;wingBeat=Math.sin(t*9);lift=Math.max(0,Math.sin(Math.min(tt,3.2)/3.2*Math.PI))*1.1;
-    legSwing=[-0.6*k,-0.6*k];kneeBend=[0.5*k,0.5*k];setNeck([-0.2,0.6,0.7,-0.5,-0.6],0.5,Math.min(1,dt*4));
-    if(tt>3.2){act='idle';markBtn();ripple(heron.position.x,heron.position.z);}
+    heron.rotation.y=lerp(heron.rotation.y,0,dt*3);heron.position.x=lerp(heron.position.x,0,dt*3);heron.position.z=lerp(heron.position.z,0,dt*3);headP.rotation.y=lerp(headP.rotation.y,0,dt*6);
+    if(tt<1.6){const k=ease(Math.min(1,tt/1.3));neckTo(mix(REST,COIL,k),lerp(REST_HEAD,COIL_HEAD,k),1);bob=-0.1*k;tilt=0.12*k;legs2=[[0.08*k,0.25*k,0],[0.08*k,0.25*k,0]];}
+    else if(tt<1.78){const k=ease((tt-1.6)/0.18);neckTo(mix(COIL,STRIKE,k),lerp(COIL_HEAD,STRIKE_HEAD,k),1);bob=-0.14;tilt=0.22;legs2=[[0.1,0.3,0],[0.1,0.3,0]];
+      if(tt>1.74&&!fishG.userData.splashed){fishG.userData.splashed=1;const p=billUp.localToWorld(V(0,0,0.62));splash(p,22,1.8);ripple(p.x,p.z,1.4);}}
+    else if(tt<2.9){jawOpen=0.22;const k=ease(Math.min(1,(tt-1.78)/0.6));neckTo(mix(STRIKE,REST,k),lerp(STRIKE_HEAD,REST_HEAD-0.2,k),1);tilt=lerp(0.22,0,k);
+      fishG.visible=true;const tip=billUp.localToWorld(V(0,-0.01,0.5));fishG.position.copy(tip);fishG.quaternion.copy(head.getWorldQuaternion(new THREE.Quaternion()));fishG.rotateY(Math.PI/2);fishG.rotateZ(Math.sin(t*28)*0.5);}
+    else if(tt<3.4){const k=ease((tt-2.9)/0.5);jawOpen=0.3;neckTo(mix(REST,TALL,k),lerp(REST_HEAD-0.2,-0.9,k),1);   // toss the fish head first
+      fishG.visible=true;const tip=billUp.localToWorld(V(0,0,0.25+0.25*(1-k)));fishG.position.copy(tip);fishG.quaternion.copy(head.getWorldQuaternion(new THREE.Quaternion()));fishG.rotateX(-Math.PI/2*k);}
+    else if(tt<4.6){fishG.visible=false;jawOpen=0;bulge=Math.max(0,1-(tt-3.4)/1.1);neckTo(TALL,-0.7,Math.min(1,dt*4));}
+    else if(tt<5.2){bulge=-1;const w=Math.sin((tt-4.6)*40)*0.25*(1-(tt-4.6)/0.6);headP.rotation.z=w;neckTo(REST,REST_HEAD,Math.min(1,dt*3));}   // a little head shake
+    else{headP.rotation.z=0;fishG.userData.splashed=0;act='idle';markBtn();}
+  }else if(act==='fly'){
+    // crouch, jump, a few big wingbeats up and round, glide and land
+    const T=6.0;
+    if(tt<0.5){const k=ease(tt/0.5);bob=-0.18*k;legs2=[[0.2*k,0.6*k,0],[0.2*k,0.6*k,0]];openT=k*0.5;neckTo(mix(REST,TALL,0.4*k),REST_HEAD,Math.min(1,dt*5));}
+    else if(tt<T-1.0){const k=(tt-0.5)/(T-1.5);openT=1;beat=Math.sin((tt-0.5)*7.5)*(k<0.75?1:0.35);lift=Math.sin(Math.min(1,k/0.8)*Math.PI*0.5)*1.5-(k>0.8?(k-0.8)/0.2*1.5:0);
+      heron.position.set(Math.sin(k*Math.PI*2)*1.4,0,Math.cos(k*Math.PI*2)*1.4-1.4);heron.rotation.y=k*Math.PI*2+Math.PI/2;
+      tilt=-0.15;legs2=[[1.25,-0.15,0.9],[1.25,-0.15,0.9]];        // legs trail behind in flight
+      neckTo([0.35,-0.2,-0.9,-0.5,0.5,0.9],-0.3,Math.min(1,dt*4));if(beat>0.98)ripple(heron.position.x,heron.position.z,0.6);}
+    else if(tt<T){const k=ease((tt-(T-1.0))/1.0);openT=1-k*0.9;beat=Math.sin(tt*10)*0.3*(1-k);legs2=[[lerp(0.4,0,k),0.2,0],[lerp(0.4,0,k),0.2,0]];
+      heron.position.x=lerp(heron.position.x,0,k);heron.position.z=lerp(heron.position.z,0,k);heron.rotation.y=lerp(heron.rotation.y,Math.PI*2,k);
+      if(k>0.9&&!heron.userData.landed){heron.userData.landed=1;ripple(heron.position.x,heron.position.z,1.2);splash(heron.position.clone(),10,0.8);}neckTo(REST,REST_HEAD,Math.min(1,dt*4));}
+    else{heron.userData.landed=0;heron.rotation.y%=Math.PI*2;act='idle';markBtn();}
+  }else if(act==='stretch'){
+    // a big lazy wing stretch, like a heron drying off in the sun
+    if(tt<3.4){const k=Math.sin(Math.min(1,tt/3.4)*Math.PI);openT=k;beat=0.35*k+Math.sin(tt*3)*0.08*k;tilt=0.1*k;neckTo(mix(REST,[0.5,-0.1,-0.4,-0.3,0.2,0.4],k),REST_HEAD,Math.min(1,dt*3));
+      plumes.forEach((p,i)=>p.rotation.x=-0.5*k+Math.sin(tt*2+i)*0.05);}
+    else{act='idle';markBtn();}
   }
-  bodyP.position.y=1.75+bob+lift;
-  legs.forEach((l,i)=>{l.hip.rotation.x=lerp(l.hip.rotation.x,legSwing[i],Math.min(1,dt*12));l.knee.rotation.x=lerp(l.knee.rotation.x,kneeBend[i],Math.min(1,dt*12));l.foot.rotation.x=-l.hip.rotation.x-l.knee.rotation.x;});
-  wings.forEach(w=>{const open=wingOpen;w.sh.rotation.z=w.s*open*(0.15+wingBeat*0.75);w.f.visible=open>0.3;w.w.visible=open<=0.3;});
+  wingK=lerp(wingK,openT,Math.min(1,dt*6));
+  bodyP.position.y=1.72+bob+lift;torso.rotation.x=lerp(torso.rotation.x,tilt,Math.min(1,dt*5));
+  legs.forEach((l,i)=>legPose(l,legs2[i][0],legs2[i][1],legs2[i][2],dt));
+  // wings: lerp each feather between folded and open, then flap at the shoulder
+  for(const w of wings){const k=ease(Math.min(1,Math.max(0,wingK)));
+    w.items.forEach((f,i)=>{f.m.position.lerpVectors(f.fp,f.op,k);f.m.quaternion.slerpQuaternions(f.fq,f.oq,k);});
+    w.pad.scale.set(0.065*(1-k*0.9),0.2*(1-k*0.9),0.52*(1-k*0.9));w.pad.visible=k<0.85;
+    w.sh.rotation.z=w.s*k*(0.12+beat*0.85);w.sh.rotation.y=-w.s*k*0.15*beat;}
+  jaw.rotation.x=lerp(jaw.rotation.x,jawOpen,Math.min(1,dt*20));
+  // plumes and crest sway in the breeze
+  breast.forEach((b,i)=>{b.rotation.x=Math.sin(t*1.7+i*0.7)*0.06+torso.rotation.x*-0.8;b.rotation.z=Math.sin(t*1.3+i)*0.04;});
+  crest.forEach((c,i)=>c.rotation.x=Math.sin(t*2.1+i)*0.12);
+  if(act!=='stretch')plumes.forEach((p,i)=>p.rotation.x=lerp(p.rotation.x,Math.sin(t*1.1+i)*0.03,dt*3));
   // blink
-  blinkT-=dt;const shut=blinkT<0.12&&blinkT>0;if(blinkT<0)blinkT=2+Math.random()*3;
-  headP.children.forEach(o=>{if(o.userData.eye)o.scale.y=shut?0.15:1;});
+  blinkT-=dt;const lidK=blinkT<0.14&&blinkT>0?1:0;if(blinkT<0)blinkT=2.2+Math.random()*3.5;
+  eyes.forEach(l=>l.scale.y=lerp(l.scale.y,lidK?1:0.05,Math.min(1,dt*30)));
+  updateNeck();
 }
 function markBtn(){document.querySelectorAll('.bar button').forEach(b=>b.classList.toggle('on',b.dataset.a===act));}
-document.querySelector('.bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;act=b.dataset.a;t0=performance.now()/1000;markBtn();});
+document.querySelector('.bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||(act!=='idle'&&act!=='walk'&&b.dataset.a!=='idle'))return;act=b.dataset.a;t0=clock;fishG.visible=false;bulge=-1;headP.rotation.z=0;markBtn();});
 
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function waterStep(t,dt){const p=waterGeo.attributes.position;
+  for(let i=0;i<p.count;i++){const x=wbase[i*3],z=wbase[i*3+2];let y=Math.sin(x*1.3+t*0.9)*0.008+Math.sin(z*1.7-t*1.1)*0.006;
+    for(const r of ripples){const d=Math.hypot(x-r.x,z-r.z),front=r.t*1.1;if(d<front+0.4&&d>front-0.6)y+=Math.sin((d-front)*14)*0.02*r.s*Math.max(0,1-r.t/2.5)/(1+d);}
+    p.setY(i,y);}
+  p.needsUpdate=true;waterGeo.computeVertexNormals();
+  ripples.forEach(r=>r.t+=dt);
+  for(const d of drops){if(!d.visible)continue;d.userData.v.y-=9.8*dt;d.position.addScaledVector(d.userData.v,dt);if(d.position.y<0.04){d.visible=false;}}
+  reeds.forEach((r,i)=>r.rotation.z=Math.sin(t*0.9+i)*0.025);}
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?48:36;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 let last=performance.now()/1000;
-renderer.setAnimationLoop(()=>{const t=performance.now()/1000,dt=Math.min(0.05,t-last);last=t;
-  pose(t,dt);
-  ripples.forEach(r=>{r.userData.t+=dt;const k=r.userData.t;r.scale.setScalar(1+k*4);r.material.opacity=Math.max(0,0.6-k*0.5);});
-  scene.children.forEach(o=>{if(o.userData.sway!==undefined)o.rotation.z=Math.sin(t*1.2+o.userData.sway)*0.03;});
-  controls.target.y=lerp(controls.target.y,1.7+(act==='flap'?0.6:0),dt*2);
+renderer.setAnimationLoop(()=>{const now=performance.now()/1000,dt=Math.min(0.05,now-last);last=now;
+  pose(dt);waterStep(clock,dt);
+  const ty=1.75+(act==='fly'?bodyP.position.y-1.72:0)*0.6;controls.target.lerp(V(heron.position.x*0.4,ty,heron.position.z*0.4+0.2),Math.min(1,dt*2));
   controls.update();renderer.render(scene,camera);});
+pose(0.016);
 </script>
 </body>
 </html>
