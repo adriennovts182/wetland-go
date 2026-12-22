@@ -168,14 +168,14 @@ let avEl=null;function av(){return avEl&&avEl.isConnected?avEl:(avEl=document.ge
 function setAvatar(walking){const a=av();if(!a)return;a.classList.toggle('walk',!!walking);a.classList.toggle('left',runtime.face<0);}
 let signSig='';
 function drawDynamic(){
-  const vis=runtime.signs.filter(s=>dist(s.p,S.pos)<=RANGE);
-  for(const s of vis)if(!s.seen){s.seen=true;const sp=byId[s.sp];
+  const vis=runtime.signs.filter(s=>dist(s.p,S.pos)<=RANGE||s.ev);
+  for(const s of vis)if(!s.seen&&dist(s.p,S.pos)<=RANGE){s.seen=true;const sp=byId[s.sp];
     if(runtime.walking&&!runtime.fix){runtime.walking=null;setAvatar(false);save();}
     toast(S.found[sp.id]?`A ${sp.n.toLowerCase()} appeared! Tap it to meet it.`:'Something new appeared! Tap it to meet it.');}
-  const sig=vis.map(s=>s.key).join();
+  const sig=vis.map(s=>s.key+(dist(s.p,S.pos)<=RANGE?'n':'')).join();
   if(sig!==signSig){signSig=sig;monLayer.clearLayers();
     for(const s of vis){
-      const sp=byId[s.sp],near=dist(s.p,S.pos)<=RANGE,cls=['mon',near?'near':'',sp.r>0&&sp.r<.2?'rare':'',s.z==='sky'?'sky':''].join(' ');
+      const sp=byId[s.sp],near=dist(s.p,S.pos)<=RANGE,cls=['mon',near?'near':'',sp.r>0&&sp.r<.2?'rare':'',s.z==='sky'?'sky':'',s.ev?'event':''].join(' ');
       const m=L.marker(toLL(s.p),{keyboard:false,zIndexOffset:near?500:0,icon:L.divIcon({className:'',iconSize:[70,70],iconAnchor:[35,58],html:`<div class="${cls}" title="${sp.n}"><div class="in"><div class="gnd"></div><span class="lv">Lv ${s.lvl}</span><div class="art">${(s.z==='sky'&&window.WG_ART_FLY&&WG_ART_FLY[sp.id])?WG_ART_FLY[sp.id]():A[sp.id]()}</div></div></div>`})});
       m.on('click',()=>trySign(s.key));m.addTo(monLayer);
     }}
@@ -310,6 +310,9 @@ function openCam(sign){
   const w=shuffle(WQH.slice()).slice(0,hardW).concat(shuffle(WQ.slice()));
   qs=shuffle(qs).concat(w.slice(0,n-qs.length));
   runtime.enc={sign,sp,qs,i:0,score:0,state:'ask',n,pass,lvl:lv};
+  if(sign.ev){const v=EV.list.find(x=>x.id===sign.ev)||{},N=v.qn||10;const own=shuffle(QZ[sp.id].slice()).concat(QH[sp.id]?[QH[sp.id]]:[]);
+    const pool=own.concat(shuffle(WQH.slice()),shuffle(WQ.slice()));const eqs=[];for(const q of pool)if(!eqs.includes(q)&&eqs.length<N)eqs.push(q);
+    Object.assign(runtime.enc,{qs:shuffle(eqs),n:eqs.length,pass:eqs.length,ev:sign.ev,qsec:v.qsec||8});qs=runtime.enc.qs;}
   preloadLines([helloLine(sp)[0],(INTRO[sp.tier]||INTRO.Common)[0],...qs.flatMap(q=>{const id=QID.get(q);return id?[id,'f-'+id]:[];}),...NEXTL.map(x=>x[0]),...YAYL.map(x=>x[0]),...NOPEL.map(x=>x[0]),ENDL.win[0],ENDL.again[0],ENDL.lose[0]]);
   $('scene').style.background=(timeNow()==='n'&&sign.z!=='sky')?'linear-gradient(#0c1a2a,#0a2a24)':SCN[sign.z];
   {const bg=$('sceneBg');if(bg)bg.innerHTML=sceneArt(sign.z==='fixed'?'mangrove':sign.z,timeNow());const cf=document.querySelector('#scene .confetti');if(cf&&cf.remove)cf.remove();}
@@ -442,22 +445,26 @@ function readAloud(text){
       speechSynthesis.speak(u);});}catch(err){}
 }
 function voiceUI(){const b=$('voiceBtn');if(!b)return;b.hidden=!(VOICE.ok||AC);const on=voiceOn(),lbl=!on?'Animal sounds off':readMode()?'Animals read aloud':'Animal chatter on';b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',lbl);b.title=lbl;b.classList.toggle('off',!on);b.classList.toggle('read',on&&readMode());}
+const QT={t:0};
 function renderQ(){
   const e=runtime.enc,q=e.qs[e.i];e.res=e.res||[];e.state='ask';
   e.opts=shuffle(q[1].slice());
   const qid=QID.get(q)||'',seq=(e.i===0?[helloLine(e.sp),INTRO[e.sp.tier]||INTRO.Common]:[pickOne(NEXTL)]).concat([[qid,q[0]]]);$('bubble').textContent=lineText(seq);
   $('answers').innerHTML=e.opts.map((o,i)=>`<button class="ans" data-a="${i}"><span class="al" aria-hidden="true">${'ABCDE'[i]}</span><span class="at">${o}</span></button>`).join('');
-  $('qsay').textContent=`Question ${e.i+1} of ${e.n}. Get ${e.pass} right to add it to your field guide.`;
+  $('qsay').textContent=e.ev?`Question ${e.i+1} of ${e.n}. Get every one right, with ${e.qsec} seconds for each.`:`Question ${e.i+1} of ${e.n}. Get ${e.pass} right to add it to your field guide.`;
+  clearTimeout(QT.t);if(e.ev){$('answers').insertAdjacentHTML('afterbegin',`<div class="qtimer" aria-hidden="true"><i style="animation-duration:${e.qsec}s"></i></div>`);QT.t=setTimeout(()=>{if(runtime.enc===e&&e.state==='ask'){e.timeout=true;answer(-1);}},e.qsec*1000);}
   dots();$('answers').querySelector('button')?.focus();
   voiceUI();say(seq.concat([['#opts','Is it: '+e.opts.join(', or ')+'?']]),e.i===0?650:0);
 }
 function answer(i){
   const e=runtime.enc;if(!e||e.state!=='ask')return;
-  const q=e.qs[e.i],ok=e.opts[i]===q[1][0];e.res[e.i]=ok;if(ok)e.score++;e.state='fed';
-  [...$('answers').children].forEach((b,j)=>{b.disabled=true;if(e.opts[j]===q[1][0])b.classList.add('right');else if(j===i)b.classList.add('wrong');});
+  clearTimeout(QT.t);const q=e.qs[e.i],ok=e.opts[i]===q[1][0];e.res[e.i]=ok;if(ok)e.score++;e.state='fed';
+  {const tb=$('answers').querySelector('.qtimer');if(tb&&tb.remove)tb.remove();}
+  [...$('answers').children].filter(b=>b.classList&&b.classList.contains('ans')).forEach((b,j)=>{b.disabled=true;if(e.opts[j]===q[1][0])b.classList.add('right');else if(j===i)b.classList.add('wrong');});
   const lead=ok?pickOne(YAYL):pickOne(NOPEL),fseq=[lead,['f-'+(QID.get(q)||'').replace(/^(q|qh|w|wh)-/,'$1-'),q[2]]];$('qsay').textContent=lineText(fseq);
   sfx(ok?'right':'wrong');say(fseq,420);
   $('answers').insertAdjacentHTML('beforeend',`<button class="next" id="nextQ">${e.i<e.n-1?'Next question':'See my result'}</button>`);
+  if(e.ev&&!ok){e.i=e.n-1;$('nextQ').textContent='See what happens';if(e.timeout)$('qsay').textContent='Time\u2019s up! '+$('qsay').textContent;}
   $('nextQ').focus();e.i++;dots();mood(ok?'happy':'sad');
 }
 /* the animal reacts to each answer: happy for right, sad for wrong, then back to waiting */
@@ -474,12 +481,13 @@ function finish(){
   const nowRank=W.rankFor(Object.keys(S.found).length)[1],newB=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.badges.includes(b.id));
   const msgs=[];if(nowRank!==before.rank)msgs.push(`You're now a ${nowRank}!`);for(const b of newB)msgs.push(`New badge: ${b.n}.`);
   if(msgs.length){$('reward').textContent=msgs.join(' ');$('reward').classList.add('on');}
+  if(e.ev){if(pass){S.evWon=S.evWon||{};S.evWon[e.ev]=true;save();}else{evFlee(e);$('qsay').textContent='It got away into the mangroves! It\u2019s hiding somewhere else on the map, so find it and try again before time runs out.';}}
   if(pass){syncScore();awardAnimal(sp.id,e.lvl);}mood(pass?'happy':'sad');
   sfx(msgs.length?'rank':pass?'win':'wrong');say([runtime.endLine],msgs.length?750:600);
   if(pass)$('scene').insertAdjacentHTML('beforeend',`<div class="confetti" aria-hidden="true">${Array.from({length:22},(_,i)=>`<i style="left:${(i*41)%100}%;animation-delay:${(i%7)*.12}s;background:${['#f2b93b','#ff8a3d','#2f8f6a','#0fa9cc','#ffffff'][i%5]}"></i>`).join('')}</div>`);
   $('answers').innerHTML=(pass?nameForm(sp.id,'quiz')+'<p id="nameDone" class="muted"></p>':'')+'<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
 }
-function closeCam(){hush();$('cam').classList.remove('on');$('reward').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
+function closeCam(){hush();clearTimeout(QT.t);if(runtime.enc&&runtime.enc.ev&&runtime.enc.state!=='done'){evFlee(runtime.enc);toast('It ran off into the mangroves. It\u2019s hiding somewhere else on the map.');}$('cam').classList.remove('on');$('reward').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
 $('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='nextQ'){const e=runtime.enc;if(e.i<e.n)renderQ();else finish();}else if(b.id==='backMap')closeCam();else if(b.dataset.name)saveName(b.dataset.name,'quiz');else if(b.dataset.a!==undefined)answer(+b.dataset.a);});
 /* ---------- guide ---------- */
 function openGuide(id){
@@ -755,7 +763,7 @@ function finishBattle(win,msg){
   else{stage.cool=Date.now()+30000;drawBattle((msg?msg+' ':'')+`Your team is tired and steps aside. ${esc(s.foeName)} keeps the stage. Rest for 30 seconds and try again.`);$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');}
 }
 /* ---------- events ---------- */
-function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s)return;if(dist(s.p,S.pos)<=RANGE)openCam(s);else toast('It slipped out of your circle. Walk a little closer.');}
+function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s)return;if(dist(s.p,S.pos)<=RANGE)openCam(s);else if(s.ev){const d=Math.round(dist(s.p,S.pos));toast(`It\u2019s ${d} m away. ${runtime.fix?'Walk along the boardwalk to reach it.':'Your ranger is heading there now.'}`);if(!runtime.fix)walkTo(s.p);}else toast('It slipped out of your circle. Walk a little closer.');}
 map.on('click',ev=>{if(runtime.fix){toast('GPS is on, so walk to move your ranger.');return;}const p=toM(ev.latlng.lat,ev.latlng.lng),s=snap(p);if(s.d>60)toast('Rangers stay on the boardwalk, so yours walks to the nearest point on it.');walkTo(p);});
 $('recenter').addEventListener('click',()=>{const out=map.toggleZoom();$('recenter').setAttribute('aria-label',out?'Zoom in':'Zoom out');$('recenter').classList.toggle('on',out);});
 $('openStage').addEventListener('click',()=>openStage());
@@ -784,19 +792,46 @@ $('stageBody').addEventListener('click',ev=>{const p=ev.target.closest('[data-pk
 $('closeArena').addEventListener('click',()=>$('arena').classList.remove('on'));
 
 addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else{$('guide').classList.remove('on');$('board').classList.remove('on');$('arena').classList.remove('on');$('ranger').classList.remove('on');}}});
+/* ---------- live events: everyone sees the same special animal for a few minutes (events.json) ---------- */
+const EV={list:[],cur:null,shown:{}};
+function loadEvents(){return fetch('events.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(l=>{EV.list=Array.isArray(l)?l:[];}).catch(()=>{});}
+function evActive(now){return EV.list.find(v=>{const a=Date.parse(v.start),b=a+(v.mins||10)*60e3;return byId[v.sp]&&now>=a&&now<b;})||null;}
+function evSpot(v,tries){let seed=0;const k=v.id+':'+tries;for(let i=0;i<k.length;i++)seed=(seed*31+k.charCodeAt(i))>>>0;
+  const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let n=0;n<40;n++){const [a,b]=SEGS[Math.floor(R()*SEGS.length)],t=R(),p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    if(!inArea(p))continue;if(tries>0&&dist(p,S.pos)<70)continue;return p;}
+  return snap(START).q;}
+function evTick(now){
+  const v=evActive(now);S.evWon=S.evWon||{};S.evTries=S.evTries||{};
+  const bar=$('evbar');
+  if(!v){if(EV.cur){runtime.signs=runtime.signs.filter(s=>!s.ev||runtime.enc?.sign===s);if(!runtime.enc||!runtime.enc.ev)toast('The special animal has gone back into the mangroves.');EV.cur=null;}if(bar)bar.hidden=true;return;}
+  EV.cur=v;const sp=byId[v.sp],end=Date.parse(v.start)+(v.mins||10)*60e3,left=Math.max(0,end-now),mm=Math.floor(left/60e3),ss=Math.floor(left%60e3/1000);
+  const won=S.evWon[v.id],tries=S.evTries[v.id]||0;
+  let sg=runtime.signs.find(s=>s.ev===v.id);
+  if(!won&&!sg&&!(runtime.enc&&runtime.enc.ev===v.id)){const p=evSpot(v,tries);sg={key:'ev-'+v.id+'-'+tries,p,z:zoneAt(p),sp:v.sp,lvl:v.lvl||5,until:end,ev:v.id,seen:false};runtime.signs.push(sg);}
+  if(won&&sg)runtime.signs=runtime.signs.filter(s=>s!==sg);
+  if(!EV.shown[v.id]){EV.shown[v.id]=1;sfx('rank');toast(`A level ${v.lvl||5} ${sp.n.toLowerCase()} is on the map for ${v.mins||10} minutes!`);}
+  if(bar){bar.hidden=false;const d=sg?Math.round(dist(sg.p,S.pos)):0;
+    bar.innerHTML=`<b>Level ${v.lvl||5} ${esc(sp.n.toLowerCase())}</b><span>${won?'You caught it!':sg?(d<=RANGE?'It\u2019s here, tap it!':`${d} m away`):'Answering\u2026'}</span><span class="evt">${mm}:${String(ss).padStart(2,'0')}</span>`;}
+}
+function evFlee(e){if(!e||!e.ev)return;S.evTries=S.evTries||{};S.evTries[e.ev]=(S.evTries[e.ev]||0)+1;runtime.signs=runtime.signs.filter(s=>s.ev!==e.ev);save();}
 /* ---------- loop ---------- */
 function tick(){
   const now=Date.now();
   if(runtime.recentPlant&&now-runtime.recentPlant>90000)runtime.recentPlant=0;
-  runtime.signs=runtime.signs.filter(s=>(s.until>now&&dist(s.p,S.pos)<220)||runtime.enc?.sign===s||s.sp==='bruguiera');
+  runtime.signs=runtime.signs.filter(s=>(s.until>now&&(s.ev||dist(s.p,S.pos)<220))||runtime.enc?.sign===s||s.sp==='bruguiera');evTick(now);
   ensureFixed();
-  const live=runtime.signs.filter(s=>s.sp!=='bruguiera').length;
+  const live=runtime.signs.filter(s=>s.sp!=='bruguiera'&&!s.ev).length;
   if(live<MAXLIVE&&Math.random()<.35)spawn();
   drawDynamic();panel();
 }
 load();chips();if(LB.enabled){LB.init().then(()=>LB.me()).then(r=>{if(r&&(r.nickname!==S.nick||!S.nickLocked)){S.nick=r.nickname;S.nickLocked=true;save();}claimGift();return loadPoints();}).catch(()=>{claimGift();});setInterval(flushPending,20000);LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else{refreshStageLabel(holderNow());claimGift();}REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
 if(!inArea(S.pos)){S.pos=snap(START).q;save();}
 map.setView(toLL(S.pos),18);
+loadEvents().then(()=>tick());setInterval(loadEvents,60e3);
+$('evbar').addEventListener('click',()=>{const sg=runtime.signs.find(s=>s.ev);if(sg)trySign(sg.key);});
+/* pick up a new version of the game while it stays open, between quizzes */
+setInterval(()=>{if(runtime.enc||!window.WG_BUILD)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==window.WG_BUILD&&!runtime.enc){const u=new URL(location.href);u.searchParams.set('b',j.v);location.replace(u.toString());}}).catch(()=>{});},120e3);
 for(let i=0;i<MAXLIVE;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
 setTimeout(()=>setAvatar(false),0);
 {const sp=$('splash');const go=()=>{if(!sp||sp.classList.contains('gone'))return;sp.classList.add('gone');setTimeout(()=>sp.remove(),700);};document.addEventListener('wg-world-ready',()=>setTimeout(go,300),{once:true});setTimeout(go,6000);if(sp)sp.addEventListener('click',go);}

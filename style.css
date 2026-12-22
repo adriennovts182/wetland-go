@@ -434,3 +434,18 @@ body[data-scene=night] .w-mk .sc-lamp,body[data-scene=dusk] .w-mk .sc-lamp{filte
 body[data-scene=night] .lcm img.wsp{filter:brightness(.6) saturate(.8) drop-shadow(0 0 8px #ffcf6a88)}
 
 .giftrow{display:flex;gap:8px}.giftrow input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1.5px solid #cfe0d6;font:600 15px Nunito,sans-serif;color:var(--ink);background:#fff}
+
+/* live event: the special animal, its banner and the question timer */
+.mon.event .art{box-shadow:0 0 0 4px #ff8a3d,0 0 0 8px #ffd27a,0 0 22px 8px #ffb25a;}
+.mon.event .gnd{left:-6px;right:-6px;bottom:2px;height:20px;background:radial-gradient(ellipse,#fff2a8 0 30%,#ff8a3d88 60%,transparent 72%);box-shadow:0 0 0 4px #ff8a3d,0 0 26px 10px #ff8a3daa}
+.mon.event .lv{background:#c2410c}
+.evbar{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:690;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:999px;background:linear-gradient(90deg,#c2410c,#ea7a1c);color:#fff;font:700 14px/1.2 Nunito,sans-serif;box-shadow:0 6px 20px #7c2d1255;cursor:pointer;animation:evpulse 1.6s ease-in-out infinite}
+.evbar[hidden]{display:none}
+.evbar b{font-weight:900;white-space:nowrap}
+.evbar span{white-space:nowrap;opacity:.95}
+.evbar .evt{background:#fff;color:#c2410c;font-weight:900;border-radius:999px;padding:4px 10px;font-variant-numeric:tabular-nums}
+@keyframes evpulse{50%{box-shadow:0 6px 26px #ea7a1caa}}
+.qtimer{height:8px;border-radius:99px;background:#e8efe9;overflow:hidden;margin:0 0 10px}
+.qtimer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ea7a1c,#f2b93b);transform-origin:left;animation:qt linear forwards}
+@keyframes qt{to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.evbar{animation:none}}
