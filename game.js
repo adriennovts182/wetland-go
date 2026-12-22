@@ -728,6 +728,7 @@ async function openStage(){if(!onSite())return;
   const mine=isMine(h),own=Object.keys(S.found).filter(id=>W.STATS[id]),hf=heldFor(h);
   let html=`<p class="muted">${STG.name} is ${STG.where}. The holder places a team of 3 animals. To take the stage, pick your own 3 and an order: they meet one by one, and an animal that wins stays on with the energy it has left. ${LB.enabled?'Every player sees the same holder.':'Until the online scoreboard is connected, the stage is held on this phone only.'}</p>
   <div class="rules"><b>Habitat advantage:</b> ${typeTag('archerfish')} beats ${typeTag('fiddler')}, ${typeTag('fiddler')} beats ${typeTag('kite')}, ${typeTag('kite')} beats ${typeTag('archerfish')}. An animal with the advantage gives 30% more and takes 20% less.</div>`;
+  if(LB.enabled)html+=`<div class="sec duelsec"><h3>Sudden death match</h3><p class="muted">Challenge another ranger at the stage. You each bet the same number of animals, 1 to 3. They fight one by one, and the winner takes one animal of their choice from the loser\u2019s bet. Supabase runs every round, so nobody can fake the result.</p><button class="next" id="duStart">${DU.id?'Back to your match':'Start a sudden death match'}</button></div>`;
   html+=`<div class="stagebig">${stageScene(h,false)}</div>`;
   html+=teamRow(teamOf(h),`Holding the stage: ${h.holder_name||'Wetland Warden'}`+(hf?` (for ${hf})`:''),isMine(h));
   if(mine)html+=`<p class="crownline">\u{1F451} You hold the stage. Other rangers have to beat your 3 defenders to take it. You can't challenge your own stage, but you can change your defenders below.</p>`;
@@ -828,7 +829,7 @@ $('ggGo').addEventListener('click',()=>{runtime.gps!=null&&navigator.geolocation
 $('openLearn').addEventListener('click',openLearn);
 $('goLearn').addEventListener('click',goLearn);$('closeLc').addEventListener('click',()=>{PTS.confirm=null;$('lc').classList.remove('on');});
 $('prizeBody').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.prize)doRedeem(b.dataset.prize);else if(b.id==='lcJoin'){$('lc').classList.remove('on');openBoard();}});
-$('stageBody').addEventListener('click',ev=>{const p=ev.target.closest('[data-pk]');if(p){togglePick(p.dataset.pk);return;}if(ev.target.id==='goTeam'){goTeam();return;}const m=ev.target.closest('[data-mv]');if(m){move(m.dataset.mv);return;}if(ev.target.id==='stageDone')openStage();});
+$('stageBody').addEventListener('click',ev=>{if(ev.target.id==='duStart'){$('arena').classList.remove('on');DU.id?duelShow():duelOpen();return;}const p=ev.target.closest('[data-pk]');if(p){togglePick(p.dataset.pk);return;}if(ev.target.id==='goTeam'){goTeam();return;}const m=ev.target.closest('[data-mv]');if(m){move(m.dataset.mv);return;}if(ev.target.id==='stageDone')openStage();});
 $('closeArena').addEventListener('click',()=>$('arena').classList.remove('on'));
 
 addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else{$('guide').classList.remove('on');$('board').classList.remove('on');$('arena').classList.remove('on');$('ranger').classList.remove('on');}}});
@@ -840,6 +841,7 @@ function peersStart(){if(!LB.enabled||!LB.client||PEERS.started)return;PEERS.sta
     const ch=LB.client.channel('wetland-rangers',{config:{presence:{key:PEERS.key}}});
     ch.on('presence',{event:'sync'},()=>{try{peersDraw(ch.presenceState());}catch(e){}});
     ch.on('broadcast',{event:'trade'},m=>{try{trMsg(m&&m.payload);}catch(e){console.warn('Trade message skipped',e);}});
+    ch.on('broadcast',{event:'duel'},m=>{try{const p=m&&m.payload;if(p&&p.to===PEERS.key)duelInbox(true);}catch(e){}});
     ch.subscribe(st=>{if(st==='SUBSCRIBED'){PEERS.ch=ch;peersShare(true);}});}catch(e){console.error('Live rangers failed',e);}}
 function sharingOn(){return !BAN.on&&S.share!==false&&S.nickLocked&&!!S.nick&&!LB.isAnon()&&inArea(S.pos);}
 function peersShare(force){const ch=PEERS.ch;if(!ch)return;
@@ -1024,6 +1026,73 @@ $('trade').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
     TR.inc.acc=true;trSend({k:'accept',tid:TR.inc.tid,to:TR.inc.from,lvl:okLvl(S.found[TR.inc.give].lvl)});trShow('<p class="muted">Swapping\u2026</p>');}
   else if(b.id==='trNo'&&TR.inc){trSend({k:'decline',tid:TR.inc.tid,to:TR.inc.from,why:'no'});TR.inc=null;clearTimeout(TR.tm);trClose();}
   else if(b.id==='trOk'||b.id==='closeTrade'){if(b.id==='closeTrade'){if(TR.out){trSend({k:'cancel',tid:TR.out.tid,to:TR.out.to});TR.out=null;}if(TR.inc&&!TR.inc.acc){trSend({k:'decline',tid:TR.inc.tid,to:TR.inc.from,why:'no'});TR.inc=null;}}trClose();}});
+/* ---------- sudden death match at the Bakau Stage: Supabase runs the fight and moves the prize ---------- */
+const DU={id:null,d:null,poll:0,inT:0,sel:[],opp:null,seen:{},off:0,me:null};
+const atStage=()=>dist(S.pos,STG.p)<=STG.range;
+function duMyId(){return LB.user&&LB.user.id;}
+function duCards(ids,lvls,attr,sel,max){return `<div class="trgrid">${ids.map(id=>{const l=lvls[id]||1;return `<button class="trpick${sel.includes(id)?' sel':''}" data-${attr}="${id}">${A[id]?A[id]():''}<b>${esc(nickOf(id)||byId[id].n)}</b><span>Lv ${l} \u00b7 ${esc(byId[id].tier)}</span></button>`;}).join('')}</div>`;}
+function duMine(){return Object.keys(S.found).filter(id=>W.STATS[id]&&byId[id]&&!onStage(id));}
+function duWhy(e){const m=LB.why(e);return /could not find the function|duel_/i.test(m)?'Sudden death matches aren\u2019t switched on yet. Run supabase-duels.sql in Supabase first.':m;}
+function duShowOv(){$('duel').classList.add('on');}
+function duelOpen(){if(!LB.enabled||LB.isAnon()){toast('Log in to play a sudden death match.');return;}if(!atStage()&&!ADMIN.on){toast(`Stand at ${STG.name} to start a match.`);return;}
+  const here=[...PEERS.markers].filter(([k,mk])=>mk._p&&dist(mk._p,STG.p)<=STG.range+5);DU.sel=[];DU.opp=null;$('duTitle').textContent='Sudden death match';
+  if(!here.length){$('duBody').innerHTML=`<p>No other rangers are at the stage right now. They need to stand at ${esc(STG.name)} with Show me on the map turned on.</p>`;duShowOv();return;}
+  const mine=duMine(),lv={};mine.forEach(id=>lv[id]=S.found[id].lvl||1);
+  $('duBody').innerHTML=`<h3>Who do you challenge?</h3><div class="duopp">${here.map(([k,mk])=>`<button class="ghost" data-dopp="${esc(k)}">${esc(mk._n||'Ranger')}</button>`).join('')}</div>
+    <h3>Your bet: pick 1 to 3 animals</h3><p class="muted">The winner takes one of the loser\u2019s bet animals. Your opponent has to bet the same number. Animals defending the stage can\u2019t be bet.</p>
+    ${mine.length?duCards(mine,lv,'dbet',[],3):'<p class="muted">You have no animals that can fight yet.</p>'}
+    <p class="muted" id="duSum">Pick an opponent and your bet.</p><button class="next" id="duSend" disabled>Send the challenge</button>`;duShowOv();}
+function duSum(){const ok=DU.opp&&DU.sel.length>=1&&DU.sel.length<=3;$('duSend').disabled=!ok;$('duSum').textContent=ok?`You bet ${DU.sel.map(id=>byId[id].n).join(', ')}. ${DU.opp.n} has to bet ${DU.sel.length} animal${DU.sel.length>1?'s':''} too.`:'Pick an opponent and your bet.';}
+async function duSend(){const o=DU.opp,sel=DU.sel.slice();$('duSend').disabled=true;$('duSum').textContent='Sending\u2026';
+  try{try{await LB.putSave(cloudData());}catch(e){}const id=await LB.duel('duel_invite',{p_b:o.k,p_bet:sel});DU.id=id;DU.me='a';
+    try{PEERS.ch&&PEERS.ch.send({type:'broadcast',event:'duel',payload:{to:o.k,id}});}catch(e){}
+    $('duBody').innerHTML=`<p>Challenge sent to <b>${esc(o.n)}</b>. Waiting for them to answer\u2026 It ends after 2 minutes.</p><button class="ghost" id="duCancel">Cancel the challenge</button>`;duPoll();}
+  catch(e){$('duSum').textContent='Couldn\u2019t send it: '+duWhy(e);$('duSend').disabled=false;}}
+function duPoll(){clearInterval(DU.poll);DU.poll=setInterval(duTick,1500);duTick();}
+async function duTick(){if(!DU.id){clearInterval(DU.poll);return;}let d;try{d=await LB.duel('duel_get',{p_id:DU.id});}catch(e){return;}if(!d){duEnd();return;}
+  DU.off=Date.parse(d.now)-Date.now();const prev=DU.d;DU.d=d;DU.me=d.a_id===duMyId()?'a':'b';
+  if(!prev||prev.state!==d.state||prev.round!==d.round||prev[DU.me==='a'?'b_ready':'a_ready']!==d[DU.me==='a'?'b_ready':'a_ready']||d.state==='fighting'){if(['pick','done','declined','cancelled','expired'].includes(d.state)||$('duel').classList.contains('on'))duelShow();}
+  if(['done','declined','cancelled','expired'].includes(d.state)){if(d.state==='done'){try{await cloudSync();}catch(e){}try{rankUI();panel();}catch(e){}}duEnd();}}
+function duEnd(){clearInterval(DU.poll);DU.poll=0;DU.id=null;}
+const MVN={power:'Big splash',steady:'Steady move',brace:'Hold firm'};
+function duSide(bet,hp,idx,label){return `<div class="duside"><b>${esc(label)}</b>${(bet||[]).map((c,i)=>{const st=W.statFor(c.sp,c.lvl),h=hp?Math.max(0,hp[i]|0):st.hp,pc=Math.round(h/st.hp*100);return `<div class="ducard${i===idx?' cur':''}${h<=0?' out':''}"><div class="pfa">${A[c.sp]?A[c.sp]():''}</div><div><b>${esc(byId[c.sp].n)}</b> <span>Lv ${c.lvl}</span><i class="duhp"><em style="width:${pc}%"></em></i><span>${h} / ${st.hp} energy</span></div></div>`;}).join('')}</div>`;}
+function duelShow(){const d=DU.d;if(!d){if(DU.id)duShowOv();return;}const me=DU.me,them=me==='a'?'b':'a',myName=d[me+'_name'],their=d[them+'_name'];$('duTitle').textContent=`${d.a_name} vs ${d.b_name}`;
+  let h='';
+  if(d.state==='invited'){h=me==='a'?`<p>Waiting for <b>${esc(their)}</b> to answer your challenge\u2026</p><button class="ghost" id="duCancel">Cancel the challenge</button>`:'';}
+  else if(d.state==='fighting'){const left=Math.max(0,Math.ceil((Date.parse(d.deadline)-(Date.now()+DU.off))/1000)),ready=d[me+'_ready'],tready=d[them+'_ready'];
+    const lg=(d.log||[]).slice(-3).reverse().map(x=>{const mine=me==='a'?{m:x.am,dealt:x.tb,took:x.ta}:{m:x.bm,dealt:x.ta,took:x.tb};const ko=x.ko?(x.ko===me?' Your animal is out.':' Their animal is out.'):'';return `<li>Round ${x.r}: your ${MVN[mine.m].toLowerCase()} drained ${mine.dealt}, theirs drained ${mine.took}.${ko}</li>`;}).join('');
+    h=`<div class="duboard">${duSide(d[me+'_bet'],d[me+'_hp'],d[me+'i'],'You')}${duSide(d[them+'_bet'],d[them+'_hp'],d[them+'i'],their)}</div>
+      <p class="durnd">Round ${d.round} \u00b7 ${left} s to choose${tready?` \u00b7 ${esc(their)} is ready`:''}</p>
+      ${ready?'<p class="muted">Move chosen. Waiting for the round to play\u2026</p>':`<div class="dumoves"><button class="next" data-dmove="power">Big splash</button><button class="next" data-dmove="steady">Steady move</button><button class="next" data-dmove="brace">Hold firm</button></div><p class="muted">Big splash hits hardest but takes more. Hold firm takes much less but hits softly. Missing two rounds in a row loses the match.</p>`}
+      ${lg?`<ul class="dulog">${lg}</ul>`:''}`;}
+  else if(d.state==='pick'){const won=d.winner===duMyId(),lb=d[(d.winner===d.a_id?'b':'a')+'_bet']||[];const why=d.note==='left'?(won?`${esc(their)} left the match, so you win. `:'You missed two rounds, so the match is over. '):'';
+    h=won?`<p class="duwin">${why}You win! Take one of ${esc(their)}\u2019s animals.</p><div class="trgrid">${lb.map(c=>`<button class="trpick" data-dpick="${c.sp}">${A[c.sp]?A[c.sp]():''}<b>${esc(byId[c.sp].n)}</b><span>Lv ${c.lvl}</span></button>`).join('')}</div><p class="muted">If you don\u2019t pick within 2 minutes, you get the highest level one.</p>`
+      :`<p>${why}${esc(their)} won and is choosing one of your bet animals\u2026</p>`;}
+  else if(d.state==='done'){const won=d.winner===duMyId(),lb=d[(d.winner===d.a_id?'b':'a')+'_bet']||[],c=lb.find(x=>x.sp===d.picked)||{sp:d.picked,lvl:1};
+    h=won?`<p class="duwin">You won ${esc(their)}\u2019s level ${c.lvl} ${esc((byId[c.sp]||{n:''}).n.toLowerCase())}! It\u2019s in your field guide now.</p>`:`<p>${esc(their)} won the match and took your level ${c.lvl} ${esc((byId[c.sp]||{n:''}).n.toLowerCase())}. Win more animals and challenge them again!</p>`;}
+  else h=`<p>${d.state==='declined'?`${esc(their)} said no thanks, so nothing was bet.`:d.state==='cancelled'?'The challenge was cancelled, so nothing was bet.':'Nobody answered in time, so nothing was bet.'}</p>`;
+  $('duBody').innerHTML=h;duShowOv();}
+/* challenges sent to me: checked while I'm near the stage, and right away when a ranger sends one */
+async function duelInbox(now){if(!LB.enabled||LB.isAnon()||DU.id||BAN.on)return;if(!now&&dist(S.pos,STG.p)>STG.range+40)return;
+  let l;try{l=await LB.duel('duel_inbox');}catch(e){return;}const v=(l||[]).find(x=>!DU.seen[x.id]);if(!v)return;DU.seen[v.id]=1;
+  if(runtime.enc){toast(`${v.a_name} challenged you to a sudden death match. Finish this quiz, then go to the stage.`);}
+  DU.inv=v;DU.sel=[];const mine=duMine(),lv={};mine.forEach(id=>lv[id]=S.found[id].lvl||1);$('duTitle').textContent=`Challenge from ${v.a_name}`;sfx('rank');
+  $('duBody').innerHTML=`<p><b>${esc(v.a_name)}</b> challenges you to a sudden death match and bets:</p><div class="duboard">${duSide(v.a_bet,null,-1,v.a_name)}</div>
+    <h3>Bet ${v.n} of your animals to accept</h3><p class="muted">The winner takes one animal of their choice from the loser\u2019s bet.</p>${duCards(mine,lv,'dans',[],v.n)}
+    <p class="muted" id="duSum2">Pick ${v.n} animal${v.n>1?'s':''}.</p><div class="row"><button class="next" id="duAccept" disabled>Accept and fight</button><button class="ghost" id="duDecline">No thanks</button></div>`;duShowOv();}
+setInterval(()=>duelInbox(false),8000);
+$('duel').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.id==='closeDuel'){$('duel').classList.remove('on');if(DU.id&&DU.d&&DU.d.state==='fighting')toast('Your match goes on. Missing two rounds in a row loses it.');return;}
+  if(b.dataset.dopp){DU.opp={k:b.dataset.dopp,n:(PEERS.markers.get(b.dataset.dopp)||{})._n||'Ranger'};b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));duSum();return;}
+  if(b.dataset.dbet){const id=b.dataset.dbet,i=DU.sel.indexOf(id);if(i>=0)DU.sel.splice(i,1);else if(DU.sel.length<3)DU.sel.push(id);else{toast('You can bet up to 3 animals.');return;}b.classList.toggle('sel',DU.sel.includes(id));duSum();return;}
+  if(b.dataset.dans){const v=DU.inv,id=b.dataset.dans,i=DU.sel.indexOf(id);if(i>=0)DU.sel.splice(i,1);else if(DU.sel.length<v.n)DU.sel.push(id);else{toast(`Bet exactly ${v.n}.`);return;}b.classList.toggle('sel',DU.sel.includes(id));$('duAccept').disabled=DU.sel.length!==v.n;$('duSum2').textContent=DU.sel.length===v.n?`You bet ${DU.sel.map(x=>byId[x].n).join(', ')}.`:`Pick ${v.n} animal${v.n>1?'s':''}.`;return;}
+  if(b.id==='duSend'){duSend();return;}
+  if(b.id==='duCancel'){try{await LB.duel('duel_cancel',{p_id:DU.id});}catch(e){}duEnd();$('duel').classList.remove('on');toast('Challenge cancelled.');return;}
+  if(b.id==='duDecline'){const v=DU.inv;try{await LB.duel('duel_answer',{p_id:v.id,p_bet:null});}catch(e){}DU.inv=null;$('duel').classList.remove('on');return;}
+  if(b.id==='duAccept'){const v=DU.inv;b.disabled=true;try{try{await LB.putSave(cloudData());}catch(e){}await LB.duel('duel_answer',{p_id:v.id,p_bet:DU.sel.slice()});DU.id=v.id;DU.me='b';DU.inv=null;DU.d=null;duPoll();}
+    catch(e){$('duSum2').textContent='Couldn\u2019t accept: '+duWhy(e);b.disabled=false;}return;}
+  if(b.dataset.dmove){if(!DU.id)return;b.parentNode.querySelectorAll('button').forEach(x=>x.disabled=true);try{const d=await LB.duel('duel_move',{p_id:DU.id,p_move:b.dataset.dmove});if(d){DU.d={...DU.d,...d,[DU.me+'_ready']:d.state==='fighting'&&d.round===DU.d.round};}duelShow();duTick();}catch(e){toast('Couldn\u2019t send your move: '+duWhy(e));duelShow();}return;}
+  if(b.dataset.dpick){b.disabled=true;try{await LB.duel('duel_pick',{p_id:DU.id||DU.d.id,p_sp:b.dataset.dpick});DU.id=DU.id||DU.d.id;duTick();}catch(e){toast('Couldn\u2019t take it: '+duWhy(e));b.disabled=false;}return;}});
 /* ---------- live events: everyone sees the same special animal for a few minutes (events.json) ---------- */
 const EV={list:[],cur:null,shown:{}};
 function loadEvents(){const db=(LB.enabled&&LB.listEvents)?LB.listEvents().catch(()=>EV.db||[]):Promise.resolve([]);

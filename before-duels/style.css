@@ -514,13 +514,3 @@ body.admin #mode{background:#7a3fb8;color:#fff}
 .eabtns{display:flex;gap:6px}.eaform .ghost{grid-column:1/-1}
 .rerr{color:#b3261e}
 .ghost.danger{color:#b3261e;border-color:#e59a8c}
-/* sudden death match */
-.duelsec{background:#fff4d6;border:2px solid #e8b23a;border-radius:16px;padding:10px 12px;margin:10px 0}
-.duopp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.duopp .sel{background:#e9f6ef;border-color:#2f8f6a}
-.duboard{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
-.duside{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px}.duside>b{display:block;margin-bottom:4px}
-.ducard{display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:center;padding:4px;border-radius:10px;margin:3px 0}
-.ducard .pfa svg{width:44px;height:44px}.ducard span{font-size:12px;color:var(--soft)}.ducard.cur{background:#e9f6ef;outline:2px solid #2f8f6a}.ducard.out{opacity:.4}
-.duhp{display:block;height:8px;border-radius:99px;background:#e3ece6;overflow:hidden;margin:2px 0}.duhp em{display:block;height:100%;background:linear-gradient(90deg,#2f8f6a,#7ccf9e)}
-.dumoves{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.durnd{font-weight:800;text-align:center}
-.dulog{font-size:13px;color:var(--soft);padding-left:18px}.duwin{font-weight:800;color:#1f6b46;font-size:18px}

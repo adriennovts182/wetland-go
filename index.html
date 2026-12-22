@@ -13,7 +13,7 @@
 <meta name="description" content="A GPS wildlife game at Kota Kinabalu Wetland, Sabah. Walk the boardwalk, meet real animals and answer their questions to fill your field guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797911097">
+<link rel="stylesheet" href="style.css?v=1797912653">
 </head>
 <body class="game">
 <div id="splash" role="status" aria-live="polite">
@@ -146,6 +146,12 @@
     <div class="sec"><h3>Released by an admin</h3><div id="eaList"></div></div>
   </div>
 </div>
+<div class="ov" id="duel" role="dialog" aria-modal="true" aria-labelledby="duTitle">
+  <div class="panel">
+    <div class="phead"><h2 id="duTitle">Sudden death match</h2><button class="ghost" id="closeDuel">Close</button></div>
+    <div id="duBody"></div>
+  </div>
+</div>
 <div class="ov" id="trade" role="dialog" aria-modal="true" aria-labelledby="trTitle">
   <div class="panel">
     <div class="phead"><h2 id="trTitle">Trade</h2><button class="ghost" id="closeTrade">Close</button></div>
@@ -180,14 +186,14 @@
 <div class="evbar" id="evbar" role="status" hidden></div>
 <div id="toast" role="status"></div>
 
-<script>window.WG_BUILD='1797911097';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.v||j.v===window.WG_BUILD)return;try{if(sessionStorage.getItem('wg-b')===j.v)return;sessionStorage.setItem('wg-b',j.v);}catch(e){}const u=new URL(location.href);u.searchParams.set('b',j.v);location.replace(u.toString());}).catch(()=>{});</script>
-<script src="world.js?v=1797911097"></script>
-<script src="config.js?v=1797911097"></script>
-<script src="art.js?v=1797911097"></script>
-<script src="art-birds.js?v=1797911097"></script>
-<script src="data.js?v=1797911097"></script>
-<script src="leaderboard.js?v=1797911097"></script>
-<script src="real.js?v=1797911097"></script>
-<script src="game.js?v=1797911097"></script>
+<script>window.WG_BUILD='1797912653';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.v||j.v===window.WG_BUILD)return;try{if(sessionStorage.getItem('wg-b')===j.v)return;sessionStorage.setItem('wg-b',j.v);}catch(e){}const u=new URL(location.href);u.searchParams.set('b',j.v);location.replace(u.toString());}).catch(()=>{});</script>
+<script src="world.js?v=1797912653"></script>
+<script src="config.js?v=1797912653"></script>
+<script src="art.js?v=1797912653"></script>
+<script src="art-birds.js?v=1797912653"></script>
+<script src="data.js?v=1797912653"></script>
+<script src="leaderboard.js?v=1797912653"></script>
+<script src="real.js?v=1797912653"></script>
+<script src="game.js?v=1797912653"></script>
 </body>
 </html>
