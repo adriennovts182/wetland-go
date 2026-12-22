@@ -3,7 +3,7 @@
 /* ---------- species ---------- */
 /* zones: lagoon edge mud mangrove fern pond garden sky ; t: d=dawn y=day k=dusk n=night */
 const SP=[
- {id:'purpleheron',n:'Purple heron',s:'Ardea purpurea',g:'Birds',z:['fern','edge'],t:'dyk',r:1,tier:'Common',sp:.6,f:"A tall, shy heron with a rust-coloured neck striped in black. It nests in the mangrove fern beds here, which is why the bird hide looks over them."},
+ {id:'purpleheron',n:'Purple heron',s:'Ardea purpurea',g:'Birds',z:['fern','edge'],t:'dyk',r:0.1,tier:'Rare',sp:.6,f:"A tall, shy heron with a rust-coloured neck striped in black. It nests in the mangrove fern beds here, which is why the bird hide looks over them."},
  {id:'littleegret',n:'Little egret',s:'Egretta garzetta',g:'Birds',z:['mud','edge','pond'],t:'dyk',r:1,tier:'Common',m:1,sp:.8,f:"Snow white, with a black bill, black legs and yellow feet. Most of the ones here are winter visitors, commonest from September to April."},
  {id:'chineseegret',n:'Chinese egret',s:'Egretta eulophotes',g:'Birds',z:['mud'],t:'dy',tide:'low',r:0.1,tier:'Rare',m:1,sp:.9,st:'Vulnerable',f:"One of the rarest egrets in the world. It breeds on small islands off East Asia and stops here on migration. Look for a yellow bill and a shaggy crest."},
  {id:'adjutant',n:'Lesser adjutant',s:'Leptoptilos javanicus',g:'Birds',z:['mud','edge'],t:'dy',r:0.1,tier:'Rare',sp:.4,st:'Vulnerable',f:"A big stork with a bare head and a heavy bill. It's a rare sight here, so count yourself lucky if one stalks across the mud."},
@@ -96,7 +96,7 @@ const QZ={
  fantail:[['Why does the pied fantail fan its tail?',['To startle insects into the open','To keep warm','To swim faster'],'When insects move, the fantail snaps them up.'],['Where is the Malaysian pied fantail common?',['In mangroves','In deserts','On mountain snow'],'Mangroves give it plenty of insects.']],
 };
 /* harder questions for uncommon and rare animals */
-const QH={
+const QH={purpleheron:['What is the purple heron\u2019s scientific name?',['Ardea purpurea','Egretta garzetta','Butorides striata'],'Ardea purpurea. The others are the little egret and the striated heron.'],
  striatedheron:['What is the striated heron\u2019s scientific name?',['Butorides striata','Ardea purpurea','Egretta garzetta'],'Butorides striata. The purple heron is Ardea purpurea and the little egret Egretta garzetta.'],
  redshank:['What is the common redshank\u2019s scientific name?',['Tringa totanus','Hirundo tahitica','Pycnonotus goiavier'],'Tringa totanus. The other two are the Pacific swallow and yellow-vented bulbul.'],
  storkbillkf:['What is the stork-billed kingfisher\u2019s scientific name?',['Pelargopsis capensis','Todiramphus chloris','Haliastur indus'],'Pelargopsis capensis. Todiramphus chloris is the collared kingfisher.'],
