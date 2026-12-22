@@ -13,7 +13,7 @@
 <meta name="description" content="A GPS wildlife game at Kota Kinabalu Wetland, Sabah. Walk the boardwalk, meet real animals and answer their questions to fill your field guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797904435">
+<link rel="stylesheet" href="style.css?v=1797906711">
 </head>
 <body class="game">
 <div id="splash" role="status" aria-live="polite">
@@ -65,6 +65,8 @@
     <div class="sec"><h3>Ranks</h3><div class="ranks" id="ranks"></div></div>
     <div class="sec"><h3>Prize points</h3><div id="rPoints" class="muted"></div></div>
     <div class="sec"><button class="soft" id="toBoard" style="width:100%">See the leaderboard</button></div>
+    <div class="sec"><h3>Other rangers</h3><label class="sharerow"><input type="checkbox" id="shareMe" checked> Show me on the map to other rangers while I’m in the wetland</label><p class="muted" id="peerCount"></p></div>
+    <div class="sec"><h3>Your login</h3><p class="muted" id="meLogin"></p><button class="soft" id="logOut">Log out</button></div>
     <div class="sec"><h3>Gift code</h3><div class="giftrow"><input id="giftCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type or paste a gift code" aria-label="Gift code"><button class="soft" id="giftBtn">Add gift</button></div></div>
     <div class="sec"><h3>Your walk</h3>
       <div class="stats"><div><b id="sFound">0</b><span>species</span></div><div><b id="sPhotos">0</b><span>quizzes passed</span></div><div><b id="sWalk">0 m</b><span>walked</span></div></div>
@@ -117,17 +119,39 @@
     <p class="muted">Each card shows how common the animal is and its chance of being the next to appear, for the current time of day, tide and season. Rarer animals and higher levels ask more and harder questions. Visit the Learning Centre by the entrance to read about every animal.</p>
   </div>
 </div>
+<div class="ov" id="profile" role="dialog" aria-modal="true" aria-labelledby="pfTitle">
+  <div class="panel">
+    <div class="phead"><h2 id="pfTitle">Ranger</h2><button class="ghost" id="closeProfile">Back</button></div>
+    <div id="pfBody"></div>
+  </div>
+</div>
+<div class="ov auth" id="auth" role="dialog" aria-modal="true" aria-labelledby="auTitle">
+  <div class="panel aupanel">
+    <div class="aulogo">Wetland Go</div>
+    <h2 id="auTitle">Log in to play</h2>
+    <p class="muted" id="auText"></p>
+    <div id="auForm">
+      <label class="aul">Ranger name<input id="auName" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16"></label>
+      <label class="aul">Password<input id="auPw" type="password" autocomplete="current-password" maxlength="72"></label>
+      <label class="aul" id="auPw2Row">Type the password again<input id="auPw2" type="password" autocomplete="new-password" maxlength="72"></label>
+      <p class="auerr" id="auErr" role="alert"></p>
+      <button class="next" id="auGo">Log in</button>
+      <button class="ghost" id="auSwitch">New here? Create a ranger</button>
+    </div>
+    <button class="next" id="auRetry" hidden>Try again</button>
+  </div>
+</div>
 <div class="evbar" id="evbar" role="status" hidden></div>
 <div id="toast" role="status"></div>
 
-<script>window.WG_BUILD='1797904435';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.v||j.v===window.WG_BUILD)return;try{if(sessionStorage.getItem('wg-b')===j.v)return;sessionStorage.setItem('wg-b',j.v);}catch(e){}const u=new URL(location.href);u.searchParams.set('b',j.v);location.replace(u.toString());}).catch(()=>{});</script>
-<script src="world.js?v=1797904435"></script>
-<script src="config.js?v=1797904435"></script>
-<script src="art.js?v=1797904435"></script>
-<script src="art-birds.js?v=1797904435"></script>
-<script src="data.js?v=1797904435"></script>
-<script src="leaderboard.js?v=1797904435"></script>
-<script src="real.js?v=1797904435"></script>
-<script src="game.js?v=1797904435"></script>
+<script>window.WG_BUILD='1797906711';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.v||j.v===window.WG_BUILD)return;try{if(sessionStorage.getItem('wg-b')===j.v)return;sessionStorage.setItem('wg-b',j.v);}catch(e){}const u=new URL(location.href);u.searchParams.set('b',j.v);location.replace(u.toString());}).catch(()=>{});</script>
+<script src="world.js?v=1797906711"></script>
+<script src="config.js?v=1797906711"></script>
+<script src="art.js?v=1797906711"></script>
+<script src="art-birds.js?v=1797906711"></script>
+<script src="data.js?v=1797906711"></script>
+<script src="leaderboard.js?v=1797906711"></script>
+<script src="real.js?v=1797906711"></script>
+<script src="game.js?v=1797906711"></script>
 </body>
 </html>

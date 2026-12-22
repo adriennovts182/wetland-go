@@ -449,3 +449,24 @@ body[data-scene=night] .lcm img.wsp{filter:brightness(.6) saturate(.8) drop-shad
 .qtimer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ea7a1c,#f2b93b);transform-origin:left;animation:qt linear forwards}
 @keyframes qt{to{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){.evbar{animation:none}}
+
+/* other rangers, profiles and logins */
+.peer{position:relative;width:56px;height:86px;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.peer .pn{background:#1c7c6b;color:#fff;font:800 11px/1 Nunito,sans-serif;padding:3px 7px;border-radius:999px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px #0003}
+.peer .pav{width:48px;height:62px;filter:hue-rotate(150deg) saturate(1.1)}
+.peer .pav svg{width:100%;height:100%}
+.pfhead{display:flex;gap:12px;align-items:center}.pfhead .hav{width:52px;height:52px}.pfhead b{display:block;font-size:17px}.pfhead span{color:var(--muted,#5b6b63);font-weight:600}
+.pfteam{display:flex;gap:6px;flex-wrap:wrap}.pfteam span{background:#e6f1ea;border-radius:999px;padding:5px 10px;font-weight:700;font-size:13px}
+.pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pfc{background:#fff;border-radius:14px;padding:6px;text-align:center;box-shadow:0 2px 8px #14322818;border:2px solid var(--fr,#e2ece6)}
+.pfc .pfa{height:56px}.pfc .pfa svg{height:100%;width:auto}.pfc b{display:block;font-size:12px;line-height:1.15}.pfc span{font-size:11px;color:#c98a1a;font-weight:800}
+#lbt tr[data-pid]{cursor:pointer}
+.sharerow{display:flex;gap:10px;align-items:flex-start;font-weight:600;line-height:1.3}.sharerow input{width:20px;height:20px;margin-top:1px;flex:none}
+.ov.auth{z-index:2000;background:radial-gradient(circle at 50% 20%,#2f8f6a,#0f4a3c)}
+.ov.auth .aupanel{max-width:420px;margin:auto;text-align:center}
+.aulogo{font:900 30px/1 'Baloo 2',Nunito,sans-serif;color:#1c7c6b;margin-bottom:6px}
+.aul{display:block;text-align:left;font-weight:800;margin:12px 0 0}.aul input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px 14px;border-radius:14px;border:1.5px solid #cfe0d6;font:600 16px Nunito,sans-serif;color:var(--ink);background:#fff}
+.aul input[readonly]{background:#eef5f0;color:#3c5a4c}
+.auerr{min-height:20px;color:#b42318;font-weight:700;margin:10px 0 6px}
+.aupanel .next,.aupanel .ghost{width:100%;margin-top:8px}
+body.locked .hud,body.locked .nav,body.locked #strip{visibility:hidden}

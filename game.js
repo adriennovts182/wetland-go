@@ -523,6 +523,7 @@ function badgeSvg(b){const ic=BICON[b.id]||BICON.rare;return `<svg viewBox="0 0 
 function rankUI(){const n=Object.keys(S.found).length,r=W.rankFor(n),nx=W.nextRank(n);$('rankName').textContent=r[1];$('hudPts').textContent=(PTS.balance!=null&&canEarn())?fmt(PTS.balance)+' pts':n+' animal'+(n===1?'':'s');return {n,r,nx};}
 function renderRanger(){
   const {n,r,nx}=rankUI();$('rName').textContent=r[1];
+  {const sm=$('shareMe');if(sm)sm.checked=S.share!==false;const ml=$('meLogin');if(ml)ml.textContent=LB.enabled&&!LB.isAnon()?`Logged in as ${S.nick||'a ranger'}. Your password is kept safe by the login service.`:'Not logged in.';}
   $('rNext').textContent=nx?`Win ${nx[0]-n} more animal${nx[0]-n>1?'s':''} to become a ${nx[1]}.`:'You have every animal. You are a Wetland Guardian!';
   $('rBar').style.width=(nx?((n-r[0])/(nx[0]-r[0]))*100:100)+'%';
   $('ranks').innerHTML=RANKS.map((x,i)=>{const got=n>=x[0],cur=x===r;const nxt=RANKS[i+1];return `<div class="rk${got?' got':''}${cur?' cur':''}"><span class="rkn">${i+1}</span><div><b>${x[1]}</b><span>${x[0]===0?'Where every ranger starts':`Win ${x[0]} different animals`}${nxt?'':', every animal in the game'}</span></div><span class="rks">${cur?'You are here':got?'Earned':`${x[0]-n} to go`}</span></div>`;}).join('');
@@ -543,7 +544,7 @@ function claimGift(code,fromUi){
   const prev=S.found[g.sp];S.found[g.sp]={...(prev||{}),lvl:Math.max(g.lvl,prev?.lvl||0),stars:Math.max(3,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now()};
   S.gifts.push(code);delete S.pendGift;save();clear();syncScore();try{rankUI();panel();if($('guide').classList.contains('on'))openGuide();if($('ranger').classList.contains('on'))renderRanger();}catch(e){}
   toast(`Gift added: ${byId[g.sp].n} level ${g.lvl} is in your field guide.`);}
-function syncScore(){if(!LB.enabled||!S.nickLocked)return;LB.submit(myRow()).catch(e=>console.error('Score sync failed',e));}
+function syncScore(){if(!LB.enabled||!S.nickLocked)return;LB.submit(myRow()).catch(e=>console.error('Score sync failed',e));saveProfileSoon();}
 async function renderLB(){
   const box=$('lbox'),n=Object.keys(S.found).length,sc=W.score(S);
   if(!LB.enabled){$('mine').innerHTML='';box.innerHTML='<p class="muted">The shared leaderboard switches on once its online scoreboard is connected. Your rank, badges and score are saved on this phone meanwhile.</p><p class="muted">Your score: <b>'+sc+'</b></p>';return;}
@@ -557,7 +558,7 @@ async function renderLB(){
       $('saveNick').disabled=true;try{await LB.join({...myRow(),nickname:v});S.nick=v;S.nickLocked=true;save();claimGift('');toast(`Welcome to the leaderboard, ${v}!`);renderLB();loadPoints();}
       catch(e){console.error('Leaderboard join failed',e);$('saveNick').disabled=false;toast(LB.taken(e)?'That name is already taken. Try another one.':"Couldn't join the leaderboard: "+LB.why(e));}};}
   try{const rows=await LB.top();const me=LB.user&&LB.user.id;let crownId=null;try{const h=await LB.getStage();crownId=h&&h.holder_id;}catch(e){}
-    $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''} top${i+1}"><td>${i+1}</td><td>${x.id===crownId?'<span title="Holds Bakau Stage">\u{1F451}</span> ':''}${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
+    $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''} top${i+1}" data-pid="${esc(x.id)}" tabindex="0"><td>${i+1}</td><td>${x.id===crownId?'<span title="Holds Bakau Stage">\u{1F451}</span> ':''}${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
     if(S.nickLocked){try{$('myPlace').textContent='#'+await LB.place(sc);}catch(e){}}
   }catch(e){console.error('Leaderboard load failed',e);$('lbt').textContent="Couldn't load the leaderboard: "+LB.why(e);}
 }
@@ -782,6 +783,12 @@ $('closeRanger').addEventListener('click',()=>$('ranger').classList.remove('on')
 function openBoard(){$('ranger').classList.remove('on');renderLB();$('board').classList.add('on');$('closeBoard').focus();}
 $('openBoard').addEventListener('click',openBoard);$('toBoard').addEventListener('click',openBoard);$('closeBoard').addEventListener('click',()=>$('board').classList.remove('on'));
 $('detail').addEventListener('click',ev=>{const b=ev.target.closest('[data-name]');if(b)saveName(b.dataset.name,'guide');});
+$('auGo').addEventListener('click',authSubmit);$('auPw').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&AUTH.mode==='login')authSubmit();});
+$('auSwitch').addEventListener('click',()=>authShow(AUTH.mode==='new'?'login':'new'));$('auRetry').addEventListener('click',()=>authCheck());
+$('board').addEventListener('click',ev=>{const r=ev.target.closest('[data-pid]');if(r)openProfile(r.dataset.pid);});
+$('closeProfile').addEventListener('click',()=>$('profile').classList.remove('on'));
+$('shareMe').addEventListener('change',ev=>{S.share=ev.target.checked;save();peersShare(true);toast(S.share?'Other rangers can see you on the map.':'You\u2019re hidden from other rangers.');});
+$('logOut').addEventListener('click',async()=>{try{if(PEERS.ch)PEERS.ch.untrack();}catch(e){}try{await LB.signOut();}catch(e){}S.nickLocked=false;S.nick='';save();location.reload();});
 $('giftBtn').addEventListener('click',()=>{const v=$('giftCode').value;if(!v.trim()){toast('Type or paste a gift code first.');return;}claimGift(v,true);$('giftCode').value='';});
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
@@ -792,6 +799,73 @@ $('stageBody').addEventListener('click',ev=>{const p=ev.target.closest('[data-pk
 $('closeArena').addEventListener('click',()=>$('arena').classList.remove('on'));
 
 addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else{$('guide').classList.remove('on');$('board').classList.remove('on');$('arena').classList.remove('on');$('ranger').classList.remove('on');}}});
+/* ---------- other rangers on the map, shared live through Supabase presence ---------- */
+/* only signed-in players inside the wetland are shared, and anyone can turn it off on the ranger card */
+const PEERS={ch:null,key:null,tracked:false,last:null,lastT:0,markers:new Map(),met:new Set()};
+function peersStart(){if(!LB.enabled||!LB.client||PEERS.started)return;PEERS.started=true;
+  try{PEERS.key=(LB.user&&LB.user.id)||('p'+Math.random().toString(36).slice(2));
+    const ch=LB.client.channel('wetland-rangers',{config:{presence:{key:PEERS.key}}});
+    ch.on('presence',{event:'sync'},()=>{try{peersDraw(ch.presenceState());}catch(e){}});
+    ch.subscribe(st=>{if(st==='SUBSCRIBED'){PEERS.ch=ch;peersShare(true);}});}catch(e){console.error('Live rangers failed',e);}}
+function sharingOn(){return S.share!==false&&S.nickLocked&&!!S.nick&&!LB.isAnon()&&inArea(S.pos);}
+function peersShare(force){const ch=PEERS.ch;if(!ch)return;
+  if(!sharingOn()){if(PEERS.tracked){try{ch.untrack();}catch(e){}PEERS.tracked=false;PEERS.last=null;}return;}
+  const now=Date.now(),moved=!PEERS.last||dist(PEERS.last,S.pos)>=3;
+  if(!force&&((!moved&&now-PEERS.lastT<25000)||now-PEERS.lastT<2500))return;
+  PEERS.last=S.pos.slice();PEERS.lastT=now;PEERS.tracked=true;
+  try{ch.track({n:String(S.nick).slice(0,24),x:Math.round(S.pos[0]*10)/10,y:Math.round(S.pos[1]*10)/10,t:now});}catch(e){}}
+const peerIcon=n=>L.divIcon({className:'',iconSize:[56,86],iconAnchor:[28,82],html:`<div class="peer" title="${esc(n)}"><span class="pn">${esc(n)}</span><div class="pav">${AVATAR}</div></div>`});
+function peersDraw(state){const seen=new Set();
+  for(const [k,arr] of Object.entries(state||{})){if(k===PEERS.key||!Array.isArray(arr)||!arr.length)continue;const p=arr[arr.length-1];
+    if(!p||typeof p.x!=='number'||typeof p.y!=='number')continue;const m=[p.x,p.y];if(!inArea(m))continue;seen.add(k);
+    const n=String(p.n||'Ranger').slice(0,24);let mk=PEERS.markers.get(k);
+    if(!mk){mk=L.marker(toLL(m),{zIndexOffset:900,icon:peerIcon(n)}).on('click',()=>openProfile(k)).addTo(map);mk._n=n;PEERS.markers.set(k,mk);
+      if(!PEERS.met.has(k)){PEERS.met.add(k);toast(`${n} is on the boardwalk too. Tap them to see their profile.`);}}
+    else{mk.setLatLng(toLL(m));if(mk._n!==n){mk.setIcon(peerIcon(n));mk._n=n;}}}
+  for(const [k,mk] of PEERS.markers)if(!seen.has(k)){mk.remove();PEERS.markers.delete(k);}
+  const c=$('peerCount');if(c)c.textContent=seen.size?`${seen.size} other ranger${seen.size>1?'s':''} on the map right now.`:'No other rangers on the map right now.';}
+/* ---------- player profiles: game info only ---------- */
+function myProfile(){const f={};for(const [id,v] of Object.entries(S.found))if(byId[id])f[id]=[v.lvl||1,v.stars||2,v.name?String(v.name).slice(0,16):''];
+  let team=[];try{const h=holderNow();if(h&&LB.user&&h.holder_id===LB.user.id)team=(h.team||[]).map(t=>[t.species,t.lvl||1]);}catch(e){}
+  return {f,b:BADGES.filter(b=>W.badgeEarned(b,S)).map(b=>b.id),w:Math.round(S.walked||0),q:S.photos||0,team,t:Date.now()};}
+let profT=0;function saveProfileSoon(){if(!LB.enabled||!S.nickLocked)return;clearTimeout(profT);profT=setTimeout(()=>{LB.saveProfile(myProfile()).catch(e=>console.warn('Profile save skipped',LB.why(e)));},1500);}
+async function openProfile(id){const o=$('profile');if(!o)return;$('pfBody').innerHTML='<p class="muted">Loading the profile\u2026</p>';o.classList.add('on');
+  try{const r=await LB.getProfile(id);if(!r){$('pfBody').innerHTML='<p class="muted">This ranger hasn\u2019t joined the leaderboard yet.</p>';return;}
+    const pr=r.profile||{},f=pr.f||{},ids=SP.filter(s=>f[s.id]).map(s=>s.id),fresh=!pr.t;$('pfTitle').textContent=r.nickname;
+    $('pfBody').innerHTML=`<div class="pfhead"><div class="hav">${AVATAR}</div><div><b>${esc(r.rank)}</b><span>${esc(r.score)} points \u00b7 ${esc(r.species)} animals</span></div></div>
+      ${pr.team&&pr.team.length?`<div class="sec"><h3>Bakau Stage team</h3><div class="pfteam">${pr.team.map(([sp,l])=>byId[sp]?`<span>${esc(byId[sp].n)} Lv ${esc(l)}</span>`:'').join('')}</div></div>`:''}
+      ${fresh?`<div class="sec"><p class="muted">${esc(r.nickname)} hasn\u2019t played since profiles were added, so their field guide and badges will show here after their next game.</p></div>`:''}<div class="sec"${fresh?' hidden':''}><h3>Field guide</h3>${ids.length?`<div class="pfgrid">${ids.map(id=>{const [l,st,nm]=f[id];return `<div class="pfc t-${String(byId[id].tier).toLowerCase().replace(/ /g,'-')}"><div class="pfa">${A[id]?A[id]():''}</div><b>${esc(nm||byId[id].n)}</b><span>Lv ${esc(l)} ${'\u2605'.repeat(Math.min(3,st|0))}</span></div>`;}).join('')}</div>`:'<p class="muted">No animals shared yet.</p>'}</div>
+      <div class="sec"${fresh?' hidden':''}><h3>Badges</h3><p class="muted">${(pr.b||[]).length} earned \u00b7 ${esc(pr.q||0)} quizzes passed \u00b7 ${esc(pr.w||0)} m walked</p></div>`;}
+  catch(e){$('pfBody').innerHTML=`<p class="muted">Couldn\u2019t load this profile: ${esc(LB.why(e))}</p>`;}}
+/* ---------- logins: everyone signs in before playing ---------- */
+const AUTH={mode:'login'};
+function authShow(mode,msg){AUTH.mode=mode;const o=$('auth');if(!o)return;o.classList.add('on');document.body.classList.add('locked');
+  const named=S.nickLocked&&S.nick;$('auErr').textContent=msg||'';
+  $('auTitle').textContent=mode==='make'?'Make your login':mode==='new'?'Create your ranger':mode==='down'?'Can\u2019t reach the login':'Log in to play';
+  $('auText').textContent=mode==='make'?`You already play as ${S.nick}. Choose a password to keep your name, animals and points safe.`:mode==='new'?'Pick a ranger name for the leaderboard and a password you\u2019ll remember.':mode==='down'?'The game needs a connection to log you in. Check your internet and try again.':'Welcome back, ranger! Type your ranger name and password.';
+  $('auName').value=mode==='make'?S.nick:($('auName').value||'');$('auName').readOnly=mode==='make';
+  $('auForm').hidden=mode==='down';$('auPw2Row').hidden=mode==='login';$('auSwitch').hidden=mode==='make'||mode==='down';$('auRetry').hidden=mode!=='down';
+  $('auGo').textContent=mode==='make'?'Save my login':mode==='new'?'Create my ranger':'Log in';
+  $('auSwitch').textContent=mode==='new'?'Already have a login? Log in':'New here? Create a ranger';}
+function authDone(){$('auth').classList.remove('on');document.body.classList.remove('locked');rankUI();peersStart();saveProfileSoon();loadPoints();try{renderRanger();}catch(e){}}
+async function authCheck(){if(!LB.enabled){return;}
+  try{await LB.init();}catch(e){authShow('down');return;}
+  let me=null;try{me=await LB.me();}catch(e){}
+  if(me&&me.nickname){if(me.nickname!==S.nick||!S.nickLocked){S.nick=me.nickname;S.nickLocked=true;save();}}
+  if(!LB.isAnon()){authDone();return;}
+  authShow(me&&me.nickname?'make':'login');}
+async function authSubmit(){const name=LB.validName($('auName').value),pw=$('auPw').value,pw2=$('auPw2').value,m=AUTH.mode;
+  if(!name){$('auErr').textContent='Ranger names are 3 to 16 letters, numbers, spaces or underscores.';return;}
+  if(pw.length<6){$('auErr').textContent='Please use a password of at least 6 characters.';return;}
+  if(m!=='login'&&pw!==pw2){$('auErr').textContent='The two passwords don\u2019t match.';return;}
+  $('auGo').disabled=true;$('auErr').textContent='';
+  try{if(m==='login'){await LB.signIn(name,pw);let me=null;try{me=await LB.me();}catch(e){}if(me&&me.nickname){S.nick=me.nickname;S.nickLocked=true;save();}toast(`Welcome back, ${S.nick||name}!`);}
+    else if(m==='new'){if(!S.nickLocked){try{await LB.join({...myRow(),nickname:name});}catch(e){if(LB.taken(e)){$('auErr').textContent='That ranger name is taken. Try another, or log in if it\u2019s yours.';$('auGo').disabled=false;return;}throw e;}S.nick=name;S.nickLocked=true;save();}
+      await LB.makeLogin(S.nick,pw);toast(`Welcome to Wetland Go, ${S.nick}!`);}
+    else{await LB.makeLogin(S.nick,pw);toast('Your login is saved. Use your ranger name and this password next time.');}
+    $('auPw').value=$('auPw2').value='';authDone();}
+  catch(e){$('auErr').textContent=LB.authWhy(e);}
+  $('auGo').disabled=false;}
 /* ---------- live events: everyone sees the same special animal for a few minutes (events.json) ---------- */
 const EV={list:[],cur:null,shown:{}};
 function loadEvents(){return fetch('events.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(l=>{EV.list=Array.isArray(l)?l:[];}).catch(()=>{});}
@@ -819,13 +893,13 @@ function evFlee(e){if(!e||!e.ev)return;S.evTries=S.evTries||{};S.evTries[e.ev]=(
 function tick(){
   const now=Date.now();
   if(runtime.recentPlant&&now-runtime.recentPlant>90000)runtime.recentPlant=0;
-  runtime.signs=runtime.signs.filter(s=>(s.until>now&&(s.ev||dist(s.p,S.pos)<220))||runtime.enc?.sign===s||s.sp==='bruguiera');evTick(now);
+  runtime.signs=runtime.signs.filter(s=>(s.until>now&&(s.ev||dist(s.p,S.pos)<220))||runtime.enc?.sign===s||s.sp==='bruguiera');evTick(now);peersShare();
   ensureFixed();
   const live=runtime.signs.filter(s=>s.sp!=='bruguiera'&&!s.ev).length;
   if(live<MAXLIVE&&Math.random()<.35)spawn();
   drawDynamic();panel();
 }
-load();chips();if(LB.enabled){LB.init().then(()=>LB.me()).then(r=>{if(r&&(r.nickname!==S.nick||!S.nickLocked)){S.nick=r.nickname;S.nickLocked=true;save();}claimGift();return loadPoints();}).catch(()=>{claimGift();});setInterval(flushPending,20000);LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else{refreshStageLabel(holderNow());claimGift();}REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
+load();chips();if(LB.enabled){authCheck().then(()=>{claimGift();}).catch(()=>{claimGift();});setInterval(flushPending,20000);LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else{refreshStageLabel(holderNow());claimGift();}REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
 if(!inArea(S.pos)){S.pos=snap(START).q;save();}
 map.setView(toLL(S.pos),18);
 loadEvents().then(()=>tick());setInterval(loadEvents,60e3);
