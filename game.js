@@ -523,6 +523,14 @@ function renderRanger(){
   $('badges').innerHTML=BADGES.map(b=>{const ok=W.badgeEarned(b,S);const prog=b.set?` (${b.set.filter(id=>S.found[id]).length} of ${b.set.length})`:'';return `<div class="badge ${ok?'':'lock'}">${badgeSvg(b)}<b>${b.n}</b><span>${ok?'Earned':b.d+prog}</span></div>`;}).join('');
 }
 function myRow(){const n=Object.keys(S.found).length;return {nickname:S.nick,species:n,score:W.score(S),rank:W.rankFor(n)[1]};}
+/* one-time gifts the game's owner asked for, opened with ?gift=<code> on the player's own phone */
+const GIFTS={'lf9hZ63_2sBv':{to:'nono',sp:'purpleheron',lvl:5}};
+function claimGift(){let code='';try{code=new URLSearchParams(location.search).get('gift')||'';}catch(e){}if(!code)return;
+  const g=GIFTS[code],clear=()=>{try{const u=new URL(location.href);u.searchParams.delete('gift');history.replaceState(null,'',u.toString());}catch(e){}};
+  if(!g){clear();return;}S.gifts=S.gifts||[];if(S.gifts.includes(code)){clear();toast('This gift is already in your field guide.');return;}
+  if(String(S.nick||'').trim().toLowerCase()!==g.to){toast('This gift is for Nono\u2019s account. Pick that leaderboard name first.');return;}
+  const prev=S.found[g.sp];S.found[g.sp]={...(prev||{}),lvl:Math.max(g.lvl,prev?.lvl||0),stars:Math.max(3,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now()};
+  S.gifts.push(code);save();clear();syncScore();try{rankUI();panel();}catch(e){}toast(`Gift added: ${byId[g.sp].n} level ${g.lvl} is in your field guide.`);}
 function syncScore(){if(!LB.enabled||!S.nickLocked)return;LB.submit(myRow()).catch(e=>console.error('Score sync failed',e));}
 async function renderLB(){
   const box=$('lbox'),n=Object.keys(S.found).length,sc=W.score(S);
@@ -781,7 +789,7 @@ function tick(){
   if(live<MAXLIVE&&Math.random()<.35)spawn();
   drawDynamic();panel();
 }
-load();chips();if(LB.enabled){LB.init().then(()=>LB.me()).then(r=>{if(r&&(r.nickname!==S.nick||!S.nickLocked)){S.nick=r.nickname;S.nickLocked=true;save();}return loadPoints();}).catch(()=>{});setInterval(flushPending,20000);LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else refreshStageLabel(holderNow());REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
+load();chips();if(LB.enabled){LB.init().then(()=>LB.me()).then(r=>{if(r&&(r.nickname!==S.nick||!S.nickLocked)){S.nick=r.nickname;S.nickLocked=true;save();}claimGift();return loadPoints();}).catch(()=>{});setInterval(flushPending,20000);LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else{refreshStageLabel(holderNow());claimGift();}REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
 if(!inArea(S.pos)){S.pos=snap(START).q;save();}
 map.setView(toLL(S.pos),18);
 for(let i=0;i<MAXLIVE;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
