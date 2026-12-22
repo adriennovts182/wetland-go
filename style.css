@@ -505,3 +505,10 @@ body.admin #mode{background:#7a3fb8;color:#fff}
 .acfact{background:#fffbea;border:2px dashed #e8c35a;border-radius:14px;padding:8px 12px;margin:8px 0}.acfact b{color:#7a5c00}.acfact p{margin:4px 0 0}
 .acrec{font-size:13px;color:var(--soft);text-align:center;margin:6px 0 2px}.acodds{font-size:12px;color:var(--soft);text-align:center;margin:0 0 8px}
 .lvpip{position:absolute;right:4px;top:4px;background:var(--frd,#2c7a52);color:#fff;font-size:11px!important;font-weight:800;padding:1px 6px;border-radius:999px;z-index:2}
+.adminbox .ghost{margin:4px 6px 4px 0}.rcode{font:800 22px/1.4 ui-monospace,monospace;letter-spacing:3px;color:var(--ink)}
+.eaform{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.eaform label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+.eaform select,.eaform input{font:inherit;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.eaform .muted,.eaform .next{grid-column:1/-1}
+.earow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.earow span{display:block;font-size:13px;color:var(--soft)}
+.eabtns{display:flex;gap:6px}.eaform .ghost{grid-column:1/-1}

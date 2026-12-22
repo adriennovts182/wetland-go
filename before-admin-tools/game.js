@@ -312,7 +312,7 @@ function openCam(sign){if(!onSite())return;
   runtime.enc={sign,sp,qs,i:0,score:0,state:'ask',n,pass,lvl:lv};
   if(sign.ev){const v=EV.list.find(x=>x.id===sign.ev)||{},N=v.qn||10;const own=shuffle(QZ[sp.id].slice()).concat(QH[sp.id]?[QH[sp.id]]:[]);
     const pool=own.concat(shuffle(WQH.slice()),shuffle(WQ.slice()));const eqs=[];for(const q of pool)if(!eqs.includes(q)&&eqs.length<N)eqs.push(q);
-    Object.assign(runtime.enc,{qs:shuffle(eqs),n:eqs.length,pass:v.pass?Math.min(v.pass,eqs.length):eqs.length,ev:sign.ev,qsec:v.qsec===0?0:(v.qsec||8),evTries:v.tries||0});qs=runtime.enc.qs;}
+    Object.assign(runtime.enc,{qs:shuffle(eqs),n:eqs.length,pass:eqs.length,ev:sign.ev,qsec:v.qsec||8});qs=runtime.enc.qs;}
   preloadLines([helloLine(sp)[0],(INTRO[sp.tier]||INTRO.Common)[0],...qs.flatMap(q=>{const id=QID.get(q);return id?[id,'f-'+id]:[];}),...NEXTL.map(x=>x[0]),...YAYL.map(x=>x[0]),...NOPEL.map(x=>x[0]),ENDL.win[0],ENDL.again[0],ENDL.lose[0]]);
   $('scene').style.background=(timeNow()==='n'&&sign.z!=='sky')?'linear-gradient(#0c1a2a,#0a2a24)':SCN[sign.z];
   {const bg=$('sceneBg');if(bg)bg.innerHTML=sceneArt(sign.z==='fixed'?'mangrove':sign.z,timeNow());const cf=document.querySelector('#scene .confetti');if(cf&&cf.remove)cf.remove();}
@@ -451,8 +451,8 @@ function renderQ(){
   e.opts=shuffle(q[1].slice());
   const qid=QID.get(q)||'',seq=(e.i===0?[helloLine(e.sp),INTRO[e.sp.tier]||INTRO.Common]:[pickOne(NEXTL)]).concat([[qid,q[0]]]);$('bubble').textContent=lineText(seq);
   $('answers').innerHTML=e.opts.map((o,i)=>`<button class="ans" data-a="${i}"><span class="al" aria-hidden="true">${'ABCDE'[i]}</span><span class="at">${o}</span></button>`).join('');
-  $('qsay').textContent=e.ev?`Question ${e.i+1} of ${e.n}. Get ${e.pass>=e.n?'every one':e.pass+' of them'} right${e.qsec?`, with ${e.qsec} seconds for each`:''}.`:`Question ${e.i+1} of ${e.n}. Get ${e.pass} right to add it to your field guide.`;
-  clearTimeout(QT.t);if(e.ev&&e.qsec){$('answers').insertAdjacentHTML('afterbegin',`<div class="qtimer" aria-hidden="true"><i style="animation-duration:${e.qsec}s"></i></div>`);QT.t=setTimeout(()=>{if(runtime.enc===e&&e.state==='ask'){e.timeout=true;answer(-1);}},e.qsec*1000);}
+  $('qsay').textContent=e.ev?`Question ${e.i+1} of ${e.n}. Get every one right, with ${e.qsec} seconds for each.`:`Question ${e.i+1} of ${e.n}. Get ${e.pass} right to add it to your field guide.`;
+  clearTimeout(QT.t);if(e.ev){$('answers').insertAdjacentHTML('afterbegin',`<div class="qtimer" aria-hidden="true"><i style="animation-duration:${e.qsec}s"></i></div>`);QT.t=setTimeout(()=>{if(runtime.enc===e&&e.state==='ask'){e.timeout=true;answer(-1);}},e.qsec*1000);}
   dots();$('answers').querySelector('button')?.focus();
   voiceUI();say(seq.concat([['#opts','Is it: '+e.opts.join(', or ')+'?']]),e.i===0?650:0);
 }
@@ -464,7 +464,7 @@ function answer(i){
   const lead=ok?pickOne(YAYL):pickOne(NOPEL),fseq=[lead,['f-'+(QID.get(q)||'').replace(/^(q|qh|w|wh)-/,'$1-'),q[2]]];$('qsay').textContent=lineText(fseq);
   sfx(ok?'right':'wrong');say(fseq,420);
   $('answers').insertAdjacentHTML('beforeend',`<button class="next" id="nextQ">${e.i<e.n-1?'Next question':'See my result'}</button>`);
-  if(e.ev&&!ok&&(e.i+1-e.score)>e.n-e.pass){e.i=e.n-1;$('nextQ').textContent='See what happens';if(e.timeout)$('qsay').textContent='Time\u2019s up! '+$('qsay').textContent;}
+  if(e.ev&&!ok){e.i=e.n-1;$('nextQ').textContent='See what happens';if(e.timeout)$('qsay').textContent='Time\u2019s up! '+$('qsay').textContent;}
   $('nextQ').focus();e.i++;dots();mood(ok?'happy':'sad');
 }
 /* the animal reacts to each answer: happy for right, sad for wrong, then back to waiting */
@@ -481,7 +481,7 @@ function finish(){
   const nowRank=W.rankFor(Object.keys(S.found).length)[1],newB=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.badges.includes(b.id));
   const msgs=[];if(nowRank!==before.rank)msgs.push(`You're now a ${nowRank}!`);for(const b of newB)msgs.push(`New badge: ${b.n}.`);
   if(msgs.length){$('reward').textContent=msgs.join(' ');$('reward').classList.add('on');}
-  if(e.ev){if(pass){S.evWon=S.evWon||{};S.evWon[e.ev]=true;save();}else{evFlee(e);const left=e.evTries?e.evTries-(S.evTries[e.ev]||0):1;$('qsay').textContent=left>0?`You got ${e.score} of ${e.n} and needed ${e.pass}. It got away into the mangroves! It\u2019s hiding somewhere else on the map, so find it and try again before time runs out.${e.evTries?` You have ${left} tr${left>1?'ies':'y'} left.`:''}`:`You got ${e.score} of ${e.n} and needed ${e.pass}. It got away, and that was your last try for this one.`;}}
+  if(e.ev){if(pass){S.evWon=S.evWon||{};S.evWon[e.ev]=true;save();}else{evFlee(e);$('qsay').textContent='It got away into the mangroves! It\u2019s hiding somewhere else on the map, so find it and try again before time runs out.';}}
   if(pass){syncScore();awardAnimal(sp.id,e.lvl);}mood(pass?'happy':'sad');
   sfx(msgs.length?'rank':pass?'win':'wrong');say([runtime.endLine],msgs.length?750:600);
   if(pass)$('scene').insertAdjacentHTML('beforeend',`<div class="confetti" aria-hidden="true">${Array.from({length:22},(_,i)=>`<i style="left:${(i*41)%100}%;animation-delay:${(i%7)*.12}s;background:${['#f2b93b','#ff8a3d','#2f8f6a','#0fa9cc','#ffffff'][i%5]}"></i>`).join('')}</div>`);
@@ -540,7 +540,6 @@ function rankUI(){const n=Object.keys(S.found).length,r=W.rankFor(n),nx=W.nextRa
 function renderRanger(){
   const {n,r,nx}=rankUI();$('rName').textContent=r[1];
   {const ne=$('nextEv');if(ne){const x=typeof nextEvent==='function'&&nextEvent(Date.now());ne.textContent=x?`Next special animal: a level ${x.v.lvl||5} ${byId[x.v.sp].n.toLowerCase()} on ${new Date(x.a).toLocaleString([], {weekday:'long',hour:'numeric',minute:'2-digit'})}, for ${x.v.mins||10} minutes.`:'No special animals are planned right now.';}}
-  {const ab=$('adminSec');if(ab)ab.hidden=!ADMIN.on;}
   {const sm=$('shareMe');if(sm)sm.checked=S.share!==false;const ml=$('meLogin');if(ml)ml.textContent=LB.enabled&&!LB.isAnon()?`Logged in as ${S.nick||'a ranger'}. Your password is kept safe by the login service.`:'Not logged in.';}
   $('rNext').textContent=nx?`Win ${nx[0]-n} more animal${nx[0]-n>1?'s':''} to become a ${nx[1]}.`:'You have every animal. You are a Wetland Guardian!';
   $('rBar').style.width=(nx?((n-r[0])/(nx[0]-r[0]))*100:100)+'%';
@@ -802,7 +801,7 @@ function openBoard(){$('ranger').classList.remove('on');renderLB();$('board').cl
 $('openBoard').addEventListener('click',openBoard);$('toBoard').addEventListener('click',openBoard);$('closeBoard').addEventListener('click',()=>$('board').classList.remove('on'));
 $('detail').addEventListener('click',ev=>{const b=ev.target.closest('[data-name]');if(b)saveName(b.dataset.name,'guide');});
 $('auGo').addEventListener('click',authSubmit);$('auPw').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&AUTH.mode==='login')authSubmit();});
-$('auSwitch').addEventListener('click',()=>authShow(AUTH.mode==='new'||AUTH.mode==='code'?'login':'new'));$('auCodeBtn').addEventListener('click',()=>authShow('code'));$('auRetry').addEventListener('click',()=>authCheck());
+$('auSwitch').addEventListener('click',()=>authShow(AUTH.mode==='new'?'login':'new'));$('auRetry').addEventListener('click',()=>authCheck());
 $('board').addEventListener('click',ev=>{const r=ev.target.closest('[data-pid]');if(r)openProfile(r.dataset.pid);});
 $('closeProfile').addEventListener('click',()=>$('profile').classList.remove('on'));
 $('shareMe').addEventListener('change',ev=>{S.share=ev.target.checked;save();peersShare(true);toast(S.share?'Other rangers can see you on the map.':'You\u2019re hidden from other rangers.');});
@@ -810,10 +809,6 @@ $('logOut').addEventListener('click',async()=>{try{if(PEERS.ch)PEERS.ch.untrack(
 $('giftBtn').addEventListener('click',()=>{const v=$('giftCode').value;if(!v.trim()){toast('Type or paste a gift code first.');return;}claimGift(v,true);$('giftCode').value='';});
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
-$('evAdminBtn').addEventListener('click',()=>{$('ranger').classList.remove('on');evAdminOpen();});
-$('evAdmin').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='closeEvAdmin')$('evAdmin').classList.remove('on');else if(b.id==='eaGo')evAdminRelease();else if(b.id==='eaCancel')evAdminEdit(null);else if(b.dataset.edit){evAdminEdit(b.dataset.edit);if($('eaSp').scrollIntoView)$('eaSp').scrollIntoView({block:'center'});}
-  else if(b.dataset.end){b.disabled=true;try{await LB.endEvent(b.dataset.end);await loadEvents();evTick(Date.now());toast('Done. It\u2019s gone from the map for everyone.');}catch(e){toast('Couldn\u2019t end it: '+LB.why(e));b.disabled=false;}}});
-$('eaQn').addEventListener('input',()=>{$('eaPass').max=$('eaQn').value;if(+$('eaPass').value>+$('eaQn').value)$('eaPass').value=$('eaQn').value;});
 $('ggGo').addEventListener('click',()=>{runtime.gps!=null&&navigator.geolocation&&navigator.geolocation.clearWatch(runtime.gps);runtime.gps=null;useGPS();if(runtime.gps!=null)gpsGate('wait');});
 $('openLearn').addEventListener('click',openLearn);
 $('goLearn').addEventListener('click',goLearn);$('closeLc').addEventListener('click',()=>{PTS.confirm=null;$('lc').classList.remove('on');});
@@ -862,12 +857,9 @@ async function openProfile(id){const o=$('profile');if(!o)return;$('pfBody').inn
       ${pr.team&&pr.team.length?`<div class="sec"><h3>Bakau Stage team</h3><div class="pfteam">${pr.team.map(([sp,l])=>byId[sp]?`<span>${esc(byId[sp].n)} Lv ${esc(l)}</span>`:'').join('')}</div></div>`:''}
       ${fresh?`<div class="sec"><p class="muted">${esc(r.nickname)} hasn\u2019t played since profiles were added, so their field guide and badges will show here after their next game.</p></div>`:''}<div class="sec"${fresh?' hidden':''}><h3>Field guide</h3>${ids.length?`<div class="pfgrid">${ids.map(id=>{const [l,st,nm]=f[id];return `<div class="pfc t-${String(byId[id].tier).toLowerCase().replace(/ /g,'-')}"><div class="pfa">${A[id]?A[id]():''}</div><b>${esc(nm||byId[id].n)}</b><span>Lv ${esc(l)} ${'\u2605'.repeat(Math.min(3,st|0))}</span></div>`;}).join('')}</div>`:'<p class="muted">No animals shared yet.</p>'}</div>
       <div class="sec"${fresh?' hidden':''}><h3>Badges</h3><p class="muted">${(pr.b||[]).length} earned \u00b7 ${esc(pr.q||0)} quizzes passed \u00b7 ${esc(pr.w||0)} m walked</p></div>`;
-    if(ADMIN.on&&id!==PEERS.key&&(!LB.user||id!==LB.user.id)){const sec=document.createElement('div');sec.className='sec adminbox';sec.innerHTML='<h3>Admin</h3><p class="muted" id="pfBan">Checking ban status\u2026</p><button class="ghost" id="pfBanBtn" hidden></button><button class="ghost" id="pfReset">Reset login</button><p class="muted" id="pfResetMsg"></p>';$('pfBody').appendChild(sec);
+    if(ADMIN.on&&id!==PEERS.key&&(!LB.user||id!==LB.user.id)){const sec=document.createElement('div');sec.className='sec adminbox';sec.innerHTML='<h3>Admin</h3><p class="muted" id="pfBan">Checking ban status\u2026</p><button class="ghost" id="pfBanBtn" hidden></button>';$('pfBody').appendChild(sec);
       const show=st=>{$('pfBan').textContent=st?`Banned: ${st.reason||'no reason given'}.`:'Not banned.';const b=$('pfBanBtn');b.hidden=false;b.textContent=st?'Lift ban':'Ban this ranger';b.dataset.arm='';
         b.onclick=async()=>{if(!st&&!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to ban '+r.nickname;return;}b.disabled=true;try{if(st)await LB.unban(id);else await LB.ban(id,'Banned by an admin');show(await LB.banStatus(id));toast(st?`Lifted the ban on ${r.nickname}.`:`${r.nickname} is banned.`);}catch(e){toast('Couldn\u2019t change the ban: '+LB.why(e));}b.disabled=false;};};
-      {const rb=$('pfReset');rb.onclick=async()=>{if(!rb.dataset.arm){rb.dataset.arm='1';rb.textContent='Tap again to reset '+r.nickname+'\u2019s login';$('pfResetMsg').textContent='Their old password will stop working and they\u2019ll be logged out. Their name, animals and points stay.';return;}
-        rb.disabled=true;try{const code=await LB.resetLogin(id);$('pfResetMsg').innerHTML=`Reset code for ${esc(r.nickname)}: <b class="rcode">${esc(code)}</b><br>Give it to them in person. On the login screen they tap Got a reset code and choose their own new password. It works once, for 24 hours.`;rb.textContent='Make a new reset code';}
-        catch(e){$('pfResetMsg').textContent='Couldn\u2019t reset the login: '+LB.why(e);rb.textContent='Reset login';}rb.dataset.arm='';rb.disabled=false;};}
       LB.banStatus(id).then(show).catch(e=>{$('pfBan').textContent='Couldn\u2019t check the ban: '+LB.why(e);});}
     const tb=$('pfTrade');if(tb)tb.onclick=()=>{if(!peerNear(id)){toast(`Stand within ${TR.near} m of ${r.nickname} to trade.`);return;}$('profile').classList.remove('on');openTrade(id,r.nickname,f);};}
   catch(e){$('pfBody').innerHTML=`<p class="muted">Couldn\u2019t load this profile: ${esc(LB.why(e))}</p>`;}}
@@ -875,13 +867,12 @@ async function openProfile(id){const o=$('profile');if(!o)return;$('pfBody').inn
 const AUTH={mode:'login'};
 function authShow(mode,msg){AUTH.mode=mode;const o=$('auth');if(!o)return;o.classList.add('on');document.body.classList.add('locked');
   const named=S.nickLocked&&S.nick;$('auErr').textContent=msg||'';
-  $('auTitle').textContent=mode==='code'?'Choose a new password':mode==='make'?'Make your login':mode==='new'?'Create your ranger':mode==='down'?'Can\u2019t reach the login':'Log in to play';
-  $('auText').textContent=mode==='code'?'Type your ranger name, the reset code you were given at the Learning Centre, and a new password you\u2019ll remember.':mode==='make'?`You already play as ${S.nick}. Choose a password to keep your name, animals and points safe.`:mode==='new'?'Pick a ranger name for the leaderboard and a password you\u2019ll remember.':mode==='down'?'The game needs a connection to log you in. Check your internet and try again.':'Welcome back, ranger! Type your ranger name and password.';
+  $('auTitle').textContent=mode==='make'?'Make your login':mode==='new'?'Create your ranger':mode==='down'?'Can\u2019t reach the login':'Log in to play';
+  $('auText').textContent=mode==='make'?`You already play as ${S.nick}. Choose a password to keep your name, animals and points safe.`:mode==='new'?'Pick a ranger name for the leaderboard and a password you\u2019ll remember.':mode==='down'?'The game needs a connection to log you in. Check your internet and try again.':'Welcome back, ranger! Type your ranger name and password.';
   $('auName').value=mode==='make'?S.nick:($('auName').value||'');$('auName').readOnly=mode==='make';
   $('auForm').hidden=mode==='down';$('auPw2Row').hidden=mode==='login';$('auSwitch').hidden=mode==='make'||mode==='down';$('auRetry').hidden=mode!=='down';
-  $('auCodeRow').hidden=mode!=='code';$('auPwLab').textContent=mode==='login'?'Password':'New password';$('auCodeBtn').hidden=mode!=='login';
-  $('auGo').textContent=mode==='code'?'Save my new password':mode==='make'?'Save my login':mode==='new'?'Create my ranger':'Log in';
-  $('auSwitch').textContent=mode==='new'||mode==='code'?'Back to log in':'New here? Create a ranger';}
+  $('auGo').textContent=mode==='make'?'Save my login':mode==='new'?'Create my ranger':'Log in';
+  $('auSwitch').textContent=mode==='new'?'Already have a login? Log in':'New here? Create a ranger';}
 function authDone(){$('auth').classList.remove('on');document.body.classList.remove('locked');adminCheck().then(banCheck).then(()=>{if(!ADMIN.on&&!BAN.on&&!runtime.fix)gpsGate();});cloudSync().then(()=>{saveProfileSoon();try{renderRanger();}catch(e){}});rankUI();peersStart();loadPoints();try{renderRanger();}catch(e){}}
 async function authCheck(){if(!LB.enabled){return;}
   try{await LB.init();}catch(e){authShow('down');return;}
@@ -893,11 +884,8 @@ async function authSubmit(){const name=LB.validName($('auName').value),pw=$('auP
   if(!name){$('auErr').textContent='Ranger names are 3 to 16 letters, numbers, spaces or underscores.';return;}
   if(pw.length<6){$('auErr').textContent='Please use a password of at least 6 characters.';return;}
   if(m!=='login'&&pw!==pw2){$('auErr').textContent='The two passwords don\u2019t match.';return;}
-  if(m==='code'&&!/^[A-Za-z0-9]{6,12}$/.test($('auCode').value.trim())){$('auErr').textContent='Type the reset code exactly as you were given it.';return;}
   $('auGo').disabled=true;$('auErr').textContent='';
-  try{if(m==='code'){const ok=await LB.useResetCode(name,$('auCode').value,pw);if(!ok){$('auErr').textContent='That name and reset code don\u2019t match, or the code has ended. Ask at the Learning Centre for a new one.';$('auGo').disabled=false;return;}
-      await LB.signIn(name,pw);$('auCode').value='';let me=null;try{me=await LB.me();}catch(e){}if(me&&me.nickname){S.nick=me.nickname;S.nickLocked=true;save();}toast(`Your new password is saved. Welcome back, ${S.nick||name}!`);}
-    else if(m==='login'){await LB.signIn(name,pw);let me=null;try{me=await LB.me();}catch(e){}if(me&&me.nickname){S.nick=me.nickname;S.nickLocked=true;save();}toast(`Welcome back, ${S.nick||name}!`);}
+  try{if(m==='login'){await LB.signIn(name,pw);let me=null;try{me=await LB.me();}catch(e){}if(me&&me.nickname){S.nick=me.nickname;S.nickLocked=true;save();}toast(`Welcome back, ${S.nick||name}!`);}
     else if(m==='new'){if(!S.nickLocked){try{await LB.join({...myRow(),nickname:name});}catch(e){if(LB.taken(e)){$('auErr').textContent='That ranger name is taken. Try another, or log in if it\u2019s yours.';$('auGo').disabled=false;return;}throw e;}S.nick=name;S.nickLocked=true;save();}
       await LB.makeLogin(S.nick,pw);toast(`Welcome to Wetland Go, ${S.nick}!`);}
     else{await LB.makeLogin(S.nick,pw);toast('Your login is saved. Use your ranger name and this password next time.');}
@@ -1007,27 +995,7 @@ $('trade').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
   else if(b.id==='trOk'||b.id==='closeTrade'){if(b.id==='closeTrade'){if(TR.out){trSend({k:'cancel',tid:TR.out.tid,to:TR.out.to});TR.out=null;}if(TR.inc&&!TR.inc.acc){trSend({k:'decline',tid:TR.inc.tid,to:TR.inc.from,why:'no'});TR.inc=null;}}trClose();}});
 /* ---------- live events: everyone sees the same special animal for a few minutes (events.json) ---------- */
 const EV={list:[],cur:null,shown:{}};
-function loadEvents(){const db=(LB.enabled&&LB.listEvents)?LB.listEvents().catch(()=>EV.db||[]):Promise.resolve([]);
-  return Promise.all([fetch('events.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>EV.raw||[]),db]).then(([l,d])=>{EV.raw=Array.isArray(l)?l:[];EV.db=Array.isArray(d)?d:[];
-    EV.list=expandEvents(EV.raw,Date.now()).concat(EV.db.map(x=>({id:'db-'+x.id,dbid:x.id,sp:x.sp,lvl:x.lvl,start:x.start_at,mins:x.mins,qn:x.qn,qsec:x.qsec,pass:x.pass,tries:x.tries})));if($('evAdmin')&&$('evAdmin').classList.contains('on'))evAdminList();}).catch(()=>{});}
-/* ---------- admin: release a special animal for everyone (saved in Supabase, admins only) ---------- */
-function evAdminOpen(){if(!ADMIN.on)return;const o=$('evAdmin');if(!o)return;
-  $('eaSp').innerHTML=SP.filter(s=>s.z[0]!=='fixed').map(s=>`<option value="${s.id}">${esc(s.n)} (${esc(s.tier)})</option>`).join('');
-  evAdminEdit(null);o.classList.add('on');evAdminList();}
-/* editing a released animal fills the same form; Starts becomes "keep the time" unless changed */
-function evAdminEdit(id){const x=id&&(EV.db||[]).find(r=>String(r.id)===String(id));EV.edit=x?x.id:null;
-  if(x){$('eaSp').value=x.sp;$('eaLvl').value=String(x.lvl);$('eaMins').value=x.mins;$('eaQn').value=x.qn;$('eaPass').value=x.pass;$('eaQsec').value=x.qsec;$('eaTries').value=x.tries;$('eaStart').value='keep';}
-  {const k=$('eaStart').querySelector&&$('eaStart').querySelector('option[value="keep"]');if(k)k.hidden=!x;}
-  if(!x&&$('eaStart').value==='keep')$('eaStart').value='0';$('eaGo').textContent=x?'Save changes':'Release it for everyone';$('eaCancel').hidden=!x;$('eaTitle').textContent=x?`Edit the ${(byId[x.sp]||{n:'animal'}).n.toLowerCase()}`:'Release a special animal';}
-function evAdminList(){const now=Date.now(),l=(EV.db||[]).filter(x=>Date.parse(x.start_at)+x.mins*60e3>now).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
-  $('eaList').innerHTML=l.length?l.map(x=>{const a=Date.parse(x.start_at),on=a<=now;return `<div class="earow"><div><b>Level ${x.lvl} ${esc((byId[x.sp]||{n:x.sp}).n.toLowerCase())}</b><span>${on?'On the map now':'Starts '+new Date(a).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})}, ${x.mins} min \u00b7 ${x.qn} questions, ${x.pass} to pass, ${x.qsec?x.qsec+' s each':'no timer'}, ${x.tries?x.tries+' tr'+(x.tries>1?'ies':'y'):'unlimited tries'}</span></div><div class="eabtns"><button class="ghost" data-edit="${esc(x.id)}">Edit</button><button class="ghost" data-end="${esc(x.id)}">${on?'End now':'Cancel'}</button></div></div>`;}).join(''):'<p class="muted">No animals released by an admin right now.</p>';}
-async function evAdminRelease(){const g=id=>$(id).value,num=(id,lo,hi)=>Math.max(lo,Math.min(hi,parseInt(g(id),10)||0));
-  const sp=g('eaSp'),lvl=num('eaLvl',1,5),mins=num('eaMins',1,180),qn=num('eaQn',3,15),qsec=num('eaQsec',0,60),pass=Math.min(qn,num('eaPass',1,15)),tries=num('eaTries',0,10),keep=g('eaStart')==='keep',wait=keep?0:num('eaStart',0,10080);
-  if(!byId[sp])return;const start=keep?null:new Date(Date.now()+wait*60e3).toISOString(),args={p_sp:sp,p_lvl:lvl,p_start:start,p_mins:mins,p_qn:qn,p_qsec:qsec,p_pass:pass,p_tries:tries};$('eaGo').disabled=true;
-  try{if(EV.edit){await LB.updateEvent({p_id:EV.edit,...args});evAdminEdit(null);await loadEvents();toast(`Saved. Everyone gets the new settings within a minute.`);}
-    else{args.p_start=start||new Date().toISOString();await LB.releaseEvent(args);await loadEvents();toast(`Released a level ${lvl} ${byId[sp].n.toLowerCase()} for ${mins} minutes${wait?`, starting in ${wait} minutes`:''}. Everyone will see it.`);}evTick(Date.now());}
-  catch(e){toast((EV.edit?'Couldn\u2019t save it: ':'Couldn\u2019t release it: ')+LB.why(e));}$('eaGo').disabled=false;}
-
+function loadEvents(){return fetch('events.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(l=>{EV.raw=Array.isArray(l)?l:[];EV.list=expandEvents(EV.raw,Date.now());}).catch(()=>{});}
 /* a repeating entry like {"repeat":{"days":[6,0],"times":["09:00","17:00"],"tz":8,"mins":15,"rotate":["monitor","seaeagle"]}} becomes real events for the coming week */
 function expandEvents(raw,now){const out=[];
   for(const v of raw){if(!v)continue;if(!v.repeat){out.push(v);continue;}const r=v.repeat,tz=(r.tz==null?8:r.tz)*3600e3,rot=(r.rotate||[]).filter(id=>byId[id]);if(!rot.length)continue;
@@ -1049,14 +1017,13 @@ function evTick(now){
   const bar=$('evbar');
   if(!v){if(EV.cur){runtime.signs=runtime.signs.filter(s=>!s.ev||runtime.enc?.sign===s);if(!runtime.enc||!runtime.enc.ev)toast('The special animal has gone back into the mangroves.');EV.cur=null;}if(bar)bar.hidden=true;return;}
   EV.cur=v;const sp=byId[v.sp],end=Date.parse(v.start)+(v.mins||10)*60e3,left=Math.max(0,end-now),mm=Math.floor(left/60e3),ss=Math.floor(left%60e3/1000);
-  const won=S.evWon[v.id],tries=S.evTries[v.id]||0,out=!won&&v.tries>0&&tries>=v.tries;
+  const won=S.evWon[v.id],tries=S.evTries[v.id]||0;
   let sg=runtime.signs.find(s=>s.ev===v.id);
-  if(out&&sg){runtime.signs=runtime.signs.filter(s=>s!==sg);sg=null;}
-  if(!won&&!out&&!sg&&!(runtime.enc&&runtime.enc.ev===v.id)){const p=evSpot(v,tries);sg={key:'ev-'+v.id+'-'+tries,p,z:zoneAt(p),sp:v.sp,lvl:v.lvl||5,until:end,ev:v.id,seen:false};runtime.signs.push(sg);}
+  if(!won&&!sg&&!(runtime.enc&&runtime.enc.ev===v.id)){const p=evSpot(v,tries);sg={key:'ev-'+v.id+'-'+tries,p,z:zoneAt(p),sp:v.sp,lvl:v.lvl||5,until:end,ev:v.id,seen:false};runtime.signs.push(sg);}
   if(won&&sg)runtime.signs=runtime.signs.filter(s=>s!==sg);
-  if(!EV.shown[v.id]){EV.shown[v.id]=1;sfx('rank');toast(`A level ${v.lvl||5} ${sp.n.toLowerCase()} is on the map for ${v.mins||10} minutes!${v.tries?` You get ${v.tries} tr${v.tries>1?'ies':'y'}.`:''}`);}
+  if(!EV.shown[v.id]){EV.shown[v.id]=1;sfx('rank');toast(`A level ${v.lvl||5} ${sp.n.toLowerCase()} is on the map for ${v.mins||10} minutes!`);}
   if(bar){bar.hidden=false;const d=sg?Math.round(dist(sg.p,S.pos)):0;
-    bar.innerHTML=`<b>Level ${v.lvl||5} ${esc(sp.n.toLowerCase())}</b><span>${won?'You caught it!':out?'No tries left':sg?(d<=RANGE?'It\u2019s here, tap it!':`${d} m away`):'Answering\u2026'}</span><span class="evt">${mm}:${String(ss).padStart(2,'0')}</span>`;}
+    bar.innerHTML=`<b>Level ${v.lvl||5} ${esc(sp.n.toLowerCase())}</b><span>${won?'You caught it!':sg?(d<=RANGE?'It\u2019s here, tap it!':`${d} m away`):'Answering\u2026'}</span><span class="evt">${mm}:${String(ss).padStart(2,'0')}</span>`;}
 }
 function evFlee(e){if(!e||!e.ev)return;S.evTries=S.evTries||{};S.evTries[e.ev]=(S.evTries[e.ev]||0)+1;runtime.signs=runtime.signs.filter(s=>s.ev!==e.ev);save();}
 /* ---------- loop ---------- */

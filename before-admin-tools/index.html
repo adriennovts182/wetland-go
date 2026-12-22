@@ -10,11 +10,11 @@
 <link rel="icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Wetland Go (admin tools preview)</title>
+<title>Wetland Go (before the admin tools)</title>
 <meta name="description" content="A GPS wildlife game at Kota Kinabalu Wetland, Sabah. Walk the boardwalk, meet real animals and answer their questions to fill your field guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="next/style.css?v=1797909492">
+<link rel="stylesheet" href="before-admin-tools/style.css?v=1797908986">
 </head>
 <body class="game">
 <div id="splash" role="status" aria-live="polite">
@@ -67,7 +67,6 @@
     <div class="sec"><h3>Prize points</h3><div id="rPoints" class="muted"></div></div>
     <div class="sec"><button class="soft" id="toBoard" style="width:100%">See the leaderboard</button></div>
     <div class="sec"><h3>Special animals</h3><p class="muted" id="nextEv"></p></div>
-    <div class="sec" id="adminSec" hidden><h3>Admin</h3><p class="muted">Only admin logins see this.</p><button class="next" id="evAdminBtn">Release a special animal</button></div>
     <div class="sec"><h3>Other rangers</h3><label class="sharerow"><input type="checkbox" id="shareMe" checked> Show me on the map to other rangers while I’m in the wetland</label><p class="muted" id="peerCount"></p></div>
     <div class="sec"><h3>Your login</h3><p class="muted" id="meLogin"></p><button class="soft" id="logOut">Log out</button></div>
     <div class="sec"><h3>Gift code</h3><div class="giftrow"><input id="giftCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type or paste a gift code" aria-label="Gift code"><button class="soft" id="giftBtn">Add gift</button></div></div>
@@ -128,25 +127,6 @@
     <div id="pfBody"></div>
   </div>
 </div>
-<div class="ov" id="evAdmin" role="dialog" aria-modal="true" aria-labelledby="eaTitle">
-  <div class="panel">
-    <div class="phead"><h2 id="eaTitle">Release a special animal</h2><button class="ghost" id="closeEvAdmin">Back</button></div>
-    <div class="eaform">
-      <label>Animal<select id="eaSp"></select></label>
-      <label>Level<select id="eaLvl"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label>
-      <label>Starts<select id="eaStart"><option value="keep" hidden>Keep the same start time</option><option value="0" selected>Now</option><option value="5">In 5 minutes</option><option value="15">In 15 minutes</option><option value="30">In 30 minutes</option><option value="60">In 1 hour</option><option value="180">In 3 hours</option><option value="1440">Tomorrow, same time</option></select></label>
-      <label>On the map for (minutes)<input id="eaMins" type="number" min="1" max="180" value="10"></label>
-      <label>Questions<input id="eaQn" type="number" min="3" max="15" value="10"></label>
-      <label>Right answers needed<input id="eaPass" type="number" min="1" max="15" value="10"></label>
-      <label>Seconds per question (0 for no timer)<input id="eaQsec" type="number" min="0" max="60" value="8"></label>
-      <label>Tries per player (0 for no limit)<input id="eaTries" type="number" min="0" max="10" value="0"></label>
-      <p class="muted">If a player fails, the animal runs off and hides somewhere else on the map, and they can look for it again while tries are left.</p>
-      <button class="next" id="eaGo">Release it for everyone</button>
-      <button class="ghost" id="eaCancel" hidden>Stop editing</button>
-    </div>
-    <div class="sec"><h3>Released by an admin</h3><div id="eaList"></div></div>
-  </div>
-</div>
 <div class="ov" id="trade" role="dialog" aria-modal="true" aria-labelledby="trTitle">
   <div class="panel">
     <div class="phead"><h2 id="trTitle">Trade</h2><button class="ghost" id="closeTrade">Close</button></div>
@@ -167,13 +147,11 @@
     <p class="muted" id="auText"></p>
     <div id="auForm">
       <label class="aul">Ranger name<input id="auName" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16"></label>
-      <label class="aul" id="auCodeRow" hidden>Reset code<input id="auCode" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></label>
-      <label class="aul"><span id="auPwLab">Password</span><input id="auPw" type="password" autocomplete="current-password" maxlength="72"></label>
+      <label class="aul">Password<input id="auPw" type="password" autocomplete="current-password" maxlength="72"></label>
       <label class="aul" id="auPw2Row">Type the password again<input id="auPw2" type="password" autocomplete="new-password" maxlength="72"></label>
       <p class="auerr" id="auErr" role="alert"></p>
       <button class="next" id="auGo">Log in</button>
       <button class="ghost" id="auSwitch">New here? Create a ranger</button>
-      <button class="ghost" id="auCodeBtn">Got a reset code?</button>
     </div>
     <button class="next" id="auRetry" hidden>Try again</button>
   </div>
@@ -181,13 +159,13 @@
 <div class="evbar" id="evbar" role="status" hidden></div>
 <div id="toast" role="status"></div>
 
-<script src="world.js?v=1797909492"></script>
-<script src="config.js?v=1797909492"></script>
-<script src="art.js?v=1797909492"></script>
-<script src="art-birds.js?v=1797909492"></script>
-<script src="data.js?v=1797909492"></script>
-<script src="leaderboard.js?v=1797909492"></script>
-<script src="real.js?v=1797909492"></script>
-<script src="next/game.js?v=1797909492"></script>
+<script src="before-admin-tools/world.js?v=1797908986"></script>
+<script src="config.js?v=1797908986"></script>
+<script src="art.js?v=1797908986"></script>
+<script src="art-birds.js?v=1797908986"></script>
+<script src="before-admin-tools/data.js?v=1797908986"></script>
+<script src="leaderboard.js?v=1797908986"></script>
+<script src="real.js?v=1797908986"></script>
+<script src="before-admin-tools/game.js?v=1797908986"></script>
 </body>
 </html>
