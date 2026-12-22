@@ -133,8 +133,8 @@ grant execute on function public.release_event(text, int, timestamptz, int, int,
 
 -- Gift packs: an admin makes a one-time code that gives a ranger back their animals.
 -- The animals come from what Supabase already holds for that ranger: their cloud save and their public profile.
--- A pack made for a ranger works only on their login, once. A pack kept when a ranger is deleted is open:
--- every ranger who types the code gets the animals, once each. Every code works for 30 days.
+-- Every pack is open (Nono's choice): each ranger who types the code gets the animals, once each.
+-- Every code works for 30 days.
 create table if not exists public.gift_packs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete set null,
@@ -151,7 +151,7 @@ alter table public.gift_packs add column if not exists made_for text;
 alter table public.gift_packs add column if not exists used_by uuid;
 alter table public.gift_packs add column if not exists open_all boolean not null default false;
 -- packs kept from deleted rangers are open to every ranger (Nono's choice)
-update public.gift_packs set open_all = true where user_id is null and used_at is null;
+update public.gift_packs set open_all = true where expires_at > now();
 create table if not exists public.gift_claims (
   pack_id uuid not null references public.gift_packs(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -204,9 +204,8 @@ begin
   a := public.wg_pack_animals(p_id);
   if a = '{}'::jsonb then return json_build_object('code', null, 'animals', a); end if;
   c := public.wg_pack_code();
-  update public.gift_packs set expires_at = now() where user_id = p_id and used_at is null;
-  insert into public.gift_packs (user_id, made_for, code_hash, animals, made_by)
-    values (p_id, (select nickname from public.leaderboard where id = p_id), crypt(c, gen_salt('bf')), a, auth.uid());
+  insert into public.gift_packs (user_id, made_for, code_hash, animals, made_by, open_all)
+    values (p_id, (select nickname from public.leaderboard where id = p_id), crypt(c, gen_salt('bf')), a, auth.uid(), true);
   return json_build_object('code', c, 'animals', a);
 end $$;
 revoke all on function public.make_gift_pack(uuid) from public, anon;

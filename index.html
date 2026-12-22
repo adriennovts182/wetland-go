@@ -13,7 +13,7 @@
 <meta name="description" content="A GPS wildlife game at Kota Kinabalu Wetland, Sabah. Walk the boardwalk, meet real animals and answer their questions to fill your field guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797910833">
+<link rel="stylesheet" href="style.css?v=1797911097">
 </head>
 <body class="game">
 <div id="splash" role="status" aria-live="polite">
@@ -69,7 +69,7 @@
     <div class="sec" id="adminSec" hidden><h3>Admin</h3><p class="muted">Only admin logins see this.</p><button class="next" id="evAdminBtn">Release a special animal</button></div>
     <div class="sec"><h3>Other rangers</h3><label class="sharerow"><input type="checkbox" id="shareMe" checked> Show me on the map to other rangers while I’m in the wetland</label><p class="muted" id="peerCount"></p></div>
     <div class="sec"><h3>Your login</h3><p class="muted" id="meLogin"></p><button class="soft" id="logOut">Log out</button></div>
-    <div class="sec"><h3>Gift code</h3><div class="giftrow"><input id="giftCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type or paste a gift code" aria-label="Gift code"><button class="soft" id="giftBtn">Add gift</button></div></div>
+    <div class="sec"><h3>Gift code</h3><div class="giftrow"><input id="giftCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type or paste a gift code" aria-label="Gift code"><button class="soft" id="giftBtn">Add gift</button></div><p class="muted" id="giftMsg" role="status"></p></div>
     <div class="sec"><h3>Your walk</h3>
       <div class="stats"><div><b id="sFound">0</b><span>species</span></div><div><b id="sPhotos">0</b><span>quizzes passed</span></div><div><b id="sWalk">0 m</b><span>walked</span></div></div>
     </div>
@@ -180,14 +180,14 @@
 <div class="evbar" id="evbar" role="status" hidden></div>
 <div id="toast" role="status"></div>
 
-<script>window.WG_BUILD='1797910833';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.v||j.v===window.WG_BUILD)return;try{if(sessionStorage.getItem('wg-b')===j.v)return;sessionStorage.setItem('wg-b',j.v);}catch(e){}const u=new URL(location.href);u.searchParams.set('b',j.v);location.replace(u.toString());}).catch(()=>{});</script>
-<script src="world.js?v=1797910833"></script>
-<script src="config.js?v=1797910833"></script>
-<script src="art.js?v=1797910833"></script>
-<script src="art-birds.js?v=1797910833"></script>
-<script src="data.js?v=1797910833"></script>
-<script src="leaderboard.js?v=1797910833"></script>
-<script src="real.js?v=1797910833"></script>
-<script src="game.js?v=1797910833"></script>
+<script>window.WG_BUILD='1797911097';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.v||j.v===window.WG_BUILD)return;try{if(sessionStorage.getItem('wg-b')===j.v)return;sessionStorage.setItem('wg-b',j.v);}catch(e){}const u=new URL(location.href);u.searchParams.set('b',j.v);location.replace(u.toString());}).catch(()=>{});</script>
+<script src="world.js?v=1797911097"></script>
+<script src="config.js?v=1797911097"></script>
+<script src="art.js?v=1797911097"></script>
+<script src="art-birds.js?v=1797911097"></script>
+<script src="data.js?v=1797911097"></script>
+<script src="leaderboard.js?v=1797911097"></script>
+<script src="real.js?v=1797911097"></script>
+<script src="game.js?v=1797911097"></script>
 </body>
 </html>

@@ -563,12 +563,15 @@ function claimGift(code,fromUi){
   S.gifts.push(code);delete S.pendGift;save();clear();syncScore();try{rankUI();panel();if($('guide').classList.contains('on'))openGuide();if($('ranger').classList.contains('on'))renderRanger();}catch(e){}
   toast(`Gift added: ${byId[g.sp].n} level ${g.lvl} is in your field guide.`);}
 /* gift packs made by an admin in Supabase, locked to one ranger's login */
-async function claimPack(code){if(!LB.enabled||LB.isAnon()){toast('Log in first, then type the gift pack code.');return;}
-  try{const a=await LB.claimGiftPack(code);if(!a||typeof a!=='object'){toast('That gift pack code doesn\u2019t work for this ranger, or it has ended.');return;}if(a._already){toast('You already opened this gift pack.');return;}
-    const now=Date.now();let n=0;for(const [id,l] of Object.entries(a)){if(!byId[id])continue;const lv=Math.max(1,Math.min(5,l|0)),prev=S.found[id];
-      S.found[id]={...(prev||{}),lvl:Math.max(lv,prev?.lvl||0),stars:Math.max(2,prev?.stars||0),n:Math.max(1,prev?.n||0),t:prev?.t||now,at:now};if(S.gone)delete S.gone[id];n++;}
-    save();syncScore();try{rankUI();panel();if($('ranger').classList.contains('on'))renderRanger();}catch(e){}sfx('rank');toast(`Gift pack added: ${n} animal${n===1?' is':'s are'} back in your field guide.`);}
-  catch(e){toast('Couldn\u2019t open the gift pack: '+LB.why(e));}}
+async function claimPack(code){const say=m=>{toast(m);const g=$('giftMsg');if(g)g.textContent=m;};
+  if(!LB.enabled){say('Gift packs need the online scoreboard.');return;}if(LB.isAnon()){say('Log in first, then type the gift pack code.');return;}
+  say('Opening the gift pack\u2026');
+  try{const a=await LB.claimGiftPack(code);if(!a||typeof a!=='object'){say(`${code} didn\u2019t match any gift pack. Check each letter, or ask for a new code. Codes last 30 days.`);return;}
+    if(a._already){say('You already opened this gift pack, so the animals are in your field guide.');return;}
+    const now=Date.now();let n=0;const names=[];for(const [id,l] of Object.entries(a)){if(!byId[id])continue;const lv=Math.max(1,Math.min(5,l|0)),prev=S.found[id];
+      S.found[id]={...(prev||{}),lvl:Math.max(lv,prev?.lvl||0),stars:Math.max(2,prev?.stars||0),n:Math.max(1,prev?.n||0),t:prev?.t||now,at:now};if(S.gone)delete S.gone[id];n++;names.push(byId[id].n);}
+    save();syncScore();try{rankUI();panel();if($('ranger').classList.contains('on'))renderRanger();}catch(e){}sfx('rank');say(n?`Gift pack added: ${names.join(', ')}.`:'This gift pack was empty.');}
+  catch(e){const m=LB.why(e);say(/could not find the function|claim_gift_pack/i.test(m)?'Gift packs aren\u2019t switched on yet. Run supabase-admin.sql in Supabase first.':'Couldn\u2019t open the gift pack: '+m);}}
 function syncScore(){if(!LB.enabled||!S.nickLocked)return;LB.submit(myRow()).catch(e=>console.error('Score sync failed',e));saveProfileSoon();}
 async function renderLB(){
   const box=$('lbox'),n=Object.keys(S.found).length,sc=W.score(S);
@@ -814,7 +817,7 @@ $('board').addEventListener('click',ev=>{const r=ev.target.closest('[data-pid]')
 $('closeProfile').addEventListener('click',()=>$('profile').classList.remove('on'));
 $('shareMe').addEventListener('change',ev=>{S.share=ev.target.checked;save();peersShare(true);toast(S.share?'Other rangers can see you on the map.':'You\u2019re hidden from other rangers.');});
 $('logOut').addEventListener('click',async()=>{try{if(PEERS.ch)PEERS.ch.untrack();}catch(e){}try{await LB.signOut();}catch(e){}S.nickLocked=false;S.nick='';save();location.reload();});
-$('giftBtn').addEventListener('click',()=>{const v=$('giftCode').value;if(!v.trim()){toast('Type or paste a gift code first.');return;}if(/^\s*pack-/i.test(v)){claimPack(v);$('giftCode').value='';return;}claimGift(v,true);$('giftCode').value='';});
+$('giftBtn').addEventListener('click',()=>{const v=$('giftCode').value;if(!v.trim()){toast('Type or paste a gift code first.');return;}const t=v.trim();if(!GIFTS[t]){const k=t.toUpperCase().replace(/[\s-]+/g,'').replace(/^PACK/,'');if(/^[A-Z0-9]{8}$/.test(k)){claimPack('PACK-'+k);$('giftCode').value='';return;}}claimGift(t,true);$('giftCode').value='';});
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
 $('evAdminBtn').addEventListener('click',()=>{$('ranger').classList.remove('on');evAdminOpen();});
@@ -877,7 +880,7 @@ async function openProfile(id){const o=$('profile');if(!o)return;$('pfBody').inn
         catch(e){const m=LB.why(e);$('pfResetMsg').innerHTML=`<b class="rerr">Couldn\u2019t reset the login.</b> ${/could not find the function|reset_login/i.test(m)?'Run supabase-admin.sql in Supabase first, then try again.':esc(m)}`;rb.textContent='Reset login';}rb.dataset.arm='';rb.disabled=false;};}
       {const pb=$('pfPack');pb.onclick=async()=>{pb.disabled=true;try{const g=await LB.makeGiftPack(id);const a=(g&&g.animals)||{},ids=Object.keys(a).filter(k=>byId[k]);
           if(!g||!g.code||!ids.length)$('pfPackMsg').textContent=`Supabase has no record of ${r.nickname}\u2019s animals, in their cloud save or their profile, so there\u2019s nothing to put in a pack.`;
-          else $('pfPackMsg').innerHTML=`Gift pack for ${esc(r.nickname)}: <b class="rcode">${esc(g.code)}</b><br>${ids.length} animal${ids.length>1?'s':''}: ${ids.map(k=>`${esc(byId[k].n)} Lv ${a[k]|0}`).join(', ')}.<br>Give the code to them in person. They type it in Gift code on their ranger card while logged in. Only their login can use it, once, within 30 days.`;}
+          else $('pfPackMsg').innerHTML=`Gift pack for ${esc(r.nickname)}: <b class="rcode">${esc(g.code)}</b><br>${ids.length} animal${ids.length>1?'s':''}: ${ids.map(k=>`${esc(byId[k].n)} Lv ${a[k]|0}`).join(', ')}.<br>Any ranger can type it in Gift code on their ranger card while logged in and get these animals, once each, for 30 days.`;}
         catch(e){const m=LB.why(e);$('pfPackMsg').innerHTML=`<b class="rerr">Couldn\u2019t make the gift pack.</b> ${/could not find the function/i.test(m)?'Run supabase-admin.sql in Supabase first, then try again.':esc(m)}`;}pb.disabled=false;};}
       {const db=$('pfDel');db.onclick=async()=>{if(!db.dataset.arm){db.dataset.arm='1';db.textContent='Tap again to delete '+r.nickname+' for good';$('pfDelMsg').textContent='This removes their name, profile, login and points, and can\u2019t be undone. Their animals are kept in a gift pack code first.';return;}
         db.disabled=true;try{const g=await LB.deleteRanger(id);const a=(g&&g.animals)||{},ids=Object.keys(a).filter(k=>byId[k]);
