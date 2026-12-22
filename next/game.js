@@ -828,14 +828,14 @@ function peersDraw(state){const seen=new Set();
 function myProfile(){const f={};for(const [id,v] of Object.entries(S.found))if(byId[id])f[id]=[v.lvl||1,v.stars||2,v.name?String(v.name).slice(0,16):''];
   let team=[];try{const h=holderNow();if(h&&LB.user&&h.holder_id===LB.user.id)team=(h.team||[]).map(t=>[t.species,t.lvl||1]);}catch(e){}
   return {f,b:BADGES.filter(b=>W.badgeEarned(b,S)).map(b=>b.id),w:Math.round(S.walked||0),q:S.photos||0,team,t:Date.now()};}
-let profT=0;function saveProfileSoon(){if(!LB.enabled||LB.isAnon()||!S.nickLocked)return;clearTimeout(profT);profT=setTimeout(()=>{LB.saveProfile(myProfile()).catch(e=>console.warn('Profile save skipped',LB.why(e)));},1500);}
+let profT=0;function saveProfileSoon(){if(!LB.enabled||!S.nickLocked)return;clearTimeout(profT);profT=setTimeout(()=>{LB.saveProfile(myProfile()).catch(e=>console.warn('Profile save skipped',LB.why(e)));},1500);}
 async function openProfile(id){const o=$('profile');if(!o)return;$('pfBody').innerHTML='<p class="muted">Loading the profile\u2026</p>';o.classList.add('on');
   try{const r=await LB.getProfile(id);if(!r){$('pfBody').innerHTML='<p class="muted">This ranger hasn\u2019t joined the leaderboard yet.</p>';return;}
-    const pr=r.profile||{},f=pr.f||{},ids=SP.filter(s=>f[s.id]).map(s=>s.id);$('pfTitle').textContent=r.nickname;
+    const pr=r.profile||{},f=pr.f||{},ids=SP.filter(s=>f[s.id]).map(s=>s.id),fresh=!pr.t;$('pfTitle').textContent=r.nickname;
     $('pfBody').innerHTML=`<div class="pfhead"><div class="hav">${AVATAR}</div><div><b>${esc(r.rank)}</b><span>${esc(r.score)} points \u00b7 ${esc(r.species)} animals</span></div></div>
       ${pr.team&&pr.team.length?`<div class="sec"><h3>Bakau Stage team</h3><div class="pfteam">${pr.team.map(([sp,l])=>byId[sp]?`<span>${esc(byId[sp].n)} Lv ${esc(l)}</span>`:'').join('')}</div></div>`:''}
-      <div class="sec"><h3>Field guide</h3>${ids.length?`<div class="pfgrid">${ids.map(id=>{const [l,st,nm]=f[id];return `<div class="pfc t-${String(byId[id].tier).toLowerCase().replace(/ /g,'-')}"><div class="pfa">${A[id]?A[id]():''}</div><b>${esc(nm||byId[id].n)}</b><span>Lv ${esc(l)} ${'\u2605'.repeat(Math.min(3,st|0))}</span></div>`;}).join('')}</div>`:'<p class="muted">No animals shared yet.</p>'}</div>
-      <div class="sec"><h3>Badges</h3><p class="muted">${(pr.b||[]).length} earned \u00b7 ${esc(pr.q||0)} quizzes passed \u00b7 ${esc(pr.w||0)} m walked</p></div>`;}
+      ${fresh?`<div class="sec"><p class="muted">${esc(r.nickname)} hasn\u2019t played since profiles were added, so their field guide and badges will show here after their next game.</p></div>`:''}<div class="sec"${fresh?' hidden':''}><h3>Field guide</h3>${ids.length?`<div class="pfgrid">${ids.map(id=>{const [l,st,nm]=f[id];return `<div class="pfc t-${String(byId[id].tier).toLowerCase().replace(/ /g,'-')}"><div class="pfa">${A[id]?A[id]():''}</div><b>${esc(nm||byId[id].n)}</b><span>Lv ${esc(l)} ${'\u2605'.repeat(Math.min(3,st|0))}</span></div>`;}).join('')}</div>`:'<p class="muted">No animals shared yet.</p>'}</div>
+      <div class="sec"${fresh?' hidden':''}><h3>Badges</h3><p class="muted">${(pr.b||[]).length} earned \u00b7 ${esc(pr.q||0)} quizzes passed \u00b7 ${esc(pr.w||0)} m walked</p></div>`;}
   catch(e){$('pfBody').innerHTML=`<p class="muted">Couldn\u2019t load this profile: ${esc(LB.why(e))}</p>`;}}
 /* ---------- logins: everyone signs in before playing ---------- */
 const AUTH={mode:'login'};
