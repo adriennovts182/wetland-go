@@ -1,5 +1,5 @@
 /* Connects the new 3D look to the game. The game calls WGNEW.meet, WGNEW.mood and WGNEW.card. */
-import * as T from 'three';import {stage,CW,CH} from './stage.js?v=1797932848';import {scene,plate} from './scene.js?v=1797932848';import {CARDS} from './cards-data.js?v=1797932848';import {solid} from './solid.js?v=1797932848';import {bakau} from './bakau.js?v=1797932848';
+import * as T from 'three';import {stage,CW,CH} from './stage.js?v=1797934700';import {scene,plate} from './scene.js?v=1797934700';import {CARDS} from './cards-data.js?v=1797934700';import {solid} from './solid.js?v=1797934700';import {bakau} from './bakau.js?v=1797934700';
 let uid=0;const by=Object.fromEntries(CARDS.map(c=>[c.id,c])),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* one 3D canvas, moved to wherever an animal is on show */
 let gl=null,cv=null,live=null,job=0,on=false,last=0,yawBy=()=>0;

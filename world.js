@@ -34,7 +34,7 @@ function World(el){
   this.sky=el.querySelector('.w-sky');this.plane=el.querySelector('.w-plane');this.img=el.querySelector('.w-img');this.ringEl=el.querySelector('.w-ring');this.shade=el.querySelector('.w-shade');this.spr=el.querySelector('.w-sprites');this.cv=el.querySelector('.w-trees');this.timg={};
   this.c=[0,0];this.tgt=null;this.phi=0;this.phiT=0;this.Z=ZNEAR;this.ZT=ZNEAR;this.markers=new Set();this.clicks=[];this.dirty=true;this.key='';
   this.reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.addEventListener('click',ev=>{if(ev.target.closest('.w-mk'))return;const r=el.getBoundingClientRect(),m=this.unproject(ev.clientX-r.left,ev.clientY-r.top);if(!m)return;const ll=toLL(m);this.clicks.forEach(fn=>fn({latlng:ll}));});
+  el.addEventListener('click',ev=>{if(ev.target.closest('.w-mk'))return;const r=el.getBoundingClientRect(),m=this.unproject(ev.clientX-r.left,ev.clientY-r.top);if(!m)return;const ll=toLL(m);this.clicks.forEach(fn=>fn({latlng:ll,x:ev.clientX-r.left,y:ev.clientY-r.top}));});
   addEventListener('resize',()=>{this.dirty=true;});
   const loop=()=>{this.step();requestAnimationFrame(loop);};requestAnimationFrame(loop);
 }
