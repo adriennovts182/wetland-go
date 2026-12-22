@@ -1,3 +1,4 @@
 [
-  {"id":"monitor-202612220157","sp":"monitor","lvl":5,"start":"2026-12-22T01:57:00Z","mins":10,"qn":10,"qsec":8}
+  {"id":"monitor-202612220157","sp":"monitor","lvl":5,"start":"2026-12-22T01:57:00Z","mins":10,"qn":10,"qsec":8},
+  {"id":"weekend","repeat":{"days":[6,0],"times":["09:00","17:00"],"tz":8,"mins":15,"lvl":5,"qn":10,"qsec":8,"rotate":["monitor","purpleheron","seaeagle","adjutant","chineseegret","horseshoe","nankeen"]}}
 ]

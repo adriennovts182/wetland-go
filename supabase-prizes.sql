@@ -5,6 +5,21 @@
 
 create extension if not exists pgcrypto with schema extensions;
 
+-- Bans (also made by supabase-update.sql): a banned ranger can't earn or swap prize points.
+create table if not exists public.bans (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  reason text not null default '',
+  banned_at timestamptz not null default now(),
+  banned_by uuid
+);
+alter table public.bans enable row level security;
+revoke all on public.bans from anon, authenticated;
+create or replace function public.wg_banned(p uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.bans where user_id = p);
+$$;
+revoke all on function public.wg_banned(uuid) from public, anon, authenticated;
+
 create table if not exists public.points (
   user_id uuid primary key references auth.users(id) on delete cascade,
   balance int not null default 0 check (balance >= 0),
@@ -88,6 +103,7 @@ declare
   bal int;
 begin
   if uid is null then raise exception 'not signed in'; end if;
+  if public.wg_banned(uid) then raise exception 'banned'; end if;
   if not exists (select 1 from public.leaderboard where id = uid) then raise exception 'join the leaderboard first'; end if;
   if t is null or p_lvl is null or p_lvl not between 1 and 5 then raise exception 'unknown animal'; end if;
   pts := (case t when 'Common' then 100 when 'Uncommon' then 300 when 'Rare' then 1000 else 20 end)
@@ -122,6 +138,7 @@ declare
   bal int;
 begin
   if uid is null then raise exception 'not signed in'; end if;
+  if public.wg_banned(uid) then raise exception 'banned'; end if;
   if not exists (select 1 from public.leaderboard where id = uid) then raise exception 'join the leaderboard first'; end if;
   if p_hut is null or p_hut not in ('hut2','hut3','hut4','hut5','hut6','hut7','hut8','hut9','hut10','birdhide') then raise exception 'unknown place'; end if;
   insert into public.points (user_id) values (uid) on conflict (user_id) do nothing;
@@ -146,6 +163,7 @@ declare
   bal int;
 begin
   if uid is null then raise exception 'not signed in'; end if;
+  if public.wg_banned(uid) then raise exception 'banned'; end if;
   select nickname into nm from public.leaderboard where id = uid;
   if nm is null then raise exception 'join the leaderboard first'; end if;
   cost := case p_prize when 'card' then 10000 when 'notebook' then 15000 when 'bottle' then 20000 when 'plushie' then 30000 end;

@@ -45,6 +45,16 @@ LB.why=function(e){const m=String((e&&(e.message||e.error_description||e.msg))||
   if(/row-level security|violates/i.test(m))return 'the database refused the save ('+m.slice(0,80)+').';
   if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'no connection to Supabase.';
   return m.slice(0,120);};
+/* cloud save: the player's whole game, so it follows their login to any phone */
+LB.loadSave=async function(){await LB.init();const {data,error}=await LB.client.from('saves').select('data,updated_at').eq('user_id',LB.user.id).maybeSingle();if(error)throw error;return data;};
+LB.putSave=async function(d){await LB.init();const {error}=await LB.client.from('saves').upsert({user_id:LB.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error;};
+/* admin rights live in Supabase (table admins, read only through is_admin), never in a name check here */
+LB.isAdmin=async function(){await LB.init();const {data,error}=await LB.client.rpc('is_admin');if(error)throw error;return data===true;};
+LB.isBanned=async function(){await LB.init();const {data,error}=await LB.client.rpc('is_banned');if(error)throw error;return data===true;};
+LB.reportNoGps=async function(kind){await LB.init();const {data,error}=await LB.client.rpc('report_no_gps',{p_kind:kind});if(error)throw error;return data===true;};
+LB.ban=async function(id,reason){await LB.init();const {error}=await LB.client.rpc('ban_player',{p_id:id,p_reason:reason});if(error)throw error;};
+LB.unban=async function(id){await LB.init();const {error}=await LB.client.rpc('unban_player',{p_id:id});if(error)throw error;};
+LB.banStatus=async function(id){await LB.init();const {data,error}=await LB.client.rpc('ban_status',{p_id:id});if(error)throw error;return data;};
 /* public game profile: field guide, levels and stage team only, never login details */
 LB.saveProfile=async function(prof){await LB.init();const {error}=await LB.client.from('leaderboard').update({profile:prof}).eq('id',LB.user.id);if(error)throw error;};
 LB.getProfile=async function(id){await LB.init();const {data,error}=await LB.client.from('leaderboard').select('id,nickname,species,score,rank,profile').eq('id',id).maybeSingle();if(error)throw error;return data;};
