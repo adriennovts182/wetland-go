@@ -19,7 +19,7 @@ alter table public.login_resets enable row level security;
 revoke all on public.login_resets from anon, authenticated;
 
 create or replace function public.reset_login(p_id uuid) returns text
-language plpgsql security definer set search_path = public, extensions as $$
+language plpgsql security definer set search_path = public, extensions as $fn$
 declare
   abc text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   c text := '';
@@ -43,20 +43,20 @@ begin
     values (p_id, crypt(c, gen_salt('bf')), now() + interval '24 hours', 0, auth.uid())
     on conflict (user_id) do update set code_hash = excluded.code_hash, expires_at = excluded.expires_at, tries = 0, made_by = excluded.made_by;
   return c;
-end $$;
+end $fn$;
 revoke all on function public.reset_login(uuid) from public, anon;
 grant execute on function public.reset_login(uuid) to authenticated;
 
 drop function if exists public.use_reset_code(text, text, text);
 create or replace function public.use_reset_code(p_name text, p_email text, p_code text, p_password text) returns boolean
-language plpgsql security definer set search_path = public, extensions as $$
+language plpgsql security definer set search_path = public, extensions as $fn$
 declare
   uid uuid;
   r public.login_resets;
   em text := lower(trim(p_email));
 begin
   if length(coalesce(p_password, '')) < 6 or length(p_password) > 72 then raise exception 'password must be 6 to 72 characters'; end if;
-  if em !~ '^[a-z0-9_]{3,16}@players\.example\.com$' then return false; end if;
+  if right(em, 20) <> '@players.example.com' or split_part(em, '@', 1) ~ '[^a-z0-9_]' or length(split_part(em, '@', 1)) not between 3 and 16 then return false; end if;
   -- find the ranger by their leaderboard name, or by their login
   select id into uid from public.leaderboard where lower(nickname) = lower(trim(p_name)) limit 1;
   if uid is null then select id into uid from auth.users where lower(email) = em; end if;
@@ -78,14 +78,14 @@ begin
   where id = uid;
   delete from public.login_resets where user_id = uid;
   return true;
-end $$;
+end $fn$;
 revoke all on function public.use_reset_code(text, text, text, text) from public;
 grant execute on function public.use_reset_code(text, text, text, text) to anon, authenticated;
 
 -- Special animals released by an admin. Everyone can read them; only admins can add or end them.
 create table if not exists public.events (
   id uuid primary key default gen_random_uuid(),
-  sp text not null check (sp ~ '^[a-z]{2,24}$'),
+  sp text not null check (sp !~ '[^a-z]' and length(sp) between 2 and 24),
   lvl int not null check (lvl between 1 and 5),
   start_at timestamptz not null,
   mins int not null check (mins between 1 and 180),
@@ -104,7 +104,7 @@ revoke all on public.events from anon, authenticated;
 grant select on public.events to anon, authenticated;
 
 create or replace function public.release_event(p_sp text, p_lvl int, p_start timestamptz, p_mins int, p_qn int, p_qsec int, p_pass int, p_tries int)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public as $fn$
 declare nid uuid;
 begin
   if not public.is_admin() then raise exception 'admins only'; end if;
@@ -112,22 +112,22 @@ begin
     values (p_sp, p_lvl, greatest(coalesce(p_start, now()), now() - interval '1 minute'), p_mins, p_qn, p_qsec, least(p_pass, p_qn), coalesce(p_tries, 0), auth.uid())
     returning id into nid;
   return nid;
-end $$;
+end $fn$;
 create or replace function public.update_event(p_id uuid, p_sp text, p_lvl int, p_start timestamptz, p_mins int, p_qn int, p_qsec int, p_pass int, p_tries int)
-returns boolean language plpgsql security definer set search_path = public as $$
+returns boolean language plpgsql security definer set search_path = public as $fn$
 begin
   if not public.is_admin() then raise exception 'admins only'; end if;
   update public.events set sp = p_sp, lvl = p_lvl, start_at = coalesce(p_start, start_at), mins = p_mins, qn = p_qn, qsec = p_qsec,
     pass = least(p_pass, p_qn), tries = coalesce(p_tries, 0) where id = p_id;
   return found;
-end $$;
+end $fn$;
 create or replace function public.end_event(p_id uuid) returns boolean
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $fn$
 begin
   if not public.is_admin() then raise exception 'admins only'; end if;
   delete from public.events where id = p_id;
   return true;
-end $$;
+end $fn$;
 revoke all on function public.release_event(text, int, timestamptz, int, int, int, int, int), public.update_event(uuid, text, int, timestamptz, int, int, int, int, int), public.end_event(uuid) from public, anon;
 grant execute on function public.release_event(text, int, timestamptz, int, int, int, int, int), public.update_event(uuid, text, int, timestamptz, int, int, int, int, int), public.end_event(uuid) to authenticated;
 
@@ -168,36 +168,36 @@ revoke all on public.gift_packs from anon, authenticated;
 
 -- the animals Supabase holds for one ranger, as {"kite": 3, "mudskipper": 2} (species and highest level)
 create or replace function public.wg_pack_animals(p_id uuid) returns jsonb
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql stable security definer set search_path = public as $fn$
 declare a jsonb := '{}'::jsonb; k text; v jsonb; lv int;
 begin
   for k, v in select key, value from jsonb_each(coalesce((select profile->'f' from public.leaderboard where id = p_id), '{}'::jsonb)) loop
-    if k ~ '^[a-z]{2,24}$' and jsonb_typeof(v) = 'array' then
+    if k !~ '[^a-z]' and length(k) between 2 and 24 and jsonb_typeof(v) = 'array' then
       lv := least(5, greatest(1, coalesce((v->>0)::int, 1)));
       a := a || jsonb_build_object(k, greatest(lv, coalesce((a->>k)::int, 0)));
     end if;
   end loop;
   for k, v in select key, value from jsonb_each(coalesce((select data->'found' from public.saves where user_id = p_id), '{}'::jsonb)) loop
-    if k ~ '^[a-z]{2,24}$' and jsonb_typeof(v) = 'object' then
+    if k !~ '[^a-z]' and length(k) between 2 and 24 and jsonb_typeof(v) = 'object' then
       lv := least(5, greatest(1, coalesce((v->>'lvl')::int, 1)));
       a := a || jsonb_build_object(k, greatest(lv, coalesce((a->>k)::int, 0)));
     end if;
   end loop;
   return a;
-end $$;
+end $fn$;
 revoke all on function public.wg_pack_animals(uuid) from public, anon, authenticated;
 
 create or replace function public.wg_pack_code() returns text
-language plpgsql volatile set search_path = public, extensions as $$
+language plpgsql volatile set search_path = public, extensions as $fn$
 declare abc text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; c text := 'PACK-'; i int;
 begin
   for i in 1..8 loop c := c || substr(abc, 1 + (get_byte(gen_random_bytes(1), 0) % length(abc)), 1); end loop;
   return c;
-end $$;
+end $fn$;
 revoke all on function public.wg_pack_code() from public, anon, authenticated;
 
 create or replace function public.make_gift_pack(p_id uuid) returns json
-language plpgsql security definer set search_path = public, extensions as $$
+language plpgsql security definer set search_path = public, extensions as $fn$
 declare a jsonb; c text;
 begin
   if not public.is_admin() then raise exception 'admins only'; end if;
@@ -207,14 +207,14 @@ begin
   insert into public.gift_packs (user_id, made_for, code_hash, animals, made_by, open_all)
     values (p_id, (select nickname from public.leaderboard where id = p_id), crypt(c, gen_salt('bf')), a, auth.uid(), true);
   return json_build_object('code', c, 'animals', a);
-end $$;
+end $fn$;
 revoke all on function public.make_gift_pack(uuid) from public, anon;
 grant execute on function public.make_gift_pack(uuid) to authenticated;
 
 -- Delete a ranger for good: their leaderboard row, profile, login, cloud save, points and prize codes.
 -- Their animals are kept first in a gift pack, and the code comes back so they can start again and get them back.
 create or replace function public.delete_ranger(p_id uuid) returns json
-language plpgsql security definer set search_path = public, extensions as $$
+language plpgsql security definer set search_path = public, extensions as $fn$
 declare a jsonb; c text := null; nm text;
 begin
   if not public.is_admin() then raise exception 'admins only'; end if;
@@ -228,12 +228,12 @@ begin
   delete from public.leaderboard where id = p_id;
   delete from auth.users where id = p_id;
   return json_build_object('code', c, 'animals', a, 'name', nm);
-end $$;
+end $fn$;
 revoke all on function public.delete_ranger(uuid) from public, anon;
 grant execute on function public.delete_ranger(uuid) to authenticated;
 
 create or replace function public.claim_gift_pack(p_code text) returns jsonb
-language plpgsql security definer set search_path = public, extensions as $$
+language plpgsql security definer set search_path = public, extensions as $fn$
 declare g public.gift_packs;
 begin
   if auth.uid() is null then return null; end if;
@@ -253,6 +253,6 @@ begin
     end if;
   end loop;
   return null;
-end $$;
+end $fn$;
 revoke all on function public.claim_gift_pack(text) from public, anon;
 grant execute on function public.claim_gift_pack(text) to authenticated;
