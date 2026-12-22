@@ -785,7 +785,7 @@ $('openBoard').addEventListener('click',openBoard);$('toBoard').addEventListener
 $('detail').addEventListener('click',ev=>{const b=ev.target.closest('[data-name]');if(b)saveName(b.dataset.name,'guide');});
 $('auGo').addEventListener('click',authSubmit);$('auPw').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&AUTH.mode==='login')authSubmit();});
 $('auSwitch').addEventListener('click',()=>authShow(AUTH.mode==='new'?'login':'new'));$('auRetry').addEventListener('click',()=>authCheck());
-$('lbt').addEventListener('click',ev=>{const r=ev.target.closest('[data-pid]');if(r)openProfile(r.dataset.pid);});
+$('board').addEventListener('click',ev=>{const r=ev.target.closest('[data-pid]');if(r)openProfile(r.dataset.pid);});
 $('closeProfile').addEventListener('click',()=>$('profile').classList.remove('on'));
 $('shareMe').addEventListener('change',ev=>{S.share=ev.target.checked;save();peersShare(true);toast(S.share?'Other rangers can see you on the map.':'You\u2019re hidden from other rangers.');});
 $('logOut').addEventListener('click',async()=>{try{if(PEERS.ch)PEERS.ch.untrack();}catch(e){}try{await LB.signOut();}catch(e){}S.nickLocked=false;S.nick='';save();location.reload();});
