@@ -1,5 +1,5 @@
 /* Puts one animal on its card: feet on the ground line, sized to fit. The canvas covers x -42..394, y -32..470 of the 352 x 540 picture. */
-import * as T from 'three';import {critter} from './critter.js?v=1797934700';
+import * as T from 'three';import {critter} from './critter.js?v=1797935572';
 export const CW=436,CH=502;const FOOT=409+32,EL=.11,FOV=16;
 export async function stage(renderer,id,yaw,time='y',lift=0){
  const s=new T.Scene(),L={y:['#ffffff','#d6cfae',1.75,'#fff6e4',2.05],d:['#fff4ee','#d4b8b4',1.75,'#fff0d8',2],k:['#ffe6da','#a3809c',1.8,'#ffe6c4',2],n:['#d4e2ff','#7a86bc',1.75,'#e8f0ff',1.8]}[time];

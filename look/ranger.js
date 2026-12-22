@@ -1,7 +1,7 @@
 /* The ranger: nine moving parts. update(dt, walking) swings the arms and legs, breathes, blinks and waves. */
 import * as T from 'three';
 const b64=(s,A)=>new A(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
-export async function ranger(url='look/ranger.json?v=1797934700'){
+export async function ranger(url='look/ranger.json?v=1797935572'){
   const D=await (await fetch(url)).json(),root=new T.Group(),hip=new T.Group(),N={};root.add(hip);const steps=new T.DataTexture(new Uint8Array([150,150,150,255,215,215,215,255,255,255,255,255]),3,1);steps.needsUpdate=true;steps.minFilter=steps.magFilter=T.NearestFilter;
   const mat=new T.MeshToonMaterial({vertexColors:true,gradientMap:steps}),ink=new T.MeshBasicMaterial({color:'#3a2a22'});
   const geo=(m,p,i)=>{const a=b64(p,Int16Array),f=new Float32Array(a.length);for(let k=0;k<a.length;k+=3){f[k]=a[k]*m.s;f[k+1]=a[k+2]*m.s;f[k+2]=-a[k+1]*m.s}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(f,3));g.setIndex(new T.BufferAttribute(b64(i,Uint16Array),1));return g};

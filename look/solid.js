@@ -1,11 +1,11 @@
 /* Wetland Go: the map as one real 3D scene. It uses exactly the same camera as the game's own map sums (world.js),
    so animals, the ranger and taps still land in the right place, and nothing can slide against the ground. */
-import * as T from 'three';import {ranger} from './ranger.js?v=1797934700';import {critter} from './critter.js?v=1797934700';
+import * as T from 'three';import {ranger} from './ranger.js?v=1797935572';import {critter} from './critter.js?v=1797935572';
 const SG=-1,B=3,P=650,TH=40*Math.PI/180,b64=(s,A)=>{const u=Uint8Array.from(atob(s),c=>c.charCodeAt(0));return new A(u.buffer)};
 const LOOK={dawn:{fog:'#ddd6c2',sky:'#ffe3cc',ground:'#b59a80',sun:'#ffd0a0',a:1.75,s:2.1,tint:'#ffe9d6'},day:{fog:'#c3e4d6',sky:'#ffffff',ground:'#a9b89a',sun:'#fff3da',a:1.9,s:2.3,tint:'#ffffff'},dusk:{fog:'#d99a7a',sky:'#d9b4d6',ground:'#6d5a80',sun:'#ffc08a',a:1.75,s:1.15,tint:'#cda6b0'},night:{fog:'#17243a',sky:'#5a74b8',ground:'#1a2440',sun:'#8fa8ff',a:.95,s:.55,tint:'#4a5c8c'}};
 const TREES={'rhizo-s':[60,74],'rhizo-m':[71,88],'rhizo-l':[84,100],'avi-s':[61,70],'avi-m':[61,82],'avi-l':[73,100],'brug':[67,104],'nipah-l':[64,66],'nipah-s':[44,46],'nipah-x':[71,74],'fern':[48,44],'flower':[82,84],'flower-y':[59,62]};
 export async function solid(map,range){
-  const D=await (await fetch('look/props.json?v=1797934700')).json(),el=map.el,cv=document.createElement('canvas');cv.className='w-solid';cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+  const D=await (await fetch('look/props.json?v=1797935572')).json(),el=map.el,cv=document.createElement('canvas');cv.className='w-solid';cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   const r=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.setPixelRatio(Math.min(devicePixelRatio||1,2));
   const s=new T.Scene();s.background=new T.Color();s.fog=new T.Fog('#fff',190,430);const cam=new T.PerspectiveCamera(40,1,5,900),hemi=new T.HemisphereLight(),sun=new T.DirectionalLight();s.add(hemi,sun,sun.target);
   sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-95,right:95,top:95,bottom:-95,near:10,far:400});sun.shadow.bias=-.0008;sun.shadow.normalBias=.08;
@@ -23,7 +23,7 @@ export async function solid(map,range){
   const near=(x,y,n)=>D.place.some(p=>(p[0]==='lc'&&Math.hypot(p[1]-x,p[2]-y)<23)||(p[0]==='stage'&&Math.hypot(p[1]-x,p[2]-y)<17)||(/^(hut|hide)/.test(p[0])&&Math.hypot(p[1]-x,p[2]-y)<15));
   const segs=map.data.walks.flatMap(w=>w.slice(1).map((b,i)=>[w[i],b])),walkD=(x,y)=>Math.min(...segs.map(([a,b])=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)}));
   const by={};for(const t of map.forest)if(!near(t[0],t[1])&&(t[2]==='fern'||t[2]==='nipah-s'||walkD(t[0],t[1])>11.5))(by[t[2]]=by[t[2]]||[]).push(t);const tm=[];
-  await Promise.all(Object.keys(by).map(async k=>{const [w,h]=TREES[k],q=new T.PlaneGeometry(w/4,h/4);q.translate(0,h/8-.7,0);const m=new T.MeshBasicMaterial({map:await tex(`look/world3d/${k}.webp?v=1797934700`),alphaTest:.45,side:T.DoubleSide});m.alphaToCoverage=true;
+  await Promise.all(Object.keys(by).map(async k=>{const [w,h]=TREES[k],q=new T.PlaneGeometry(w/4,h/4);q.translate(0,h/8-.7,0);const m=new T.MeshBasicMaterial({map:await tex(`look/world3d/${k}.webp?v=1797935572`),alphaTest:.45,side:T.DoubleSide});m.alphaToCoverage=true;
     m.onBeforeCompile=x=>{x.vertexShader=x.vertexShader.replace('#include <project_vertex>',`vec4 foot=instanceMatrix*vec4(0.,0.,0.,1.);float sz=length(instanceMatrix[0].xyz);vec4 mvPosition=viewMatrix*foot;mvPosition.xy+=position.xy*sz;gl_Position=projectionMatrix*mvPosition;
       vec4 up=projectionMatrix*viewMatrix*vec4(foot.xyz+vec3(0.,position.y*sz*.9,0.),1.);gl_Position.z=up.z/up.w*gl_Position.w;`)};   // full picture facing you, but hidden or shown as if standing upright
     const I=new T.InstancedMesh(q,m,by[k].length),M=new T.Matrix4();by[k].forEach((t,i)=>{M.makeScale(t[3]*.9,t[3]*.9,t[3]*.9);M.setPosition(V(t[0],t[1],D.gz));I.setMatrixAt(i,M)});I.frustumCulled=false;s.add(I);tm.push(m)}));
@@ -32,7 +32,7 @@ export async function solid(map,range){
   tags.forEach(t=>{t.el=document.createElement('span');t.el.className='tag';map.spr.appendChild(t.el);t.el.textContent=t.name});
   map.plane.style.display='none';map.cv.style.display='none';el.insertBefore(cv,map.spr);
   /* the ranger: drawn in a second pass so trees never hide them, with a soft shadow on the boardwalk */
-  const R=await ranger('look/ranger.json?v=1797934700'),s2=new T.Scene(),h2=new T.HemisphereLight(),d2=new T.DirectionalLight(),lean=new T.Group(),RK=8.4;s2.add(h2,d2,d2.target,lean);lean.add(R.root);R.root.scale.setScalar(RK);r.autoClear=false;map.ranger=R;
+  const R=await ranger('look/ranger.json?v=1797935572'),s2=new T.Scene(),h2=new T.HemisphereLight(),d2=new T.DirectionalLight(),lean=new T.Group(),RK=8.4;s2.add(h2,d2,d2.target,lean);lean.add(R.root);R.root.scale.setScalar(RK);r.autoClear=false;map.ranger=R;
   const blob=new T.Mesh(new T.CircleGeometry(3.3,28),new T.MeshBasicMaterial({color:'#2a1c10',transparent:true,opacity:.32,depthWrite:false}));blob.rotation.x=-Math.PI/2;s.add(blob);const old=document.querySelector('.av');if(old)old.style.display='none';
   let rp=null,face=0,turn=0,still=0,greet=false;const live=dt=>{const p=map.tgt;if(!rp)rp=p.slice();const dx=p[0]-rp[0],dy=p[1]-rp[1],mv=Math.hypot(dx,dy)>.015;rp=p.slice();if(mv){still=0;greet=false;turn=Math.atan2(dx,-dy)}else{still+=dt;if(still>1.1){turn=Math.atan2(cam.position.x-p[0],cam.position.z+p[1])+.25;if(!greet&&still>1.7){greet=true;R.wave()}}}
     let q=turn-face;q=Math.atan2(Math.sin(q),Math.cos(q));face+=q*Math.min(1,dt*9);R.update(dt,still<.12);return mv||R.busy||Math.abs(q)>.01};
@@ -49,7 +49,7 @@ export async function solid(map,range){
     cam.position.copy(V(c[0]-hx*Math.cos(e)*d,c[1]-hy*Math.cos(e)*d,Math.sin(e)*d));cam.up.set(0,1,0);cam.lookAt(V(c[0],c[1],0));cam.updateMatrixWorld();
     s.fog.near=d*1.12;s.fog.far=d*2.55;sun.target.position.copy(V(c[0],c[1],0));sun.position.copy(V(c[0]-70,c[1]+45,125));ring.position.copy(V(map.tgt[0],map.tgt[1],.12));ring.position.copy(V(c[0],c[1],.12));
     const L=LOOK[map.sceneName]||LOOK.day;if(look!==map.sceneName){look=map.sceneName;s.background.set(L.fog);s.fog.color.set(L.fog);hemi.color.set(L.sky);hemi.groundColor.set(L.ground);hemi.intensity=L.a;sun.color.set(L.sun);sun.intensity=L.s;tm.forEach(m=>m.color.set(L.tint));im.color.set('#3b3428').multiply(new T.Color(L.tint));map.glow.visible=look==='dusk'||look==='night'}
-    if(tide!==map.tideName){tide=map.tideName;(gt[tide]?Promise.resolve(gt[tide]):tex(`look/world3d/ground-${tide}.webp?v=1797934700`)).then(t=>{gt[tide]=t;if(tide===map.tideName){gm.map=t;gm.needsUpdate=true;kick=2}})}
+    if(tide!==map.tideName){tide=map.tideName;(gt[tide]?Promise.resolve(gt[tide]):tex(`look/world3d/ground-${tide}.webp?v=1797935572`)).then(t=>{gt[tide]=t;if(tide===map.tideName){gm.map=t;gm.needsUpdate=true;kick=2}})}
     let busy=false;for(const f of roofs){const w=Math.hypot(f.x-c[0],f.y-c[1])<9?.22:1;if(Math.abs(w-f.o)>.01){f.o+=(w-f.o)*.15;busy=true;for(const m of f.m){const t=f.o<.98;if(m.transparent!==t){m.transparent=t;m.needsUpdate=true}m.opacity=f.o;m.depthWrite=f.o>.6}f.m[1].visible=f.o>.9}}
     h2.color.copy(hemi.color).lerp(WH,.55);h2.groundColor.copy(hemi.groundColor).lerp(WH,.35);h2.intensity=1.5;d2.color.copy(sun.color).lerp(WH,.5);d2.intensity=look==='night'?1.1:look==='dusk'?1.5:2;const tp=map.tgt;lean.position.copy(V(tp[0],tp[1],.05));blob.position.copy(V(tp[0]+.5,tp[1]-.4,.1));d2.target.position.copy(lean.position);d2.position.set(lean.position.x+(cam.position.x-c[0])*.5-30,90,lean.position.z+(cam.position.z+c[1])*.7);
     ax.set(1,0,0).applyQuaternion(cam.quaternion);lean.quaternion.setFromAxisAngle(ax,-.55);R.root.rotation.y=face;   // leans towards you a little, so the face shows from above

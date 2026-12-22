@@ -2,7 +2,7 @@
 import * as T from 'three';
 const b64=(s,A)=>new A(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);let steps;
 export async function critter(id,base='look/animals/'){
-  const D=await (await fetch(base+id+'.json?v=1797934700')).json(),root=new T.Group(),hip=new T.Group(),N={},H=D._h,K=D._k||'bird';root.add(hip);
+  const D=await (await fetch(base+id+'.json?v=1797935572')).json(),root=new T.Group(),hip=new T.Group(),N={},H=D._h,K=D._k||'bird';root.add(hip);
   if(!steps){steps=new T.DataTexture(new Uint8Array([158,158,158,255,218,218,218,255,255,255,255,255]),3,1);steps.minFilter=steps.magFilter=T.NearestFilter;steps.needsUpdate=true}
   const mat=new T.MeshToonMaterial({vertexColors:true,gradientMap:steps}),ink=new T.MeshBasicMaterial({color:'#33261f'});
   const geo=(m,p,i)=>{const a=b64(p,Int16Array),f=new Float32Array(a.length);for(let k=0;k<a.length;k+=3){f[k]=a[k]*m.s;f[k+1]=a[k+2]*m.s;f[k+2]=-a[k+1]*m.s}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(f,3));g.setIndex(new T.BufferAttribute(b64(i,Uint16Array),1));return g};

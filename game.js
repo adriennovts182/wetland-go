@@ -200,7 +200,7 @@ function pickLvl(){const x=Math.random();return x<.55?1:x<.82?2:x<.94?3:x<.99?4:
 function ensureFixed(){if(!runtime.signs.some(s=>s.sp==='bruguiera')&&!runtime.recentPlant)runtime.signs.push({key:'fixed',p:PLANT.slice(),z:'fixed',sp:'bruguiera',lvl:1,until:Infinity});}
 /* ---------- moving ---------- */
 function faceTo(a,b){const pa=map.project(a),pb=map.project(b);if(pa&&pb&&Math.abs(pb.x-pa.x)>.5)return pb.x<pa.x?-1:1;return runtime.face;}
-function walkTo(p){if(runtime.enc||(runtime.fix&&!ADMIN.on))return;if(!ADMIN.on&&!runtime.fix){gpsGate();return;}const path=route(snap(S.pos),snap(p));if(path.length<2)return;runtime.walking={path,i:1};setAvatar(true);}
+function walkTo(p){if(runtime.enc||(runtime.fix&&!ADMIN.on))return;if(!ADMIN.on&&!runtime.fix){gpsGate();return;}const path=route(snap(S.pos),snap(p));if(path.length<2)return;if(ADMIN.on&&(runtime.gps!=null||runtime.fix)&&!runtime.manual){runtime.manual=true;runtime.fix=null;clearTimeout(stillT);setMode();toast('GPS is paused while you walk by tapping. Press GPS to follow your phone again.');}runtime.walking={path,i:1};setAvatar(true);}
 let last=performance.now();
 function frame(now){
   const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
@@ -213,9 +213,10 @@ function frame(now){
     if(now-(runtime.lastDraw||0)>400){runtime.lastDraw=now;drawDynamic();panel();follow();}}
     requestAnimationFrame(frame);
 }
-function setMode(){const f=runtime.fix;$('gps').classList.toggle('on',runtime.gps!=null);$('mode').textContent=(ADMIN.on?'Admin: tap the map to move. ':'')+(f?`GPS on, accurate to about ${Math.round(f.acc)} m`:(runtime.gps!=null?'Waiting for GPS':(ADMIN.on?'GPS off':'Turn on GPS to play')));}
+function setMode(){const f=runtime.fix;$('gps').classList.toggle('on',runtime.gps!=null&&!runtime.manual);$('mode').textContent=(ADMIN.on?'Admin: tap the map to move. ':'')+(runtime.manual&&ADMIN.on?'GPS paused':f?`GPS on, accurate to about ${Math.round(f.acc)} m`:(runtime.gps!=null?'Waiting for GPS':(ADMIN.on?'GPS off':'Turn on GPS to play')));}
 let stillT=0;
 function onFix(pos){
+  if(runtime.manual&&ADMIN.on)return; /* the admin is walking by tapping */
   const m=toM(pos.coords.latitude,pos.coords.longitude),acc=pos.coords.accuracy||99,away=Math.hypot(...m);
   if(!inArea(m)){runtime.fix=null;gpsGateOff();const far=Math.max(0,snap(m).d),kmTxt=far>=1000?`about ${(far/1000).toFixed(1)} km`:`about ${Math.round(far/10)*10} m`;const msg=`Come to the wetland to play with GPS. You're ${kmTxt} away. Your ranger waits at the entrance until you arrive.`;$('gpsnote').textContent=msg;setMode();if(!runtime.awayT||Date.now()-runtime.awayT>120000){runtime.awayT=Date.now();toast(msg);}return;}
   const prev=runtime.fix?S.pos:null;jumpCheck(prev,m,acc);runtime.lastFixT=Date.now();runtime.lastAcc=acc;runtime.fix={acc};runtime.walking=null;
@@ -763,7 +764,7 @@ $('shareMe').addEventListener('change',ev=>{S.share=ev.target.checked;save();pee
 $('logOut').addEventListener('click',async()=>{try{if(PEERS.ch)PEERS.ch.untrack();}catch(e){}try{await LB.signOut();}catch(e){}S.nickLocked=false;S.nick='';save();location.reload();});
 $('giftBtn').addEventListener('click',()=>{const v=$('giftCode').value;if(!v.trim()){toast('Type or paste a gift code first.');return;}const t=v.trim();if(!GIFTS[t]){const k=t.toUpperCase().replace(/[\s-]+/g,'').replace(/^PACK/,'');if(/^[A-Z0-9]{8}$/.test(k)){claimPack('PACK-'+k);$('giftCode').value='';return;}}claimGift(t,true);$('giftCode').value='';});
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
-$('gps').addEventListener('click',useGPS);
+$('gps').addEventListener('click',()=>{if(runtime.manual){runtime.manual=false;runtime.walking=null;try{navigator.geolocation.clearWatch(runtime.gps);}catch(e){}runtime.gps=null;}useGPS();});
 $('evAdminBtn').addEventListener('click',()=>{$('ranger').classList.remove('on');evAdminOpen();});
 $('evAdmin').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='closeEvAdmin')$('evAdmin').classList.remove('on');else if(b.id==='eaGo')evAdminRelease();else if(b.id==='eaCancel')evAdminEdit(null);else if(b.dataset.edit){evAdminEdit(b.dataset.edit);if($('eaSp').scrollIntoView)$('eaSp').scrollIntoView({block:'center'});}
   else if(b.dataset.end){b.disabled=true;try{await LB.endEvent(b.dataset.end);await loadEvents();evTick(Date.now());toast('Done. It\u2019s gone from the map for everyone.');}catch(e){toast('Couldn\u2019t end it: '+LB.why(e));b.disabled=false;}}});

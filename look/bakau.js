@@ -1,10 +1,10 @@
 /* The live Bakau Stage: the holder's three animals on their podiums. */
-import * as T from 'three';import {critter} from './critter.js?v=1797934700';
+import * as T from 'three';import {critter} from './critter.js?v=1797935572';
 const b64=(s,A)=>new A(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
 const L={y:['#ffffff','#d6cfae',1.75,'#fff6e4',2.05],d:['#fff4ee','#d4b8b4',1.7,'#fff0d8',2],k:['#ffe0d4','#9a7898',1.6,'#ffd9ae',1.8],n:['#9fb4ea','#4a568c',1.15,'#c4d2ff',1.0]};
 export const SPOTS=[[0,.35,1.095],[-1.82,-.25,.815],[1.82,-.25,.815]];const YAW=[.62,.72,-.72];
 export async function bakau(renderer,team,time){
- const D=await (await fetch('look/bakau.json?v=1797934700')).json(),s=new T.Scene(),l=L[time]||L.y,flags=[],trash=[];s.add(new T.HemisphereLight(l[0],l[1],l[2]));const sun=new T.DirectionalLight(l[3],l[4]);sun.position.set(-2.5,5,4);s.add(sun);
+ const D=await (await fetch('look/bakau.json?v=1797935572')).json(),s=new T.Scene(),l=L[time]||L.y,flags=[],trash=[];s.add(new T.HemisphereLight(l[0],l[1],l[2]));const sun=new T.DirectionalLight(l[3],l[4]);sun.position.set(-2.5,5,4);s.add(sun);
  const st=new T.DataTexture(new Uint8Array([158,158,158,255,218,218,218,255,255,255,255,255]),3,1);st.minFilter=st.magFilter=T.NearestFilter;st.needsUpdate=true;const mat=new T.MeshToonMaterial({vertexColors:true,gradientMap:st}),ink=new T.MeshBasicMaterial({color:time==='n'?'#1a1826':'#33261f'});trash.push(st,mat,ink);
  for(const n in D){const m=D[n],a=b64(m.p,Int16Array),N=a.length/3,f=new Float32Array(a.length),c=b64(m.c,Uint8Array),q=new Float32Array(c.length),K=b64(m.k,Uint8Array),I=b64(m.i,m.w?Uint32Array:Uint16Array);for(let k=0;k<a.length;k+=3){f[k]=a[k]*m.s;f[k+1]=a[k+2]*m.s;f[k+2]=-a[k+1]*m.s}for(let k=0;k<c.length;k++)q[k]=Math.pow(c[k]/255,2.2);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(f,3));g.setAttribute('color',new T.BufferAttribute(q,3));g.setIndex(new T.BufferAttribute(I,1));g.computeVertexNormals();
