@@ -10,11 +10,11 @@
 <link rel="icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Wetland Go (GPS, trading and cards preview)</title>
+<title>Wetland Go (before the GPS rule)</title>
 <meta name="description" content="A GPS wildlife game at Kota Kinabalu Wetland, Sabah. Walk the boardwalk, meet real animals and answer their questions to fill your field guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="next/style.css?v=1797908274">
+<link rel="stylesheet" href="before-gps/style.css?v=1797906711">
 </head>
 <body class="game">
 <div id="splash" role="status" aria-live="polite">
@@ -66,7 +66,6 @@
     <div class="sec"><h3>Ranks</h3><div class="ranks" id="ranks"></div></div>
     <div class="sec"><h3>Prize points</h3><div id="rPoints" class="muted"></div></div>
     <div class="sec"><button class="soft" id="toBoard" style="width:100%">See the leaderboard</button></div>
-    <div class="sec"><h3>Special animals</h3><p class="muted" id="nextEv"></p></div>
     <div class="sec"><h3>Other rangers</h3><label class="sharerow"><input type="checkbox" id="shareMe" checked> Show me on the map to other rangers while I’m in the wetland</label><p class="muted" id="peerCount"></p></div>
     <div class="sec"><h3>Your login</h3><p class="muted" id="meLogin"></p><button class="soft" id="logOut">Log out</button></div>
     <div class="sec"><h3>Gift code</h3><div class="giftrow"><input id="giftCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type or paste a gift code" aria-label="Gift code"><button class="soft" id="giftBtn">Add gift</button></div></div>
@@ -74,7 +73,7 @@
       <div class="stats"><div><b id="sFound">0</b><span>species</span></div><div><b id="sPhotos">0</b><span>quizzes passed</span></div><div><b id="sWalk">0 m</b><span>walked</span></div></div>
     </div>
     <div class="sec"><h3>Right now at the wetland</h3><div class="row" id="times"></div><div class="row" style="margin-top:6px" id="tides"></div><p class="muted" id="condnote"></p></div>
-    <div class="sec"><h3>GPS</h3><p class="muted" id="gpsnote">GPS is off. Turn it on to play: your ranger walks when you do.</p><div class="tip" id="tip"></div></div>
+    <div class="sec"><h3>GPS</h3><p class="muted" id="gpsnote">GPS is off. Tap the map to walk your ranger.</p><div class="tip" id="tip"></div></div>
     <p class="muted">Please stay on the boardwalk and keep your distance from real wildlife.</p>
   </div>
 </div>
@@ -127,19 +126,6 @@
     <div id="pfBody"></div>
   </div>
 </div>
-<div class="ov" id="trade" role="dialog" aria-modal="true" aria-labelledby="trTitle">
-  <div class="panel">
-    <div class="phead"><h2 id="trTitle">Trade</h2><button class="ghost" id="closeTrade">Close</button></div>
-    <div id="trBody"></div>
-  </div>
-</div>
-<div class="ov auth gate" id="gpsgate" role="dialog" aria-modal="true" aria-labelledby="ggTitle">
-  <div class="panel aupanel">
-    <h2 id="ggTitle">Turn on GPS to play</h2>
-    <p id="ggText">Wetland Go follows your real steps on the boardwalk, so it needs your location.</p>
-    <button class="next" id="ggGo">Turn on GPS</button>
-  </div>
-</div>
 <div class="ov auth" id="auth" role="dialog" aria-modal="true" aria-labelledby="auTitle">
   <div class="panel aupanel">
     <div class="aulogo">Wetland Go</div>
@@ -159,13 +145,13 @@
 <div class="evbar" id="evbar" role="status" hidden></div>
 <div id="toast" role="status"></div>
 
-<script src="world.js?v=1797908274"></script>
-<script src="config.js?v=1797908274"></script>
-<script src="art.js?v=1797908274"></script>
-<script src="art-birds.js?v=1797908274"></script>
-<script src="data.js?v=1797908274"></script>
-<script src="leaderboard.js?v=1797908274"></script>
-<script src="real.js?v=1797908274"></script>
-<script src="next/game.js?v=1797908274"></script>
+<script src="before-gps/world.js?v=1797906711"></script>
+<script src="config.js?v=1797906711"></script>
+<script src="art.js?v=1797906711"></script>
+<script src="art-birds.js?v=1797906711"></script>
+<script src="before-gps/data.js?v=1797906711"></script>
+<script src="leaderboard.js?v=1797906711"></script>
+<script src="real.js?v=1797906711"></script>
+<script src="before-gps/game.js?v=1797906711"></script>
 </body>
 </html>
