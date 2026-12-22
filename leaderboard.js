@@ -55,6 +55,13 @@ LB.reportNoGps=async function(kind){await LB.init();const {data,error}=await LB.
 LB.ban=async function(id,reason){await LB.init();const {error}=await LB.client.rpc('ban_player',{p_id:id,p_reason:reason});if(error)throw error;};
 LB.unban=async function(id){await LB.init();const {error}=await LB.client.rpc('unban_player',{p_id:id});if(error)throw error;};
 LB.banStatus=async function(id){await LB.init();const {data,error}=await LB.client.rpc('ban_status',{p_id:id});if(error)throw error;return data;};
+/* Reset login: an admin gets a one-time code; the ranger picks their own new password with it */
+LB.resetLogin=async function(id){await LB.init();const {data,error}=await LB.client.rpc('reset_login',{p_id:id});if(error)throw error;return data;};
+LB.useResetCode=async function(name,code,pw){await LB.init();const {data,error}=await LB.client.rpc('use_reset_code',{p_email:LB.emailFor(name),p_code:String(code||'').trim().toUpperCase(),p_password:pw});if(error)throw error;return data===true;};
+/* special animals an admin released: everyone reads them, only admins add or end them (checked in Supabase) */
+LB.listEvents=async function(){await LB.init();const since=new Date(Date.now()-864e5).toISOString();const {data,error}=await LB.client.from('events').select('id,sp,lvl,start_at,mins,qn,qsec,pass,tries').gte('start_at',since).order('start_at');if(error)throw error;return data||[];};
+LB.releaseEvent=async function(a){await LB.init();const {error}=await LB.client.rpc('release_event',a);if(error)throw error;};
+LB.endEvent=async function(id){await LB.init();const {error}=await LB.client.rpc('end_event',{p_id:id});if(error)throw error;};
 /* public game profile: field guide, levels and stage team only, never login details */
 LB.saveProfile=async function(prof){await LB.init();const {error}=await LB.client.from('leaderboard').update({profile:prof}).eq('id',LB.user.id);if(error)throw error;};
 LB.getProfile=async function(id){await LB.init();const {data,error}=await LB.client.from('leaderboard').select('id,nickname,species,score,rank,profile').eq('id',id).maybeSingle();if(error)throw error;return data;};

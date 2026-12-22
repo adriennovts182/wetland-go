@@ -1,0 +1,112 @@
+-- Wetland Go admin tools: Reset login and releasing special animals.
+-- Run this whole file once in your Supabase SQL Editor, after supabase-update.sql. It is safe to run again.
+--
+-- Reset login: an admin presses Reset login on a ranger's profile. Their old password stops working at once,
+-- they are signed out everywhere, and the admin gets a one-time reset code to give them in person.
+-- The ranger types their name, that code and a new password of their own choosing in the game.
+-- The admin never sees or sets the new password. A code works once, for 24 hours, and 5 wrong tries end it.
+
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.login_resets (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  code_hash text not null,
+  expires_at timestamptz not null,
+  tries int not null default 0,
+  made_by uuid
+);
+alter table public.login_resets enable row level security;
+revoke all on public.login_resets from anon, authenticated;
+
+create or replace function public.reset_login(p_id uuid) returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  abc text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  c text := '';
+  i int;
+begin
+  if not public.is_admin() then raise exception 'admins only'; end if;
+  if exists (select 1 from public.admins where user_id = p_id) then raise exception 'admin logins can''t be reset here'; end if;
+  if not exists (select 1 from auth.users where id = p_id and email like '%@players.example.com') then
+    raise exception 'this ranger hasn''t made a login yet';
+  end if;
+  for i in 1..8 loop
+    c := c || substr(abc, 1 + (get_byte(gen_random_bytes(1), 0) % length(abc)), 1);
+  end loop;
+  -- the old password stops working: it is replaced by a random one nobody knows
+  update auth.users set encrypted_password = crypt(encode(gen_random_bytes(24), 'hex'), gen_salt('bf')), updated_at = now() where id = p_id;
+  -- sign them out on every phone
+  begin
+    delete from auth.sessions where user_id = p_id;
+  exception when others then null;
+  end;
+  insert into public.login_resets (user_id, code_hash, expires_at, tries, made_by)
+    values (p_id, crypt(c, gen_salt('bf')), now() + interval '24 hours', 0, auth.uid())
+    on conflict (user_id) do update set code_hash = excluded.code_hash, expires_at = excluded.expires_at, tries = 0, made_by = excluded.made_by;
+  return c;
+end $$;
+revoke all on function public.reset_login(uuid) from public, anon;
+grant execute on function public.reset_login(uuid) to authenticated;
+
+create or replace function public.use_reset_code(p_email text, p_code text, p_password text) returns boolean
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  uid uuid;
+  r public.login_resets;
+begin
+  if length(coalesce(p_password, '')) < 6 or length(p_password) > 72 then raise exception 'password must be 6 to 72 characters'; end if;
+  select id into uid from auth.users where lower(email) = lower(trim(p_email));
+  if uid is null then return false; end if;
+  select * into r from public.login_resets where user_id = uid for update;
+  if not found or r.expires_at < now() or r.tries >= 5 then return false; end if;
+  if crypt(upper(trim(coalesce(p_code, ''))), r.code_hash) <> r.code_hash then
+    update public.login_resets set tries = tries + 1 where user_id = uid;
+    return false;
+  end if;
+  update auth.users set encrypted_password = crypt(p_password, gen_salt('bf')), updated_at = now() where id = uid;
+  delete from public.login_resets where user_id = uid;
+  return true;
+end $$;
+revoke all on function public.use_reset_code(text, text, text) from public;
+grant execute on function public.use_reset_code(text, text, text) to anon, authenticated;
+
+-- Special animals released by an admin. Everyone can read them; only admins can add or end them.
+create table if not exists public.events (
+  id uuid primary key default gen_random_uuid(),
+  sp text not null check (sp ~ '^[a-z]{2,24}$'),
+  lvl int not null check (lvl between 1 and 5),
+  start_at timestamptz not null,
+  mins int not null check (mins between 1 and 180),
+  qn int not null check (qn between 3 and 15),
+  qsec int not null check (qsec between 0 and 60),
+  pass int not null check (pass between 1 and 15),
+  tries int not null default 0 check (tries between 0 and 10),
+  made_by uuid,
+  made_at timestamptz not null default now(),
+  check (pass <= qn)
+);
+alter table public.events enable row level security;
+drop policy if exists "Anyone can see special animals" on public.events;
+create policy "Anyone can see special animals" on public.events for select using (true);
+revoke all on public.events from anon, authenticated;
+grant select on public.events to anon, authenticated;
+
+create or replace function public.release_event(p_sp text, p_lvl int, p_start timestamptz, p_mins int, p_qn int, p_qsec int, p_pass int, p_tries int)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare nid uuid;
+begin
+  if not public.is_admin() then raise exception 'admins only'; end if;
+  insert into public.events (sp, lvl, start_at, mins, qn, qsec, pass, tries, made_by)
+    values (p_sp, p_lvl, greatest(coalesce(p_start, now()), now() - interval '1 minute'), p_mins, p_qn, p_qsec, least(p_pass, p_qn), coalesce(p_tries, 0), auth.uid())
+    returning id into nid;
+  return nid;
+end $$;
+create or replace function public.end_event(p_id uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'admins only'; end if;
+  delete from public.events where id = p_id;
+  return true;
+end $$;
+revoke all on function public.release_event(text, int, timestamptz, int, int, int, int, int), public.end_event(uuid) from public, anon;
+grant execute on function public.release_event(text, int, timestamptz, int, int, int, int, int), public.end_event(uuid) to authenticated;
