@@ -45,5 +45,22 @@ LB.why=function(e){const m=String((e&&(e.message||e.error_description||e.msg))||
   if(/row-level security|violates/i.test(m))return 'the database refused the save ('+m.slice(0,80)+').';
   if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'no connection to Supabase.';
   return m.slice(0,120);};
+/* public game profile: field guide, levels and stage team only, never login details */
+LB.saveProfile=async function(prof){await LB.init();const {error}=await LB.client.from('leaderboard').update({profile:prof}).eq('id',LB.user.id);if(error)throw error;};
+LB.getProfile=async function(id){await LB.init();const {data,error}=await LB.client.from('leaderboard').select('id,nickname,species,score,rank,profile').eq('id',id).maybeSingle();if(error)throw error;return data;};
+/* logins: a player's name and password, kept by Supabase Auth; the game never stores a password */
+LB.emailFor=n=>String(n||'').trim().toLowerCase().replace(/\s+/g,'_')+'@players.example.com';
+LB.isAnon=()=>!!(LB.user&&(LB.user.is_anonymous||!LB.user.email));
+LB.makeLogin=async function(name,pw){await LB.init();let r=await LB.client.auth.updateUser({email:LB.emailFor(name)});if(r.error)throw r.error;r=await LB.client.auth.updateUser({password:pw});if(r.error)throw r.error;LB.user=r.data.user||LB.user;return LB.user;};
+LB.signIn=async function(name,pw){await LB.init();const r=await LB.client.auth.signInWithPassword({email:LB.emailFor(name),password:pw});if(r.error)throw r.error;LB.user=r.data.user;return LB.user;};
+LB.signOut=async function(){await LB.init();await LB.client.auth.signOut();LB.ready=null;LB.user=null;};
+LB.authWhy=function(e){const m=String((e&&(e.message||e.msg))||e||'');
+  if(/invalid login credentials/i.test(m))return 'That name and password don\u2019t match. Check them and try again.';
+  if(/already (been )?registered|already exists|email.*(taken|in use)|duplicate/i.test(m))return 'That name already has a login. Try logging in instead.';
+  if(/email not confirmed|confirm/i.test(m))return 'Logins are not switched on yet. The game\u2019s owner needs to turn off email confirmation in Supabase.';
+  if(/password should be at least|weak password|password.*characters/i.test(m))return 'Please use a password of at least 6 characters.';
+  if(/signups? not allowed|disabled/i.test(m))return 'New logins are switched off in Supabase right now.';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'No connection right now. Check your internet and try again.';
+  return 'Something went wrong ('+m.slice(0,80)+'). Please try again.';};
 window.WG_LB=LB;
 })();
