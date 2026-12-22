@@ -27,9 +27,8 @@ declare
 begin
   if not public.is_admin() then raise exception 'admins only'; end if;
   if exists (select 1 from public.admins where user_id = p_id) then raise exception 'admin logins can''t be reset here'; end if;
-  if not exists (select 1 from auth.users where id = p_id and email like '%@players.example.com') then
-    raise exception 'this ranger hasn''t made a login yet';
-  end if;
+  -- works for rangers with a login and for older rangers who never made one (their code makes their first login)
+  if not exists (select 1 from auth.users where id = p_id) then raise exception 'this ranger has no account'; end if;
   for i in 1..8 loop
     c := c || substr(abc, 1 + (get_byte(gen_random_bytes(1), 0) % length(abc)), 1);
   end loop;
@@ -48,14 +47,19 @@ end $$;
 revoke all on function public.reset_login(uuid) from public, anon;
 grant execute on function public.reset_login(uuid) to authenticated;
 
-create or replace function public.use_reset_code(p_email text, p_code text, p_password text) returns boolean
+drop function if exists public.use_reset_code(text, text, text);
+create or replace function public.use_reset_code(p_name text, p_email text, p_code text, p_password text) returns boolean
 language plpgsql security definer set search_path = public, extensions as $$
 declare
   uid uuid;
   r public.login_resets;
+  em text := lower(trim(p_email));
 begin
   if length(coalesce(p_password, '')) < 6 or length(p_password) > 72 then raise exception 'password must be 6 to 72 characters'; end if;
-  select id into uid from auth.users where lower(email) = lower(trim(p_email));
+  if em !~ '^[a-z0-9_]{3,16}@players\.example\.com$' then return false; end if;
+  -- find the ranger by their leaderboard name, or by their login
+  select id into uid from public.leaderboard where lower(nickname) = lower(trim(p_name)) limit 1;
+  if uid is null then select id into uid from auth.users where lower(email) = em; end if;
   if uid is null then return false; end if;
   select * into r from public.login_resets where user_id = uid for update;
   if not found or r.expires_at < now() or r.tries >= 5 then return false; end if;
@@ -63,12 +67,20 @@ begin
     update public.login_resets set tries = tries + 1 where user_id = uid;
     return false;
   end if;
-  update auth.users set encrypted_password = crypt(p_password, gen_salt('bf')), updated_at = now() where id = uid;
+  -- an older ranger without a login gets one now, under their ranger name
+  if exists (select 1 from auth.users where lower(email) = em and id <> uid) then raise exception 'that login name is already used by another ranger'; end if;
+  update auth.users set
+    email = coalesce(nullif(email, ''), em),
+    email_confirmed_at = coalesce(email_confirmed_at, now()),
+    is_anonymous = false,
+    encrypted_password = crypt(p_password, gen_salt('bf')),
+    updated_at = now()
+  where id = uid;
   delete from public.login_resets where user_id = uid;
   return true;
 end $$;
-revoke all on function public.use_reset_code(text, text, text) from public;
-grant execute on function public.use_reset_code(text, text, text) to anon, authenticated;
+revoke all on function public.use_reset_code(text, text, text, text) from public;
+grant execute on function public.use_reset_code(text, text, text, text) to anon, authenticated;
 
 -- Special animals released by an admin. Everyone can read them; only admins can add or end them.
 create table if not exists public.events (

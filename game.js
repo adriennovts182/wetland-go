@@ -867,7 +867,7 @@ async function openProfile(id){const o=$('profile');if(!o)return;$('pfBody').inn
         b.onclick=async()=>{if(!st&&!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to ban '+r.nickname;return;}b.disabled=true;try{if(st)await LB.unban(id);else await LB.ban(id,'Banned by an admin');show(await LB.banStatus(id));toast(st?`Lifted the ban on ${r.nickname}.`:`${r.nickname} is banned.`);}catch(e){toast('Couldn\u2019t change the ban: '+LB.why(e));}b.disabled=false;};};
       {const rb=$('pfReset');rb.onclick=async()=>{if(!rb.dataset.arm){rb.dataset.arm='1';rb.textContent='Tap again to reset '+r.nickname+'\u2019s login';$('pfResetMsg').textContent='Their old password will stop working and they\u2019ll be logged out. Their name, animals and points stay.';return;}
         rb.disabled=true;try{const code=await LB.resetLogin(id);$('pfResetMsg').innerHTML=`Reset code for ${esc(r.nickname)}: <b class="rcode">${esc(code)}</b><br>Give it to them in person. On the login screen they tap Got a reset code and choose their own new password. It works once, for 24 hours.`;rb.textContent='Make a new reset code';}
-        catch(e){$('pfResetMsg').textContent='Couldn\u2019t reset the login: '+LB.why(e);rb.textContent='Reset login';}rb.dataset.arm='';rb.disabled=false;};}
+        catch(e){const m=LB.why(e);$('pfResetMsg').innerHTML=`<b class="rerr">Couldn\u2019t reset the login.</b> ${/could not find the function|reset_login/i.test(m)?'Run supabase-admin.sql in Supabase first, then try again.':esc(m)}`;rb.textContent='Reset login';}rb.dataset.arm='';rb.disabled=false;};}
       LB.banStatus(id).then(show).catch(e=>{$('pfBan').textContent='Couldn\u2019t check the ban: '+LB.why(e);});}
     const tb=$('pfTrade');if(tb)tb.onclick=()=>{if(!peerNear(id)){toast(`Stand within ${TR.near} m of ${r.nickname} to trade.`);return;}$('profile').classList.remove('on');openTrade(id,r.nickname,f);};}
   catch(e){$('pfBody').innerHTML=`<p class="muted">Couldn\u2019t load this profile: ${esc(LB.why(e))}</p>`;}}
@@ -1026,7 +1026,7 @@ async function evAdminRelease(){const g=id=>$(id).value,num=(id,lo,hi)=>Math.max
   if(!byId[sp])return;const start=keep?null:new Date(Date.now()+wait*60e3).toISOString(),args={p_sp:sp,p_lvl:lvl,p_start:start,p_mins:mins,p_qn:qn,p_qsec:qsec,p_pass:pass,p_tries:tries};$('eaGo').disabled=true;
   try{if(EV.edit){await LB.updateEvent({p_id:EV.edit,...args});evAdminEdit(null);await loadEvents();toast(`Saved. Everyone gets the new settings within a minute.`);}
     else{args.p_start=start||new Date().toISOString();await LB.releaseEvent(args);await loadEvents();toast(`Released a level ${lvl} ${byId[sp].n.toLowerCase()} for ${mins} minutes${wait?`, starting in ${wait} minutes`:''}. Everyone will see it.`);}evTick(Date.now());}
-  catch(e){toast((EV.edit?'Couldn\u2019t save it: ':'Couldn\u2019t release it: ')+LB.why(e));}$('eaGo').disabled=false;}
+  catch(e){const m=LB.why(e);toast((EV.edit?'Couldn\u2019t save it: ':'Couldn\u2019t release it: ')+(/could not find the function/i.test(m)?'run supabase-admin.sql in Supabase first.':m));}$('eaGo').disabled=false;}
 
 /* a repeating entry like {"repeat":{"days":[6,0],"times":["09:00","17:00"],"tz":8,"mins":15,"rotate":["monitor","seaeagle"]}} becomes real events for the coming week */
 function expandEvents(raw,now){const out=[];
