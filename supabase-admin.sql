@@ -133,9 +133,8 @@ grant execute on function public.release_event(text, int, timestamptz, int, int,
 
 -- Gift packs: an admin makes a one-time code that gives a ranger back their animals.
 -- The animals come from what Supabase already holds for that ranger: their cloud save and their public profile.
--- A pack made for a ranger works only on their login. A pack kept when a ranger is deleted works once,
--- for whichever login types the code first, so give that code only to the right person, in person.
--- Every code works once, within 30 days.
+-- A pack made for a ranger works only on their login, once. A pack kept when a ranger is deleted is open:
+-- every ranger who types the code gets the animals, once each. Every code works for 30 days.
 create table if not exists public.gift_packs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete set null,
@@ -150,6 +149,17 @@ create table if not exists public.gift_packs (
 );
 alter table public.gift_packs add column if not exists made_for text;
 alter table public.gift_packs add column if not exists used_by uuid;
+alter table public.gift_packs add column if not exists open_all boolean not null default false;
+-- packs kept from deleted rangers are open to every ranger (Nono's choice)
+update public.gift_packs set open_all = true where user_id is null and used_at is null;
+create table if not exists public.gift_claims (
+  pack_id uuid not null references public.gift_packs(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  claimed_at timestamptz not null default now(),
+  primary key (pack_id, user_id)
+);
+alter table public.gift_claims enable row level security;
+revoke all on public.gift_claims from anon, authenticated;
 alter table public.gift_packs alter column user_id drop not null;
 alter table public.gift_packs drop constraint if exists gift_packs_user_id_fkey;
 alter table public.gift_packs add constraint gift_packs_user_id_fkey foreign key (user_id) references auth.users(id) on delete set null;
@@ -214,7 +224,7 @@ begin
   a := public.wg_pack_animals(p_id);
   if a <> '{}'::jsonb then
     c := public.wg_pack_code();
-    insert into public.gift_packs (user_id, made_for, code_hash, animals, made_by) values (null, nm, crypt(c, gen_salt('bf')), a, auth.uid());
+    insert into public.gift_packs (user_id, made_for, code_hash, animals, made_by, open_all) values (null, nm, crypt(c, gen_salt('bf')), a, auth.uid(), true);
   end if;
   delete from public.leaderboard where id = p_id;
   delete from auth.users where id = p_id;
@@ -229,10 +239,17 @@ declare g public.gift_packs;
 begin
   if auth.uid() is null then return null; end if;
   for g in select * from public.gift_packs
-           where (user_id = auth.uid() or user_id is null) and used_at is null and expires_at > now()
+           where expires_at > now() and (open_all or (used_at is null and (user_id = auth.uid() or user_id is null)))
            order by made_at desc loop
     if crypt(upper(trim(coalesce(p_code, ''))), g.code_hash) = g.code_hash then
-      update public.gift_packs set used_at = now(), used_by = auth.uid(), user_id = coalesce(user_id, auth.uid()) where id = g.id;
+      if g.open_all then
+        if exists (select 1 from public.gift_claims where pack_id = g.id and user_id = auth.uid()) then
+          return jsonb_build_object('_already', true);
+        end if;
+        insert into public.gift_claims (pack_id, user_id) values (g.id, auth.uid());
+      else
+        update public.gift_packs set used_at = now(), used_by = auth.uid(), user_id = coalesce(user_id, auth.uid()) where id = g.id;
+      end if;
       return g.animals;
     end if;
   end loop;
