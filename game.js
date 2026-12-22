@@ -60,12 +60,13 @@ const AREA=(()=>{const pts=[];WALKS.forEach(w=>w.forEach(q=>pts.push(q)));SPOTS.
   return {hull,min:[Math.min(...xs),Math.min(...ys)],max:[Math.max(...xs),Math.max(...ys)]};})();
 function inArea(m){let c=false;const h=AREA.hull;for(let i=0,j=h.length-1;i<h.length;j=i++){const a=h[i],b=h[j];if((a[1]>m[1])!==(b[1]>m[1])&&m[0]<(b[0]-a[0])*(m[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
 const map=L.map('map').setView(toLL(S.pos),18);
-map.world({treeVer:'3',walks:WALKS,hull:AREA.hull,spots:SPOTS,stage:W.STAGE.p,range:RANGE,lc:W.LEARN.p,keep:[...W.HUTS.map(h=>{const q=snap(h.p).q;return [q[0],q[1],12];}),[W.LEARN.p[0],W.LEARN.p[1],24],[W.STAGE.p[0],W.STAGE.p[1],16]],t:timeNow(),tide:tideNow()});
+map.world({treeVer:'3',walks:WALKS,hull:AREA.hull,spots:SPOTS,stage:W.STAGE.p,range:RANGE,lc:W.LEARN.p,keep:[[291,214,24],[271,170,20],...W.HUTS.map(h=>{const q=snap(h.p).q;return [q[0],q[1],12];}),[W.LEARN.p[0],W.LEARN.p[1],24],[W.STAGE.p[0],W.STAGE.p[1],16]],t:timeNow(),tide:tideNow()});
+window.__m=map;
 const rangeC=L.circle(toLL(S.pos),{radius:RANGE}).addTo(map);
 /* ---------- the board's trees, standing on the forest floor beside the boardwalk ---------- */
 const WIMG=v=>`world/${v}.webp?v=3`;
 const RETRY=`onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src.replace(/v=\\d+/,'v=r'+Date.now())}"`;
-(function scenery(){
+(function scenery(){return; /* the 3D map has its own lamps and signs */
   const SZ={'rhizo-s':[60,74],'rhizo-m':[71,88],'rhizo-l':[84,100],'avi-s':[61,70],'avi-m':[61,82],'avi-l':[73,100],'brug':[67,104],'nipah-l':[64,66],'nipah-s':[44,46],'nipah-x':[71,74],'fern':[48,44],'flower':[82,84],'flower-y':[59,62],'lamp':[18,48],'board':[44,58]};
   const put=(p,k,sc,o)=>{const [w,h]=SZ[k].map(v=>Math.round(v*(sc||1)));L.marker(toLL(p),Object.assign({interactive:false,icon:L.divIcon({className:'',iconSize:[w,h],iconAnchor:[w/2,h*.97],html:`<img class="wsp sc sc-${k}" src="${WIMG(k)}" ${RETRY} alt="" style="width:${w}px;height:${h}px">`})},o||{})).addTo(map);};
   let lampAt=0,side=1;
@@ -75,30 +76,7 @@ const RETRY=`onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src.rep
   if(typeof Image!=='undefined')['lc','stage-icon','lamp','board'].forEach(k=>{const i=new Image();i.src=WIMG(k);});
 })();
 
-const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><ellipse cx="28" cy="68.5" rx="13" ry="3.2" fill="#000" fill-opacity=".25"/><g class="flip"><g class="body">
-<path d="M11 36h9v16h-8a2.5 2.5 0 0 1-2.5-2.5V38.5A2.5 2.5 0 0 1 11 36Z" fill="#c4672d"/><path d="M10 42h9" stroke="#8a4520" stroke-width="1.4"/><rect x="11.2" y="44.5" width="6" height="5" rx="1.6" fill="#d98244"/><rect x="12.5" y="32" width="3.6" height="7" rx="1.6" fill="#6fb8d0"/>
-<g class="lg1"><rect x="20.5" y="52" width="7" height="9" rx="2.6" fill="#55663f"/><path d="M19 59.5h9.5v4.6a1.4 1.4 0 0 1-1.4 1.4H19.4a1.4 1.4 0 0 1-1.4-1.4v-2.5a2 2 0 0 1 1-2.1Z" fill="#5a3a20"/></g>
-<g class="lg2"><rect x="28.5" y="52" width="7" height="9" rx="2.6" fill="#617349"/><path d="M28 59.5h9.5a2.5 2.5 0 0 1 2.5 2.5v2.1a1.4 1.4 0 0 1-1.4 1.4H28Z" fill="#6a4426"/></g>
-<g class="ar1"><rect x="15.5" y="36.5" width="6" height="11" rx="3" fill="#bea468"/><circle cx="18.5" cy="48" r="2.6" fill="#e0a77a"/></g>
-<path d="M19.5 35h17a3.5 3.5 0 0 1 3.5 3.5V51a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2V38.5a3.5 3.5 0 0 1 3.5-3.5Z" fill="#d2bb82"/>
-<path d="M16 49.5h24V53H16Z" fill="#6a4426"/><rect x="26" y="49.5" width="4" height="3.5" rx=".7" fill="#e3c25e"/>
-<path d="M28 35.5v14" stroke="#b59d66" stroke-width=".9"/><rect x="31" y="40" width="6" height="5" rx="1" fill="none" stroke="#b59d66" stroke-width=".9"/><circle cx="21.8" cy="40" r="1.6" fill="#f2b93b"/>
-<path d="M21.5 34.5l6.5 6 6.5-6Z" fill="#1c7c6b"/><path d="M26.3 39l1.7 4 1.7-4Z" fill="#14604f"/>
-<path d="M22 35.5c2 4.5 10 4.5 12 0" fill="none" stroke="#3a2a1a" stroke-width=".9"/>
-<rect x="23.3" y="41" width="4" height="5.4" rx="1.6" fill="#2a3640"/><rect x="28.7" y="41" width="4" height="5.4" rx="1.6" fill="#2a3640"/><rect x="26.6" y="42.4" width="2.8" height="1.8" fill="#2a3640"/><circle cx="25.3" cy="45.4" r="1" fill="#8fd0e4"/><circle cx="30.7" cy="45.4" r="1" fill="#8fd0e4"/>
-<g class="ar2"><rect x="35" y="36.5" width="6" height="11" rx="3" fill="#d8c48e"/><circle cx="38" cy="48" r="2.6" fill="#e8b085"/></g>
-<rect x="25.2" y="31" width="5.6" height="4.5" rx="1.5" fill="#d29a6c"/>
-<circle cx="28" cy="22" r="12" fill="#e8b085"/>
-<path d="M16.6 20c0-6 4-9.5 8-10 2 4 7 5.5 12 5 1.5 1.5 2.4 3.4 2.6 5.5-3-.6-5-2-6-4-3 2.5-10 3.5-16.6 3.5Z" fill="#4a2c1a"/>
-<circle cx="16.4" cy="23.4" r="2.3" fill="#d89a6e"/>
-<ellipse cx="25.4" cy="23.6" rx="1.7" ry="2.3" fill="#1d1a1a"/><ellipse cx="32.2" cy="23.6" rx="1.7" ry="2.3" fill="#1d1a1a"/><circle cx="26" cy="22.8" r=".7" fill="#fff"/><circle cx="32.8" cy="22.8" r=".7" fill="#fff"/>
-<path d="M24 20.4q1.4-1 2.8 0M30.8 20.4q1.4-1 2.8 0" stroke="#4a2c1a" stroke-width=".8" fill="none" stroke-linecap="round"/>
-<ellipse cx="23" cy="27" rx="2" ry="1.2" fill="#f08a7a" opacity=".55"/><ellipse cx="34.6" cy="27" rx="2" ry="1.2" fill="#f08a7a" opacity=".55"/>
-<path d="M26.6 28.2q2.2 1.8 4.4 0" stroke="#8a3f2a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-<ellipse cx="28" cy="14.2" rx="18.5" ry="4" fill="#7a5a30"/><ellipse cx="28" cy="13.4" rx="18.5" ry="3.4" fill="#a7834b"/>
-<path d="M18.6 13.4q0-11 9.4-11t9.4 11Z" fill="#b8925a"/><path d="M28 2.6q-2.6 4.6 0 9.6" stroke="#8a6a3a" stroke-width="1.1" fill="none"/>
-<path d="M18.8 11.2h18.4v2.4H18.8Z" fill="#1c7c6b"/>
-</g></g></svg>`;
+const AVATAR=`<svg viewBox="0 0 56 72" xmlns="${NS}"><image href="look/ranger.webp" width="56" height="72"/></svg>`;
 /* ---------- buildings on the map ---------- */
 const BLD={
 hut(done,pts){return `<svg viewBox="0 0 64 60" xmlns="${NS}">
@@ -173,10 +151,10 @@ function drawDynamic(){
     if(runtime.walking&&!runtime.fix){runtime.walking=null;setAvatar(false);save();}
     toast(S.found[sp.id]?`A ${sp.n.toLowerCase()} appeared! Tap it to meet it.`:'Something new appeared! Tap it to meet it.');}
   const sig=vis.map(s=>s.key+(dist(s.p,S.pos)<=RANGE?'n':'')).join();
-  if(sig!==signSig){signSig=sig;monLayer.clearLayers();
+  if(sig!==signSig){signSig=sig;map.animals=vis.map(s=>({k:s.key,id:s.sp,p:s.p,sky:s.z==='sky'}));monLayer.clearLayers();
     for(const s of vis){
       const sp=byId[s.sp],near=dist(s.p,S.pos)<=RANGE,cls=['mon',near?'near':'',sp.r>0&&sp.r<.2?'rare':'',s.z==='sky'?'sky':'',s.ev?'event':''].join(' ');
-      const m=L.marker(toLL(s.p),{keyboard:false,zIndexOffset:near?500:0,icon:L.divIcon({className:'',iconSize:[70,70],iconAnchor:[35,58],html:`<div class="${cls}" title="${sp.n}"><div class="in"><div class="gnd"></div><span class="lv">Lv ${s.lvl}</span><div class="art">${(s.z==='sky'&&window.WG_ART_FLY&&WG_ART_FLY[sp.id])?WG_ART_FLY[sp.id]():A[sp.id]()}</div></div></div>`})});
+      const m=L.marker(toLL(s.p),{keyboard:false,zIndexOffset:near?500:0,icon:L.divIcon({className:'',iconSize:[70,70],iconAnchor:[35,58],html:`<div class="${cls}" data-key="${s.key}" title="${sp.n}"><div class="in"><div class="gnd"></div><span class="lv">Lv ${s.lvl}</span><div class="art">${(s.z==='sky'&&window.WG_ART_FLY&&WG_ART_FLY[sp.id])?WG_ART_FLY[sp.id]():A[sp.id]()}</div></div></div>`})});
       m.on('click',()=>trySign(s.key));m.addTo(monLayer);
     }}
   meM.setLatLng(toLL(S.pos));rangeC.setLatLng(toLL(S.pos));
@@ -300,7 +278,7 @@ let tt;function toast(m){const e=$('toast');e.textContent=m;e.style.display='blo
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const SCN={lagoon:'linear-gradient(#7cc7d9,#2e7f93 55%,#22606f)',pond:'linear-gradient(#8fd0dd,#3a8f9c 55%,#2a6a74)',edge:'linear-gradient(#9fd3b5,#5f8f45 55%,#3d6a3a)',mud:'linear-gradient(#a7d6e0,#b89365 52%,#7a5a3a)',mangrove:'linear-gradient(#5b9a6a,#235c3e 60%,#163f2b)',fern:'linear-gradient(#a6d48a,#6f9e40 60%,#4d7a2c)',garden:'linear-gradient(#bfe4f0,#9cc77a 60%,#6f9e50)',sky:'linear-gradient(#5fb3e0,#a8dcf2)',fixed:'linear-gradient(#a6d4b8,#3b7a4c 60%,#2a5a38)'};
 
-function openCam(sign){if(!onSite())return;
+function openCam(sign){$('cam').classList.remove('won');if(!onSite())return;
   const sp=byId[sign.sp];runtime.walking=null;setAvatar(false);
   const base=TIERQ[sp.tier]||{n:3,pass:2},lv=sign.lvl||1;
   const extra=lv>=5?2:lv>=3?1:0,n=base.n+extra,pass=lv>=4?n:base.pass+extra;
@@ -316,10 +294,10 @@ function openCam(sign){if(!onSite())return;
   preloadLines([helloLine(sp)[0],(INTRO[sp.tier]||INTRO.Common)[0],...qs.flatMap(q=>{const id=QID.get(q);return id?[id,'f-'+id]:[];}),...NEXTL.map(x=>x[0]),...YAYL.map(x=>x[0]),...NOPEL.map(x=>x[0]),ENDL.win[0],ENDL.again[0],ENDL.lose[0]]);
   $('scene').style.background=(timeNow()==='n'&&sign.z!=='sky')?'linear-gradient(#0c1a2a,#0a2a24)':SCN[sign.z];
   {const bg=$('sceneBg');if(bg)bg.innerHTML=sceneArt(sign.z==='fixed'?'mangrove':sign.z,timeNow());const cf=document.querySelector('#scene .confetti');if(cf&&cf.remove)cf.remove();}
-  const MV=window.WG_MOVES||{},mv=MV[sp.id],an=$('animal');
+  const MV=window.WG_MOVES||{},an=$('animal'),mv=window.WGNEW?null:MV[sp.id];an.classList.remove('live3d');
   an.classList.toggle('has-spr',!!mv);an.style.removeProperty('--ar');
   if(mv){an.style.setProperty('--ar',mv[0]+'/'+mv[1]);an.innerHTML=`<div class="spr idle" style="background-image:url(birds/${sp.id}-moves.webp?v=${window.WG_MOVES_V||1})" role="img" aria-label="${sp.n}"></div>`;}
-  else an.innerHTML=A[sp.id]();
+  else if(!(window.WGNEW&&WGNEW.meet(sp,sign.z,timeNow())))an.innerHTML=A[sp.id]();
   $('camTitle').textContent=(S.found[sp.id]?'':'New! ')+sp.n+(sp.tier==='Rare'?' (rare)':'')+', Lv '+(sign.lvl||1);
   renderQ();$('cam').classList.add('on');sfx('meet');
   an.style.removeProperty('height');
@@ -468,7 +446,10 @@ function answer(i){
   $('nextQ').focus();e.i++;dots();mood(ok?'happy':'sad');
 }
 /* the animal reacts to each answer: happy for right, sad for wrong, then back to waiting */
-let moodT=0;function mood(m){const s=document.querySelector('#animal .spr');if(!s)return;s.classList.remove('idle','happy','sad');void s.offsetWidth;s.classList.add(m);clearTimeout(moodT);const enc=runtime.enc;moodT=setTimeout(()=>{if(runtime.enc===enc&&s.isConnected){s.classList.remove('happy','sad');s.classList.add('idle');}},2100);}
+let moodT=0;function mood(m){if(window.WGNEW&&WGNEW.mood(m))return;const s=document.querySelector('#animal .spr');if(!s)return;s.classList.remove('idle','happy','sad');void s.offsetWidth;s.classList.add(m);clearTimeout(moodT);const enc=runtime.enc;moodT=setTimeout(()=>{if(runtime.enc===enc&&s.isConnected){s.classList.remove('happy','sad');s.classList.add('idle');}},2100);}
+/* after a win the animal turns into its card */
+function newCard(el,id,lv,nick){if(window.WGNEW)WGNEW.card(el,id,lv,nick);else document.addEventListener('wg-new',()=>{if(el.isConnected)WGNEW.card(el,id,lv,nick);},{once:true});}
+function winCard(e){const isNew=S.found[e.sp.id].n===1;setTimeout(()=>{if(runtime.enc!==e||!$('cam').classList.contains('on'))return;$('cam').classList.add('won');$('answers').insertAdjacentHTML('afterbegin',`<div class="wonbox"><h3>${isNew?'You got a new card!':'Your card'}</h3><div id="wcard"></div></div>`);newCard($('wcard'),e.sp.id,S.found[e.sp.id].lvl||1,nickOf(e.sp.id));$('cam').scrollTop=0;},2300);}
 function finish(){
   const e=runtime.enc,sp=e.sp,pass=e.score>=e.pass;e.state='done';e.close=true;
   runtime.signs=runtime.signs.filter(s=>s!==e.sign);if(sp.id==='bruguiera')runtime.recentPlant=Date.now();
@@ -482,24 +463,25 @@ function finish(){
   const msgs=[];if(nowRank!==before.rank)msgs.push(`You're now a ${nowRank}!`);for(const b of newB)msgs.push(`New badge: ${b.n}.`);
   if(msgs.length){$('reward').textContent=msgs.join(' ');$('reward').classList.add('on');}
   if(e.ev){if(pass){S.evWon=S.evWon||{};S.evWon[e.ev]=true;save();}else{evFlee(e);const left=e.evTries?e.evTries-(S.evTries[e.ev]||0):1;$('qsay').textContent=left>0?`You got ${e.score} of ${e.n} and needed ${e.pass}. It got away into the mangroves! It\u2019s hiding somewhere else on the map, so find it and try again before time runs out.${e.evTries?` You have ${left} tr${left>1?'ies':'y'} left.`:''}`:`You got ${e.score} of ${e.n} and needed ${e.pass}. It got away, and that was your last try for this one.`;}}
+  if(pass)winCard(e);
   if(pass){syncScore();awardAnimal(sp.id,e.lvl);}mood(pass?'happy':'sad');
   sfx(msgs.length?'rank':pass?'win':'wrong');say([runtime.endLine],msgs.length?750:600);
   if(pass)$('scene').insertAdjacentHTML('beforeend',`<div class="confetti" aria-hidden="true">${Array.from({length:22},(_,i)=>`<i style="left:${(i*41)%100}%;animation-delay:${(i%7)*.12}s;background:${['#f2b93b','#ff8a3d','#2f8f6a','#0fa9cc','#ffffff'][i%5]}"></i>`).join('')}</div>`);
   $('answers').innerHTML=(pass?nameForm(sp.id,'quiz')+'<p id="nameDone" class="muted"></p>':'')+'<button class="next" id="backMap">Back to the map</button>';$('backMap').focus();panel();
 }
-function closeCam(){hush();clearTimeout(QT.t);if(runtime.enc&&runtime.enc.ev&&runtime.enc.state!=='done'){evFlee(runtime.enc);toast('It ran off into the mangroves. It\u2019s hiding somewhere else on the map.');}$('cam').classList.remove('on');$('reward').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
+function closeCam(){$('cam').classList.remove('won');document.querySelector('.wonbox')?.remove();hush();clearTimeout(QT.t);if(runtime.enc&&runtime.enc.ev&&runtime.enc.state!=='done'){evFlee(runtime.enc);toast('It ran off into the mangroves. It\u2019s hiding somewhere else on the map.');}$('cam').classList.remove('on');$('reward').classList.remove('on');if(runtime.enc&&!runtime.enc.close){}runtime.enc=null;drawDynamic();panel();}
 $('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='nextQ'){const e=runtime.enc;if(e.i<e.n)renderQ();else finish();}else if(b.id==='backMap')closeCam();else if(b.dataset.name)saveName(b.dataset.name,'quiz');else if(b.dataset.a!==undefined)answer(+b.dataset.a);});
 /* ---------- guide ---------- */
 function openGuide(id){
   const groups=['Birds','Mud and water','Bugs and plants'];
-  $('glist').innerHTML=groups.map(g=>`<h3 class="gh">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'} t-${String(s.tier).toLowerCase().replace(/[^a-z]+/g,'-')}" data-sp="${s.id}"><span class="cart h-${W.TYPE[s.id]||'plant'}">${A[s.id]()}${f?`<span class="lvpip">Lv ${f.lvl||1}</span>`:''}</span><b>${f?(nickOf(s.id)?esc(nickOf(s.id)):s.n):'Not found yet'}</b>${f&&nickOf(s.id)?`<span>${s.n}</span>`:''}<span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars)+(f.lvl?' Lv '+f.lvl:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
+  $('glist').innerHTML=groups.map(g=>`<h3 class="gh">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'} t-${String(s.tier).toLowerCase().replace(/[^a-z]+/g,'-')}" data-sp="${s.id}" style="--p:${WG_PLATE[s.id]}"><span class="cart h-${W.TYPE[s.id]||'plant'}">${f?WG_PIC(s.id):A[s.id]()}${f?`<span class="lvpip">Lv ${f.lvl||1}</span>`:''}</span><b>${f?(nickOf(s.id)?esc(nickOf(s.id)):s.n):'Not found yet'}</b>${f&&nickOf(s.id)?`<span>${s.n}</span>`:''}<span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars)+(f.lvl?' Lv '+f.lvl:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
   $('gTitle').textContent=`Field guide: ${Object.keys(S.found).length} of ${SP.length}`;
   showDetail(id);$('guide').classList.add('on');$('closeGuide').focus();
 }
 /* the animal card in the field guide: a collectible card with its level, stats and facts */
 const STATMAX=(()=>{const m={atk:1,def:1,hp:1};for(const sp of SP){const st=W.statFor(sp.id,5);if(st)for(const k in m)m[k]=Math.max(m[k],st[k]);}return m;})();
 function showDetail(id){
-  const d=$('detail');const s=byId[id];const f=s&&S.found[id];
+  const d=$('detail');if(!id){const l=Object.keys(S.found).filter(k=>byId[k]).sort((a,b)=>(S.found[b].at||0)-(S.found[a].at||0));id=l[0];}const s=byId[id];const f=s&&S.found[id];
   if(!f){d.classList.remove('on');return;}
   const lv=f.lvl||1,st=W.statFor(s.id,lv),nick=nickOf(id),tier=String(s.tier||'Common'),tc=tier.toLowerCase().replace(/[^a-z]+/g,'-');
   const when=s.t==='dykn'?'Any time':[...s.t].map(k=>TN[k]).join(', ');
@@ -507,16 +489,8 @@ function showDetail(id){
   const bar=(k,lab)=>st?`<div class="acst"><span>${lab}</span><i><b style="width:${Math.max(6,Math.round(st[k]/STATMAX[k]*100))}%"></b></i><em>${st[k]}</em></div>`:'';
   const dt=f.t?new Date(f.t).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'}):'';
   const rec=[`${'\u2605'.repeat(f.stars||0)}${'\u2606'.repeat(Math.max(0,3-(f.stars||0)))} best quiz`,f.n?`passed ${f.n} quiz${f.n>1?'zes':''}`:'',dt?`first found ${dt}`:'',f.from?`traded from ${esc(f.from)}`:''].filter(Boolean).join(' \u00b7 ');
-  d.innerHTML=`<div class="acard t-${tc}">
-    <div class="achead"><div><b class="acname">${nick?esc(nick):s.n}</b>${nick?`<span>${s.n}</span>`:''}</div><span class="aclv">Lv ${lv}</span></div>
-    <div class="acart h-${W.TYPE[s.id]||'plant'}">${A[s.id]()}<span class="actier">${tier}</span>${lv<5?`<span class="acnext">${5-lv} level${5-lv>1?'s':''} to max</span>`:'<span class="acnext">Max level</span>'}</div>
-    <i class="acsci">${s.s}</i>
-    <div class="acchips"><span>${s.g}</span>${s.st?`<span class="acwarn">${s.st}</span>`:''}<span>${hab}</span><span>${when}${s.tide?`, ${s.tide} tide`:''}</span></div>
-    ${st?`<div class="acstats">${bar('atk','Attack')}${bar('def','Defence')}${bar('hp','Energy')}</div>`:''}
-    <div class="acfact"><b>Did you know?</b><p>${s.f}</p></div>
-    <p class="acrec">${rec}</p>
-    <p class="acodds">${chanceText(s)}</p>
-    ${nameForm(id,'guide')}</div>`;
+  d.innerHTML=`<div id="ncard"></div><div class="k-meta"><p class="acrec">${rec}</p><p class="acodds">${chanceText(s)}</p>${nameForm(id,'guide')}</div>`;
+  newCard($('ncard'),id,lv,nick);
   d.classList.add('on');d.scrollIntoView({block:'nearest'});
 }
 
@@ -619,39 +593,8 @@ const HUTS=W.HUTS.map(h=>({...h,p:snap(h.p).q})),HUTR=15;
 const HUTG=W.HUTS.map(h=>{const sn=snap(h.p),a=NODES[sn.u],b=NODES[sn.v],L0=dist(a,b)||1;return {q:sn.q,u:[(b[0]-a[0])/L0,(b[1]-a[1])/L0]};});
 const HUTDONE=new Set();
 function shelterSVG(h,g,done,prj){
-  const [ux,uy]=g.u,nx=-uy,ny=ux,A=8.5,Bw=4.6,Hp=40,Rr=17,hide=h.id==='birdhide';
-  const P=(al,ac,hh)=>prj([g.q[0]+ux*al+nx*ac,g.q[1]+uy*al+ny*ac],hh);
-  const pts=[[-A,-Bw],[A,-Bw],[A,Bw],[-A,Bw]].map(([al,ac])=>P(al,ac,0));if(pts.some(v=>!v))return '';
-  const k=pts[0][2],pt=v=>v[0].toFixed(1)+','+v[1].toFixed(1),poly=(arr,fill,extra)=>`<path d="M${arr.map(pt).join('L')}Z" fill="${fill}" ${extra||''}/>`;
-  const depth=(al,ac)=>{const v=P(al,ac,0);return v?v[1]:0;};
-  let back='',front='';
-  const add=(al,ac,svg)=>{if(depth(al,ac)<depth(0,0))back+=svg;else front+=svg;};
-  // shadow on the boardwalk
-  let o=poly([[-A*1.1,-Bw*1.15],[A*1.1,-Bw*1.15],[A*1.1,Bw*1.15],[-A*1.1,Bw*1.15]].map(([al,ac])=>P(al+1.2,ac+.8,0)),'#0b1d14','opacity=".22"');
-  // benches, or plank walls for the bird hide
-  for(const sd of [-1,1]){
-    if(hide){const w=[[-A*.82,sd*Bw*.92,0],[A*.82,sd*Bw*.92,0],[A*.82,sd*Bw*.92,20],[-A*.82,sd*Bw*.92,20]].map(v=>P(...v));
-      let sv=poly(w,'#9a6a3c','stroke="#5e3b1c" stroke-width="'+(1.2*k).toFixed(1)+'"');for(let i=1;i<4;i++){const y=i*5;sv+=`<path d="M${pt(P(-A*.82,sd*Bw*.92,y))}L${pt(P(A*.82,sd*Bw*.92,y))}" stroke="#6e4826" stroke-width="${(.8*k).toFixed(1)}"/>`;}
-      add(0,sd*Bw,sv);continue;}
-    const seat=[[-A*.62,sd*Bw*.78,9],[A*.62,sd*Bw*.78,9],[A*.62,sd*Bw*.5,9],[-A*.62,sd*Bw*.5,9]].map(v=>P(...v));
-    let sv='';for(const al of [-A*.5,A*.5])sv+=`<path d="M${pt(P(al,sd*Bw*.64,0))}L${pt(P(al,sd*Bw*.64,9))}" stroke="#5e3b1c" stroke-width="${(1.6*k).toFixed(1)}"/>`;
-    sv+=poly(seat,'#b07a45','stroke="#6e4826" stroke-width="'+(.8*k).toFixed(1)+'"');add(0,sd*Bw,sv);}
-  // slim posts and beams
-  for(const al of [-A*.8,A*.8])for(const ac of [-Bw*.9,Bw*.9]){const sv=`<path d="M${pt(P(al,ac,0))}L${pt(P(al,ac,Hp))}" stroke="#2f4a40" stroke-width="${(2.6*k).toFixed(1)}" stroke-linecap="round"/><path d="M${pt(P(al,ac,0))}L${pt(P(al,ac,Hp))}" stroke="#4f6e60" stroke-width="${(1*k).toFixed(1)}" stroke-linecap="round" transform="translate(${(-.6*k).toFixed(1)},0)"/>`;add(al,ac,sv);}
-  for(const ac of [-Bw*.9,Bw*.9])add(0,ac,`<path d="M${pt(P(-A*.8,ac,Hp))}L${pt(P(A*.8,ac,Hp))}" stroke="#2f4a40" stroke-width="${(1.8*k).toFixed(1)}"/>`);
-  o+=back+front;
-  // metal gable roof: two planes, the far one first, ribbed, with a dark trim
-  const planes=[-1,1].map(sd=>{const c=[[-A,sd*Bw,Hp],[A,sd*Bw,Hp],[A,0,Hp+Rr],[-A,0,Hp+Rr]].map(v=>P(...v));const lit=(-nx*sd*-.6+-ny*sd*.8)>0;return {sd,c,d:depth(0,sd*Bw*.6),lit};}).sort((a,b)=>a.d-b.d);
-  for(const pl of planes){o+=poly(pl.c,pl.lit?'#6f817a':'#4a5a54','stroke="#26332e" stroke-width="'+(1.3*k).toFixed(1)+'" stroke-linejoin="round" style="pointer-events:auto;cursor:pointer"');
-    for(let i=1;i<8;i++){const al=-A+2*A*i/8;o+=`<path d="M${pt(P(al,pl.sd*Bw,Hp))}L${pt(P(al,0,Hp+Rr))}" stroke="${pl.lit?'#86978f':'#3d4b46'}" stroke-width="${(.7*k).toFixed(1)}"/>`;}}
-  for(const al of [-A,A]){const e1=P(al,-Bw,Hp),e2=P(al,Bw,Hp),r=P(al,0,Hp+Rr),m=P(al,0,Hp);o+=`<path d="M${pt(e1)}L${pt(r)}L${pt(e2)}M${pt(e1)}L${pt(e2)}M${pt(m)}L${pt(r)}" fill="none" stroke="#26332e" stroke-width="${(1.4*k).toFixed(1)}" stroke-linejoin="round"/>`;}
-  o+=`<path d="M${pt(P(-A,0,Hp+Rr))}L${pt(P(A,0,Hp+Rr))}" stroke="#26332e" stroke-width="${(1.8*k).toFixed(1)}" stroke-linecap="round"/>`;
-  // name tag and the check-in coin above the ridge
-  const top=P(0,0,Hp+Rr+14);if(top){const tw=Math.round((h.n.length*7+16)),s1=Math.min(1,k);
-    o+=`<g transform="translate(${top[0].toFixed(1)},${top[1].toFixed(1)}) scale(${s1.toFixed(2)})" style="pointer-events:auto;cursor:pointer"><rect x="${-tw/2-12}" y="-11" width="${tw}" height="20" rx="10" fill="#fff" stroke="#0f4a3c22"/><text x="${-12}" y="3.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="12" fill="#5b3a1e">${esc(h.n)}</text>`+
-      (done?`<circle cx="${tw/2+2}" cy="-1" r="12" fill="#1c7c6b" stroke="#fff" stroke-width="2"/><path d="M${tw/2-4} -1l4 4 7-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`
-        :`<circle cx="${tw/2+2}" cy="-1" r="13" fill="#f2b93b" stroke="#fff" stroke-width="2"/><circle cx="${tw/2-1}" cy="-5" r="5" fill="#ffe27a" opacity=".7"/><text x="${tw/2+2}" y="3" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="9.5" fill="#5a3d00">+${W.HUTPTS}</text>`)+`</g>`;}
-  return `<svg class="wsp shel" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none">${o}</svg>`;
+  const top=prj(g.q,34),base=prj(g.q,0);if(!top||!base)return '';const tw=Math.round(h.n.length*7+16),s1=Math.min(1,top[2]),R=30*s1;
+  return `<svg class="wsp shel" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none"><rect x="${top[0]-R}" y="${top[1]}" width="${R*2}" height="${Math.max(10,base[1]-top[1])}" fill="#fff" fill-opacity="0" style="pointer-events:auto;cursor:pointer"/><g transform="translate(${top[0].toFixed(1)},${top[1].toFixed(1)}) scale(${s1.toFixed(2)})" style="pointer-events:auto;cursor:pointer"><rect x="${-tw/2-12}" y="-11" width="${tw}" height="20" rx="10" fill="#fff"/><text x="-12" y="3.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="12" fill="#5b3a1e">${esc(h.n)}</text><circle cx="${tw/2+2}" cy="-1" r="13" fill="${done?'#1c7c6b':'#f2b93b'}" stroke="#fff" stroke-width="2"/><text x="${tw/2+2}" y="3" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="9.5" fill="${done?'#fff':'#5a3d00'}">${done?'\u2713':'+'+W.HUTPTS}</text></g></svg>`;
 }
 const hutM=HUTS.map((h,i)=>L.marker(toLL(HUTG[i].q),{zIndexOffset:40,draw:prj=>shelterSVG(h,HUTG[i],HUTDONE.has(h.id),prj)}).on('click',()=>tryHut(h)).addTo(map));
 function drawHuts(){HUTDONE.clear();PTS.today.forEach(id=>HUTDONE.add(id));map.dirty=true;}
@@ -718,7 +661,7 @@ function isMine(h){return LB.enabled?!!(LB.user&&h.holder_id===LB.user.id):!!(S.
 function heldFor(h){if(!h.since)return '';const m=Math.floor((Date.now()-Date.parse(h.since))/6e4);if(!(m>=0))return '';return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`;}
 const tierC=sp=>'t-'+String(sp.tier).toLowerCase().replace(/[^a-z]+/g,'-');
 const statBox=st=>`<span class="pkst"><i><small>Atk</small>${st.atk}</i><i><small>Def</small>${st.def}</i><i><small>Energy</small>${st.hp}</i></span>`;
-function teamRow(team,label,mine){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl),nm=petName(x.name)||(mine?nickOf(x.species):''),sp=byId[x.species];return `<div class="tmi ${tierC(sp)}"><span class="ord">${i+1}</span><span class="pkart h-${TYPE[x.species]}">${A[x.species]()}</span><b class="pkn">${nm?esc(nm):sp.n}</b><span class="pks">${nm?sp.n:sp.g}</span><span class="pkl">Lv ${x.lvl} ${typeTag(x.species)}</span>${statBox(st)}</div>`;}).join('')}</div></div>`;}
+function teamRow(team,label,mine){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl),nm=petName(x.name)||(mine?nickOf(x.species):''),sp=byId[x.species];return `<div class="tmi ${tierC(sp)}" style="--p:${WG_PLATE[x.species]}"><span class="ord">${i+1}</span><span class="pkart">${WG_PIC(x.species)}</span><b class="pkn">${nm?esc(nm):sp.n}</b><span class="pks">${nm?sp.n:sp.g}</span><span class="pkl">Lv ${x.lvl} ${typeTag(x.species)}</span>${statBox(st)}</div>`;}).join('')}</div></div>`;}
 function refreshStageLabel(h){stageM.setIcon(stageIcon(h||LOCAL_HOLDER));}
 async function openStage(){if(!onSite())return;
   const d=dist(S.pos,STG.p);
@@ -729,13 +672,13 @@ async function openStage(){if(!onSite())return;
   let html=`<p class="muted">${STG.name} is ${STG.where}. The holder places a team of 3 animals. To take the stage, pick your own 3 and an order: they meet one by one, and an animal that wins stays on with the energy it has left. ${LB.enabled?'Every player sees the same holder.':'Until the online scoreboard is connected, the stage is held on this phone only.'}</p>
   <div class="rules"><b>Habitat advantage:</b> ${typeTag('archerfish')} beats ${typeTag('fiddler')}, ${typeTag('fiddler')} beats ${typeTag('kite')}, ${typeTag('kite')} beats ${typeTag('archerfish')}. An animal with the advantage gives 30% more and takes 20% less.</div>`;
   if(LB.enabled)html+=`<div class="sec duelsec"><h3>Sudden death match</h3><p class="muted">Challenge another ranger at the stage. You each bet the same number of animals, 1 to 3. They fight one by one, and the winner takes one animal of their choice from the loser\u2019s bet. Supabase runs every round, so nobody can fake the result.</p><button class="next" id="duStart">${DU.id?'Back to your match':'Start a sudden death match'}</button></div>`;
-  html+=`<div class="stagebig">${stageScene(h,false)}</div>`;
+  html+=`<div class="stagebig" id="bkbox">${stageScene(h,false)}</div>`;
   html+=teamRow(teamOf(h),`Holding the stage: ${h.holder_name||'Wetland Warden'}`+(hf?` (for ${hf})`:''),isMine(h));
   if(mine)html+=`<p class="crownline">\u{1F451} You hold the stage. Other rangers have to beat your 3 defenders to take it. You can't challenge your own stage, but you can change your defenders below.</p>`;
   if(own.length<3)html+=`<p>Win at least 3 animals to build a team, then come back. You have ${own.length}.</p>`;
   else if(Date.now()<stage.cool)html+=`<p>Your animals are resting. Try again in ${Math.ceil((stage.cool-Date.now())/1000)} seconds.</p>`;
-  else{html+=`<h3 class="gh">${mine?'Choose your 3 defenders, in order':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk ${tierC(byId[id])}" data-pk="${id}"><span class="ord" hidden></span><span class="pkart h-${TYPE[id]}">${A[id]()}</span><b class="pkn">${nickOf(id)?esc(nickOf(id)):byId[id].n}</b><span class="pks">${nickOf(id)?byId[id].n:byId[id].g}</span><span class="pkl">Lv ${lv} ${typeTag(id)}</span>${statBox(st)}</button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place my defenders':'Start the contest'}</button>`;}
-  $('stageBody').innerHTML=html;$('closeArena').focus();
+  else{html+=`<h3 class="gh">${mine?'Choose your 3 defenders, in order':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk ${tierC(byId[id])}" data-pk="${id}" style="--p:${WG_PLATE[id]}"><span class="ord" hidden></span><span class="pkart">${WG_PIC(id)}</span><b class="pkn">${nickOf(id)?esc(nickOf(id)):byId[id].n}</b><span class="pks">${nickOf(id)?byId[id].n:byId[id].g}</span><span class="pkl">Lv ${lv} ${typeTag(id)}</span>${statBox(st)}</button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place my defenders':'Start the contest'}</button>`;}
+  $('stageBody').innerHTML=html;$('closeArena').focus();{const tm=teamOf(h),go=()=>{if($('bkbox'))WGNEW.arena($('bkbox'),h.holder_name,tm,timeNow(),tm.map(x=>petName(x.name)||(mine?nickOf(x.species):'')||byId[x.species].n));};if(window.WGNEW)go();else document.addEventListener('wg-new',go,{once:true});}
 }
 function togglePick(id){const i=stage.pick.indexOf(id);if(i>=0)stage.pick.splice(i,1);else if(stage.pick.length<3)stage.pick.push(id);
   document.querySelectorAll('[data-pk]').forEach(b=>{const k=stage.pick.indexOf(b.dataset.pk),o=b.querySelector('.ord');b.classList.toggle('sel',k>=0);o.hidden=k<0;o.textContent=k+1;});
@@ -794,7 +737,7 @@ function finishBattle(win,msg){
 }
 /* ---------- events ---------- */
 function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s||!onSite())return;if(dist(s.p,S.pos)<=RANGE)openCam(s);else if(s.ev){const d=Math.round(dist(s.p,S.pos));toast(`It\u2019s ${d} m away. ${!ADMIN.on?'Walk along the boardwalk to reach it.':'Your ranger is heading there now.'}`);if(ADMIN.on)walkTo(s.p);}else toast('It slipped out of your circle. Walk a little closer.');}
-map.on('click',ev=>{if(!ADMIN.on){if(!runtime.fix){gpsGate();return;}toast('GPS is on, so walk to move your ranger.');return;}const p=toM(ev.latlng.lat,ev.latlng.lng),s=snap(p);if(s.d>60)toast('Rangers stay on the boardwalk, so yours walks to the nearest point on it.');walkTo(p);});
+map.on('click',ev=>{if(map.ranger&&!runtime.walking&&dist(toM(ev.latlng.lat,ev.latlng.lng),S.pos)<5){map.ranger.jump();return;}if(!ADMIN.on){if(!runtime.fix){gpsGate();return;}toast('GPS is on, so walk to move your ranger.');return;}const p=toM(ev.latlng.lat,ev.latlng.lng),s=snap(p);if(s.d>60)toast('Rangers stay on the boardwalk, so yours walks to the nearest point on it.');walkTo(p);});
 $('recenter').addEventListener('click',()=>{const out=map.toggleZoom();$('recenter').setAttribute('aria-label',out?'Zoom in':'Zoom out');$('recenter').classList.toggle('on',out);});
 $('openStage').addEventListener('click',()=>openStage());
 $('strip').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='seeAll'){runtime.showAll=!runtime.showAll;lastTrack='';panel();return;}if(b.dataset.k)trySign(b.dataset.k);});
@@ -977,14 +920,14 @@ function onStage(id){try{return !!(stage.holder&&isMine(stage.holder)&&teamOf(st
 function tradeable(id){return !!(S.found[id]&&byId[id]&&byId[id].z[0]!=='fixed'&&!onStage(id));}
 function trSend(p){if(!PEERS.ch)return false;try{PEERS.ch.send({type:'broadcast',event:'trade',payload:{...p,from:PEERS.key,fn:String(S.nick||'Ranger').slice(0,24)}});return true;}catch(e){return false;}}
 const okLvl=l=>Math.max(1,Math.min(5,(l|0)||1));
-function trCard(sp,lvl,label){return `<div class="trc t-${String(byId[sp].tier).toLowerCase().replace(/[^a-z]+/g,'-')}"><span>${label}</span><div class="pfa">${A[sp]?A[sp]():''}</div><b>${esc(byId[sp].n)}</b><span>Lv ${okLvl(lvl)} \u00b7 ${esc(byId[sp].tier)}</span></div>`;}
+function trCard(sp,lvl,label){return `<div class="trc t-${String(byId[sp].tier).toLowerCase().replace(/[^a-z]+/g,'-')}"><span>${label}</span><div class="pfa">${WG_PIC(sp)}</div><b>${esc(byId[sp].n)}</b><span>Lv ${okLvl(lvl)} \u00b7 ${esc(byId[sp].tier)}</span></div>`;}
 function trShow(html){$('trBody').innerHTML=html;$('trade').classList.add('on');}
 function trClose(){$('trade').classList.remove('on');}
 const TRWARN='<p class="trwarn">A trade is a real swap. The animal you give leaves your field guide, and theirs joins it at its level. Prize points don\u2019t change.</p>';
 function openTrade(pid,pname,theirF){if(!peerNear(pid)){toast(`Stand within ${TR.near} m of ${pname} to trade.`);return;}if(TR.out||TR.inc){toast('Finish the trade you have open first.');return;}
   TR.pick={pid,pname,theirF,give:null,get:null};$('trTitle').textContent=`Trade with ${pname}`;
   const mine=SP.filter(s=>tradeable(s.id)),theirs=SP.filter(s=>theirF[s.id]&&s.z[0]!=='fixed');
-  const chip=(s,l,k)=>`<button class="trpick" data-${k}="${s.id}">${A[s.id]?A[s.id]():''}<b>${esc(s.n)}</b><span>Lv ${okLvl(l)}</span></button>`;
+  const chip=(s,l,k)=>`<button class="trpick ${tierC(s)}" style="--p:${WG_PLATE[s.id]}" data-${k}="${s.id}">${WG_PIC(s.id)}<b>${esc(s.n)}</b><span>Lv ${okLvl(l)}</span></button>`;
   trShow(`${TRWARN}<h3>You give</h3>${mine.length?`<div class="trgrid">${mine.map(s=>chip(s,S.found[s.id].lvl,'give')).join('')}</div>`:'<p class="muted">You have no animals you can trade yet. Animals defending the Bakau Stage stay put.</p>'}
     <h3>You get from ${esc(pname)}</h3>${theirs.length?`<div class="trgrid">${theirs.map(s=>chip(s,theirF[s.id][0],'get')).join('')}</div>`:`<p class="muted">${esc(pname)} has no animals to trade yet.</p>`}
     <p class="muted" id="trSum">Pick one animal on each side.</p><button class="next" id="trSend" disabled>Send trade offer</button>`);}
@@ -1030,7 +973,7 @@ $('trade').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
 const DU={id:null,d:null,poll:0,inT:0,sel:[],opp:null,seen:{},off:0,me:null};
 const atStage=()=>dist(S.pos,STG.p)<=STG.range;
 function duMyId(){return LB.user&&LB.user.id;}
-function duCards(ids,lvls,attr,sel,max){return `<div class="trgrid">${ids.map(id=>{const l=lvls[id]||1;return `<button class="trpick${sel.includes(id)?' sel':''}" data-${attr}="${id}">${A[id]?A[id]():''}<b>${esc(nickOf(id)||byId[id].n)}</b><span>Lv ${l} \u00b7 ${esc(byId[id].tier)}</span></button>`;}).join('')}</div>`;}
+function duCards(ids,lvls,attr,sel,max){return `<div class="trgrid">${ids.map(id=>{const l=lvls[id]||1;return `<button class="trpick${sel.includes(id)?' sel':''}" data-${attr}="${id}" style="--p:${WG_PLATE[id]}">${WG_PIC(id)}<b>${esc(nickOf(id)||byId[id].n)}</b><span>Lv ${l} \u00b7 ${esc(byId[id].tier)}</span></button>`;}).join('')}</div>`;}
 function duMine(){return Object.keys(S.found).filter(id=>W.STATS[id]&&byId[id]&&!onStage(id));}
 function duWhy(e){const m=LB.why(e);return /could not find the function|duel_/i.test(m)?'Sudden death matches aren\u2019t switched on yet. Run supabase-duels.sql in Supabase first.':m;}
 function duShowOv(){$('duel').classList.add('on');}
@@ -1066,7 +1009,7 @@ function duelShow(){const d=DU.d;if(!d){if(DU.id)duShowOv();return;}const me=DU.
       ${ready?'<p class="muted">Move chosen. Waiting for the round to play\u2026</p>':`<div class="dumoves"><button class="next" data-dmove="power">Big splash</button><button class="next" data-dmove="steady">Steady move</button><button class="next" data-dmove="brace">Hold firm</button></div><p class="muted">Big splash hits hardest but takes more. Hold firm takes much less but hits softly. Missing two rounds in a row loses the match.</p>`}
       ${lg?`<ul class="dulog">${lg}</ul>`:''}`;}
   else if(d.state==='pick'){const won=d.winner===duMyId(),lb=d[(d.winner===d.a_id?'b':'a')+'_bet']||[];const why=d.note==='left'?(won?`${esc(their)} left the match, so you win. `:'You missed two rounds, so the match is over. '):'';
-    h=won?`<p class="duwin">${why}You win! Take one of ${esc(their)}\u2019s animals.</p><div class="trgrid">${lb.map(c=>`<button class="trpick" data-dpick="${c.sp}">${A[c.sp]?A[c.sp]():''}<b>${esc(byId[c.sp].n)}</b><span>Lv ${c.lvl}</span></button>`).join('')}</div><p class="muted">If you don\u2019t pick within 2 minutes, you get the highest level one.</p>`
+    h=won?`<p class="duwin">${why}You win! Take one of ${esc(their)}\u2019s animals.</p><div class="trgrid">${lb.map(c=>`<button class="trpick" data-dpick="${c.sp}" style="--p:${WG_PLATE[c.sp]}">${WG_PIC(c.sp)}<b>${esc(byId[c.sp].n)}</b><span>Lv ${c.lvl}</span></button>`).join('')}</div><p class="muted">If you don\u2019t pick within 2 minutes, you get the highest level one.</p>`
       :`<p>${why}${esc(their)} won and is choosing one of your bet animals\u2026</p>`;}
   else if(d.state==='done'){const won=d.winner===duMyId(),lb=d[(d.winner===d.a_id?'b':'a')+'_bet']||[],c=lb.find(x=>x.sp===d.picked)||{sp:d.picked,lvl:1};
     h=won?`<p class="duwin">You won ${esc(their)}\u2019s level ${c.lvl} ${esc((byId[c.sp]||{n:''}).n.toLowerCase())}! It\u2019s in your field guide now.</p>`:`<p>${esc(their)} won the match and took your level ${c.lvl} ${esc((byId[c.sp]||{n:''}).n.toLowerCase())}. Win more animals and challenge them again!</p>`;}
@@ -1166,6 +1109,6 @@ $('evbar').addEventListener('click',()=>{const sg=runtime.signs.find(s=>s.ev);if
 setInterval(()=>{if(runtime.enc||!window.WG_BUILD)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==window.WG_BUILD&&!runtime.enc){const u=new URL(location.href);u.searchParams.set('b',j.v);location.replace(u.toString());}}).catch(()=>{});},120e3);
 for(let i=0;i<MAXLIVE;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
 setTimeout(()=>setAvatar(false),0);
-{const sp=$('splash');const go=()=>{if(!sp||sp.classList.contains('gone'))return;sp.classList.add('gone');setTimeout(()=>sp.remove(),700);};document.addEventListener('wg-world-ready',()=>setTimeout(go,300),{once:true});setTimeout(go,6000);if(sp)sp.addEventListener('click',go);}
+{const sp=$('splash');const go=()=>{if(!sp||sp.classList.contains('gone'))return;sp.classList.add('gone');setTimeout(()=>sp.remove(),700);};if(window.__solid)go();document.addEventListener('wg-solid-ready',()=>setTimeout(go,300),{once:true});setTimeout(go,20000);if(sp)sp.addEventListener('click',go);}
 if(!LB.enabled)gpsGate();
 }

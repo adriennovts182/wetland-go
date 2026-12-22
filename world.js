@@ -20,7 +20,7 @@ const RIVERS=[[[-300,40],[-220,52],[-150,40],[-110,10],[-60,-10],[0,-60],[40,-90
 function crPath(pts){let d=`M${f(pts[0][0])},${f(-pts[0][1])}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];d+=`C${f(c1[0])},${f(-c1[1])} ${f(c2[0])},${f(-c2[1])} ${f(p2[0])},${f(-p2[1])}`;}return d;}
 function segX(a,b,c,d){const r=[b[0]-a[0],b[1]-a[1]],q=[d[0]-c[0],d[1]-c[1]],den=r[0]*q[1]-r[1]*q[0];if(Math.abs(den)<1e-9)return null;const t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;if(t<0||t>1||u<0||u>1)return null;return [a[0]+r[0]*t,a[1]+r[1]*t,Math.atan2(q[1],q[0])];}
 const EXTRA_WATER=[[-120,45,34],[40,-80,28],[-60,-200,32],[150,-120,30],[-200,-140,26],[150,150,20],[237,112,13]];
-const EDGE=60;
+const EDGE=60,GROUND={"x0": -335, "y0": -341, "x1": 404, "y1": 327};
 function grow(h,d){const cx=h.reduce((a,p)=>a+p[0],0)/h.length,cy=h.reduce((a,p)=>a+p[1],0)/h.length;return h.map(p=>{const dx=p[0]-cx,dy=p[1]-cy,L=Math.hypot(dx,dy)||1;return [p[0]+dx/L*d,p[1]+dy/L*d];});}
 const TREE={'rhizo-s':[60,74],'rhizo-m':[71,88],'rhizo-l':[84,100],'avi-s':[61,70],'avi-m':[61,82],'avi-l':[73,100],'brug':[67,104],'nipah-l':[64,66],'nipah-s':[44,46],'nipah-x':[71,74],'fern':[48,44],'flower':[82,84],'flower-y':[59,62]};
 function blob(cx,cy,r,seed,n,j){n=n||11;j=j==null?.28:j;const R=rng(seed),pts=[];
@@ -73,7 +73,7 @@ World.prototype={
       F.sort((a,b)=>b[1]-a[1]);this.forest=F;this.hullOut=grow(h,EDGE);}
     const R2=rng(8),ff=[];for(let i=0;i<420;i++){const s=segs[Math.floor(R2()*segs.length)],t=R2(),a=R2()*6.28,r=8+R2()*30;ff.push([s[0][0]+(s[1][0]-s[0][0])*t+Math.cos(a)*r,s[0][1]+(s[1][1]-s[0][1])*t+Math.sin(a)*r]);}this.ff=ff;
     this.plane.style.width=(this.X1-this.X0)*B+'px';this.plane.style.height=(this.Y1-this.Y0)*B+'px';this.ringEl.style.width=this.ringEl.style.height=(o.range||20)*2*B+'px';
-    const ver=o.treeVer||'3';if(typeof Image!=='undefined')Object.keys(TREE).forEach(k=>{const im=new Image();im.onload=()=>{this.dirty=true;};im.onerror=()=>{if(!im.r){im.r=1;im.src=`world/${k}.webp?v=r${Date.now()}`;}};im.src=`world/${k}.webp?v=${ver}`;this.timg[k]=im;});
+    const ver=o.treeVer||'3';if(typeof Image!=='undefined')Object.keys(TREE).forEach(k=>{const im=new Image();im.onload=()=>{this.dirty=true;};im.onerror=()=>{if(!im.r){im.r=1;im.src=`look/world3d/${k}.webp?v=r${Date.now()}`;}};im.src=`look/world3d/${k}.webp?v=${ver}`;this.timg[k]=im;});
     this.scene(o.t||'y',o.tide||'high');return this;},
   svg(pal,tide){const o=this.data,X0=this.X0,Y1=this.Y1,w=this.X1-X0,hh=this.Y1-this.Y0;const g=pal.g,wr=tide==='low'?.82:1.1;
     let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${w*B}" height="${hh*B}" viewBox="${f(X0)} ${f(-Y1)} ${f(w)} ${f(hh)}"><defs>`+
@@ -102,8 +102,14 @@ World.prototype={
     s+=`<path d="${big}${smooth(inner)}" fill="${pal.haze}" fill-rule="evenodd" filter="url(#hz)"/></svg>`;return s;},
   scene(t,tide){const name=SCN[t]||'day',key=name+'|'+tide;if(key===this.key||!this.data)return;this.key=key;this.sceneName=name;this.dirty=true;const pal=PAL[name];
     this.el.style.background=pal.haze;this.sky.style.background=pal.sky;this.el.dataset.scene=name;this.el.dataset.tide=tide;
-    const url=URL.createObjectURL(new Blob([this.svg(pal,tide)],{type:'image/svg+xml'}));const old=this.url;this.url=url;
-    this.img.onload=()=>{if(old)URL.revokeObjectURL(old);if(!this.ready){this.ready=true;try{document.dispatchEvent(new Event('wg-world-ready'));}catch(e){}}};this.img.src=url;},
+    this.tideName=tide==='low'?'low':'high';this.ground=GROUND;if(!this.solid)this.floor(tide);},
+  /* the real-looking ground: two Blender pictures (high and low tide) and a boardwalk made of one repeating piece */
+  floor(tide){const G=GROUND,X=this.X0,Y=this.Y1,st=this.img.style;st.position='absolute';st.left=(G.x0-X)*B+'px';st.top=(Y-G.y1)*B+'px';st.width=(G.x1-G.x0)*B+'px';st.height=(G.y1-G.y0)*B+'px';
+    this.img.onload=()=>{if(!this.ready){this.ready=true;try{document.dispatchEvent(new Event('wg-world-ready'));}catch(e){}}};this.img.src=`look/world3d/ground-${tide==='low'?'low':'high'}.webp?v=1`;
+    if(this.deck)return;this.deck=document.createElement('div');this.deck.className='w-deck';const H=5.5;let h='';
+    this.data.walks.forEach(w=>{for(let i=1;i<w.length;i++){const a=w[i-1],b=w[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),e=1.9;
+      h+=`<i style="left:${f((a[0]-X)*B)}px;top:${f((Y-a[1]-H/2)*B)}px;width:${f((L+2*e)*B)}px;height:${H*B}px;transform:rotate(${t}rad) translateX(${-e*B}px)"></i>`;}});
+    this.deck.innerHTML=h;this.plane.insertBefore(this.deck,this.ringEl);},
   plotC(){return [(this.c[0]-this.X0)*B,(this.Y1-this.c[1])*B];},
   project(m){const [AX,AY]=this.anchor(),s=B*this.Z,dx=(m[0]-this.c[0])*s,dy=-(m[1]-this.c[1])*s,co=Math.cos(this.phi),si=Math.sin(this.phi);
     const rx=dx*co-dy*si,ry=dx*si+dy*co,den=P-ry*SN;if(den<60)return null;const k=P/den;return {x:AX+rx*k,y:AY+ry*CT*k,k};},
