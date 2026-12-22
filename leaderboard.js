@@ -65,6 +65,7 @@ LB.updateEvent=async function(a){await LB.init();const {error}=await LB.client.r
 /* gift packs: an admin makes a one-time code holding a ranger's animals; only that ranger can use it */
 LB.makeGiftPack=async function(id){await LB.init();const {data,error}=await LB.client.rpc('make_gift_pack',{p_id:id});if(error)throw error;return data;};
 LB.claimGiftPack=async function(code){await LB.init();const {data,error}=await LB.client.rpc('claim_gift_pack',{p_code:String(code||'').trim().toUpperCase()});if(error)throw error;return data;};
+LB.deleteRanger=async function(id){await LB.init();const {data,error}=await LB.client.rpc('delete_ranger',{p_id:id});if(error)throw error;return data;};
 LB.endEvent=async function(id){await LB.init();const {error}=await LB.client.rpc('end_event',{p_id:id});if(error)throw error;};
 /* public game profile: field guide, levels and stage team only, never login details */
 LB.saveProfile=async function(prof){await LB.init();const {error}=await LB.client.from('leaderboard').update({profile:prof}).eq('id',LB.user.id);if(error)throw error;};

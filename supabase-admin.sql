@@ -133,65 +133,106 @@ grant execute on function public.release_event(text, int, timestamptz, int, int,
 
 -- Gift packs: an admin makes a one-time code that gives a ranger back their animals.
 -- The animals come from what Supabase already holds for that ranger: their cloud save and their public profile.
--- Only that ranger's login can use the code, once, within 30 days.
+-- A pack made for a ranger works only on their login. A pack kept when a ranger is deleted works once,
+-- for whichever login types the code first, so give that code only to the right person, in person.
+-- Every code works once, within 30 days.
 create table if not exists public.gift_packs (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete set null,
+  made_for text,
   code_hash text not null,
   animals jsonb not null,
   made_by uuid,
   made_at timestamptz not null default now(),
   expires_at timestamptz not null default now() + interval '30 days',
-  used_at timestamptz
+  used_at timestamptz,
+  used_by uuid
 );
+alter table public.gift_packs add column if not exists made_for text;
+alter table public.gift_packs add column if not exists used_by uuid;
+alter table public.gift_packs alter column user_id drop not null;
+alter table public.gift_packs drop constraint if exists gift_packs_user_id_fkey;
+alter table public.gift_packs add constraint gift_packs_user_id_fkey foreign key (user_id) references auth.users(id) on delete set null;
 alter table public.gift_packs enable row level security;
 revoke all on public.gift_packs from anon, authenticated;
 
-create or replace function public.make_gift_pack(p_id uuid) returns json
-language plpgsql security definer set search_path = public, extensions as $$
-declare
-  abc text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  c text := 'PACK-';
-  i int;
-  a jsonb := '{}'::jsonb;
-  k text;
-  v jsonb;
-  lv int;
+-- the animals Supabase holds for one ranger, as {"kite": 3, "mudskipper": 2} (species and highest level)
+create or replace function public.wg_pack_animals(p_id uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare a jsonb := '{}'::jsonb; k text; v jsonb; lv int;
 begin
-  if not public.is_admin() then raise exception 'admins only'; end if;
-  -- from the public profile: {"f": {"kite": [lvl, stars, name]}}
   for k, v in select key, value from jsonb_each(coalesce((select profile->'f' from public.leaderboard where id = p_id), '{}'::jsonb)) loop
     if k ~ '^[a-z]{2,24}$' and jsonb_typeof(v) = 'array' then
       lv := least(5, greatest(1, coalesce((v->>0)::int, 1)));
       a := a || jsonb_build_object(k, greatest(lv, coalesce((a->>k)::int, 0)));
     end if;
   end loop;
-  -- from the cloud save: {"found": {"kite": {"lvl": 3}}}
   for k, v in select key, value from jsonb_each(coalesce((select data->'found' from public.saves where user_id = p_id), '{}'::jsonb)) loop
     if k ~ '^[a-z]{2,24}$' and jsonb_typeof(v) = 'object' then
       lv := least(5, greatest(1, coalesce((v->>'lvl')::int, 1)));
       a := a || jsonb_build_object(k, greatest(lv, coalesce((a->>k)::int, 0)));
     end if;
   end loop;
+  return a;
+end $$;
+revoke all on function public.wg_pack_animals(uuid) from public, anon, authenticated;
+
+create or replace function public.wg_pack_code() returns text
+language plpgsql volatile set search_path = public, extensions as $$
+declare abc text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; c text := 'PACK-'; i int;
+begin
+  for i in 1..8 loop c := c || substr(abc, 1 + (get_byte(gen_random_bytes(1), 0) % length(abc)), 1); end loop;
+  return c;
+end $$;
+revoke all on function public.wg_pack_code() from public, anon, authenticated;
+
+create or replace function public.make_gift_pack(p_id uuid) returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare a jsonb; c text;
+begin
+  if not public.is_admin() then raise exception 'admins only'; end if;
+  a := public.wg_pack_animals(p_id);
   if a = '{}'::jsonb then return json_build_object('code', null, 'animals', a); end if;
-  for i in 1..8 loop
-    c := c || substr(abc, 1 + (get_byte(gen_random_bytes(1), 0) % length(abc)), 1);
-  end loop;
+  c := public.wg_pack_code();
   update public.gift_packs set expires_at = now() where user_id = p_id and used_at is null;
-  insert into public.gift_packs (user_id, code_hash, animals, made_by) values (p_id, crypt(c, gen_salt('bf')), a, auth.uid());
+  insert into public.gift_packs (user_id, made_for, code_hash, animals, made_by)
+    values (p_id, (select nickname from public.leaderboard where id = p_id), crypt(c, gen_salt('bf')), a, auth.uid());
   return json_build_object('code', c, 'animals', a);
 end $$;
 revoke all on function public.make_gift_pack(uuid) from public, anon;
 grant execute on function public.make_gift_pack(uuid) to authenticated;
+
+-- Delete a ranger for good: their leaderboard row, profile, login, cloud save, points and prize codes.
+-- Their animals are kept first in a gift pack, and the code comes back so they can start again and get them back.
+create or replace function public.delete_ranger(p_id uuid) returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare a jsonb; c text := null; nm text;
+begin
+  if not public.is_admin() then raise exception 'admins only'; end if;
+  if p_id = auth.uid() or exists (select 1 from public.admins where user_id = p_id) then raise exception 'admins can''t be deleted here'; end if;
+  select nickname into nm from public.leaderboard where id = p_id;
+  a := public.wg_pack_animals(p_id);
+  if a <> '{}'::jsonb then
+    c := public.wg_pack_code();
+    insert into public.gift_packs (user_id, made_for, code_hash, animals, made_by) values (null, nm, crypt(c, gen_salt('bf')), a, auth.uid());
+  end if;
+  delete from public.leaderboard where id = p_id;
+  delete from auth.users where id = p_id;
+  return json_build_object('code', c, 'animals', a, 'name', nm);
+end $$;
+revoke all on function public.delete_ranger(uuid) from public, anon;
+grant execute on function public.delete_ranger(uuid) to authenticated;
 
 create or replace function public.claim_gift_pack(p_code text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare g public.gift_packs;
 begin
   if auth.uid() is null then return null; end if;
-  for g in select * from public.gift_packs where user_id = auth.uid() and used_at is null and expires_at > now() order by made_at desc loop
+  for g in select * from public.gift_packs
+           where (user_id = auth.uid() or user_id is null) and used_at is null and expires_at > now()
+           order by made_at desc loop
     if crypt(upper(trim(coalesce(p_code, ''))), g.code_hash) = g.code_hash then
-      update public.gift_packs set used_at = now() where id = g.id;
+      update public.gift_packs set used_at = now(), used_by = auth.uid(), user_id = coalesce(user_id, auth.uid()) where id = g.id;
       return g.animals;
     end if;
   end loop;
