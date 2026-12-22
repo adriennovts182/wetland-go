@@ -432,3 +432,5 @@ body[data-scene=dusk] .w-mk .wsp{filter:sepia(.2) brightness(.78) saturate(.9) h
 body[data-scene=night] .w-mk .wsp{filter:brightness(.5) saturate(.7) hue-rotate(10deg)}
 body[data-scene=night] .w-mk .sc-lamp,body[data-scene=dusk] .w-mk .sc-lamp{filter:brightness(1) drop-shadow(0 0 5px #ffd27a) drop-shadow(0 0 10px #ffb84a)}
 body[data-scene=night] .lcm img.wsp{filter:brightness(.6) saturate(.8) drop-shadow(0 0 8px #ffcf6a88)}
+
+.giftrow{display:flex;gap:8px}.giftrow input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1.5px solid #cfe0d6;font:600 15px Nunito,sans-serif;color:var(--ink);background:#fff}

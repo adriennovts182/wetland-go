@@ -525,12 +525,16 @@ function renderRanger(){
 function myRow(){const n=Object.keys(S.found).length;return {nickname:S.nick,species:n,score:W.score(S),rank:W.rankFor(n)[1]};}
 /* one-time gifts the game's owner asked for, opened with ?gift=<code> on the player's own phone */
 const GIFTS={'lf9hZ63_2sBv':{to:'nono',sp:'purpleheron',lvl:5}};
-function claimGift(){let code='';try{code=new URLSearchParams(location.search).get('gift')||'';}catch(e){}if(!code)return;
-  const g=GIFTS[code],clear=()=>{try{const u=new URL(location.href);u.searchParams.delete('gift');history.replaceState(null,'',u.toString());}catch(e){}};
-  if(!g){clear();return;}S.gifts=S.gifts||[];if(S.gifts.includes(code)){clear();toast('This gift is already in your field guide.');return;}
-  if(String(S.nick||'').trim().toLowerCase()!==g.to){toast('This gift is for Nono\u2019s account. Pick that leaderboard name first.');return;}
+function claimGift(code,fromUi){
+  if(code==null){try{code=new URLSearchParams(location.search).get('gift')||'';}catch(e){code='';}}
+  code=String(code||'').trim();const clear=()=>{try{const u=new URL(location.href);if(u.searchParams.has('gift')){u.searchParams.delete('gift');history.replaceState(null,'',u.toString());}}catch(e){}};
+  if(!code){code=S.pendGift||'';if(!code)return;}
+  const g=GIFTS[code];if(!g){clear();if(fromUi)toast('That gift code doesn\u2019t work. Check it and try again.');return;}
+  S.gifts=S.gifts||[];if(S.gifts.includes(code)){clear();if(S.pendGift===code){delete S.pendGift;save();}if(fromUi||!S.found[g.sp])toast('This gift is already in your field guide.');return;}
+  if(String(S.nick||'').trim().toLowerCase()!==g.to){S.pendGift=code;save();clear();toast('This gift is for Nono\u2019s account. It will be added when your leaderboard name is Nono.');return;}
   const prev=S.found[g.sp];S.found[g.sp]={...(prev||{}),lvl:Math.max(g.lvl,prev?.lvl||0),stars:Math.max(3,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now()};
-  S.gifts.push(code);save();clear();syncScore();try{rankUI();panel();}catch(e){}toast(`Gift added: ${byId[g.sp].n} level ${g.lvl} is in your field guide.`);}
+  S.gifts.push(code);delete S.pendGift;save();clear();syncScore();try{rankUI();panel();if($('guide').classList.contains('on'))openGuide();if($('ranger').classList.contains('on'))renderRanger();}catch(e){}
+  toast(`Gift added: ${byId[g.sp].n} level ${g.lvl} is in your field guide.`);}
 function syncScore(){if(!LB.enabled||!S.nickLocked)return;LB.submit(myRow()).catch(e=>console.error('Score sync failed',e));}
 async function renderLB(){
   const box=$('lbox'),n=Object.keys(S.found).length,sc=W.score(S);
@@ -542,7 +546,7 @@ async function renderLB(){
   if(S.nickLocked){$('mine').innerHTML=card(S.nick);syncScore();}
   else{$('mine').innerHTML=`<div class="mycard"><div class="place" id="myPlace">?</div><b>Join the leaderboard</b><span>Pick a name once. It can't be changed later, so choose carefully. Use 3 to 16 letters or numbers, and keep it friendly.</span></div><div class="field" style="margin-bottom:12px"><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Your ranger name"><button id="saveNick">Join</button></div>`;
     $('saveNick').onclick=async()=>{const v=LB.validName($('nick').value);if(!v){toast('Use 3 to 16 letters or numbers, and keep it friendly.');return;}
-      $('saveNick').disabled=true;try{await LB.join({...myRow(),nickname:v});S.nick=v;S.nickLocked=true;save();toast(`Welcome to the leaderboard, ${v}!`);renderLB();loadPoints();}
+      $('saveNick').disabled=true;try{await LB.join({...myRow(),nickname:v});S.nick=v;S.nickLocked=true;save();claimGift('');toast(`Welcome to the leaderboard, ${v}!`);renderLB();loadPoints();}
       catch(e){console.error('Leaderboard join failed',e);$('saveNick').disabled=false;toast(LB.taken(e)?'That name is already taken. Try another one.':"Couldn't join the leaderboard: "+LB.why(e));}};}
   try{const rows=await LB.top();const me=LB.user&&LB.user.id;let crownId=null;try{const h=await LB.getStage();crownId=h&&h.holder_id;}catch(e){}
     $('lbt').innerHTML=rows.length?`<table class="lb"><thead><tr><th>#</th><th>Ranger</th><th>Rank</th><th>Animals</th><th>Score</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''} top${i+1}"><td>${i+1}</td><td>${x.id===crownId?'<span title="Holds Bakau Stage">\u{1F451}</span> ':''}${esc(x.nickname)}</td><td>${esc(x.rank)}</td><td>${esc(x.species)}</td><td>${esc(x.score)}</td></tr>`).join('')}</tbody></table>`:'No rangers on the board yet. Be the first!';
@@ -770,6 +774,7 @@ $('closeRanger').addEventListener('click',()=>$('ranger').classList.remove('on')
 function openBoard(){$('ranger').classList.remove('on');renderLB();$('board').classList.add('on');$('closeBoard').focus();}
 $('openBoard').addEventListener('click',openBoard);$('toBoard').addEventListener('click',openBoard);$('closeBoard').addEventListener('click',()=>$('board').classList.remove('on'));
 $('detail').addEventListener('click',ev=>{const b=ev.target.closest('[data-name]');if(b)saveName(b.dataset.name,'guide');});
+$('giftBtn').addEventListener('click',()=>{const v=$('giftCode').value;if(!v.trim()){toast('Type or paste a gift code first.');return;}claimGift(v,true);$('giftCode').value='';});
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(!b)return;if(S.found[b.dataset.sp])showDetail(b.dataset.sp);else toast('Not found yet. Its card shows where to look.');});
 $('gps').addEventListener('click',useGPS);
 $('openLearn').addEventListener('click',openLearn);
@@ -789,7 +794,7 @@ function tick(){
   if(live<MAXLIVE&&Math.random()<.35)spawn();
   drawDynamic();panel();
 }
-load();chips();if(LB.enabled){LB.init().then(()=>LB.me()).then(r=>{if(r&&(r.nickname!==S.nick||!S.nickLocked)){S.nick=r.nickname;S.nickLocked=true;save();}claimGift();return loadPoints();}).catch(()=>{});setInterval(flushPending,20000);LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else{refreshStageLabel(holderNow());claimGift();}REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
+load();chips();if(LB.enabled){LB.init().then(()=>LB.me()).then(r=>{if(r&&(r.nickname!==S.nick||!S.nickLocked)){S.nick=r.nickname;S.nickLocked=true;save();}claimGift();return loadPoints();}).catch(()=>{claimGift();});setInterval(flushPending,20000);LB.getStage().then(h=>{if(h)refreshStageLabel(h);}).catch(()=>{});}else{refreshStageLabel(holderNow());claimGift();}REAL.tide.load().then(()=>{chips();panel();});setInterval(()=>REAL.tide.load().then(()=>chips()),30*60e3);setInterval(chips,60e3);showTip();setInterval(showTip,20000);setMode();
 if(!inArea(S.pos)){S.pos=snap(START).q;save();}
 map.setView(toLL(S.pos),18);
 for(let i=0;i<MAXLIVE;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
