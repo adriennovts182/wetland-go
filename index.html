@@ -13,7 +13,7 @@
 <meta name="description" content="A GPS wildlife game at Kota Kinabalu Wetland, Sabah. Walk the boardwalk, meet real animals and answer their questions to fill your field guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797935572">
+<link rel="stylesheet" href="style.css?v=1797993318">
 </head>
 <body class="game">
 <div id="splash" role="status" aria-live="polite">
@@ -37,9 +37,11 @@
         <span class="hchip"><span class="ico-wave"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/><path d="M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/></svg></span><span id="tidepill">Low tide</span></span>
       </div>
     </div>
+    <div class="peerbox"><button id="peerPill" hidden aria-expanded="false"><i></i><span></span></button><div id="peerList" hidden></div></div>
     <div id="mode">Starting up</div>
     <div id="sheet">
       <div class="fab">
+        <button id="openNursery" aria-label="Mangrove seedlings and tasks"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-9M12 12C12 7 8 5 4 5c0 5 3 7 8 7ZM12 10c0-4 3-6 8-6 0 5-3 7-8 7"/></svg><span>Tasks</span><i id="seedN" hidden></i></button>
         <button id="gps" aria-label="Use my GPS"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>GPS</span></button>
         <button id="recenter" class="soft" aria-label="Zoom out"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6"/></svg></button>
       </div>
@@ -84,7 +86,7 @@
     <div class="phead"><h2 id="lTitle">Leaderboard</h2><button class="ghost" id="closeBoard">Back to the map</button></div>
     <div id="mine"></div>
     <div id="lbox"></div>
-    <p class="muted">Score adds 100 for each animal, 10 for each level you've won it at, 50 for each badge and 150 each time you take Bakau Stage. The crown marks whoever holds the stage now. Score is separate from prize points, which you swap for prizes at the Learning Centre.</p>
+    <p class="muted">Score adds 100 for each animal, 10 for each level it has, 50 for each badge and 150 each time you take Bakau Stage. The crown marks whoever holds the stage now. Score is separate from prize points, which you swap for prizes at the Learning Centre.</p>
   </div>
 </div>
 
@@ -118,9 +120,16 @@
     <div class="phead"><h2 id="gTitle">Field guide</h2><button class="ghost" id="closeGuide">Back to the map</button></div>
     <div id="detail"></div>
     <div id="glist"></div>
-    <p class="muted">Each card shows how common the animal is and its chance of being the next to appear, for the current time of day, tide and season. Rarer animals and higher levels ask more and harder questions. Visit the Learning Centre by the entrance to read about every animal.</p>
+    <p class="muted">Each card shows how common the animal is and its chance of being the next to appear, for the current time of day, tide and season. Rarer animals ask more and harder questions. Visit the Learning Centre by the entrance to read about every animal.</p>
   </div>
 </div>
+<div class="ov" id="nursery" role="dialog" aria-modal="true" aria-labelledby="nTitle">
+  <div class="panel">
+    <div class="phead"><h2 id="nTitle">Mangrove seedlings</h2><button class="ghost" id="closeNursery">Back to the map</button></div>
+    <div id="nurBody"></div>
+  </div>
+</div>
+<div class="ov" id="growup" role="dialog" aria-modal="true" aria-label="Your animal is growing"></div>
 <div class="ov" id="profile" role="dialog" aria-modal="true" aria-labelledby="pfTitle">
   <div class="panel">
     <div class="phead"><h2 id="pfTitle">Ranger</h2><button class="ghost" id="closeProfile">Back</button></div>
@@ -186,17 +195,18 @@
 <div class="evbar" id="evbar" role="status" hidden></div>
 <div id="toast" role="status"></div>
 
-<script>window.WG_BUILD='1797935572';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.v||j.v===window.WG_BUILD)return;try{if(sessionStorage.getItem('wg-b')===j.v)return;sessionStorage.setItem('wg-b',j.v);}catch(e){}const u=new URL(location.href);u.searchParams.set('b',j.v);location.replace(u.toString());}).catch(()=>{});</script>
-<script src="world.js?v=1797935572"></script>
-<script src="config.js?v=1797935572"></script>
-<script src="art.js?v=1797935572"></script>
-<script src="art-birds.js?v=1797935572"></script>
-<script src="look/art-new.js?v=1797935572"></script>
-<script src="data.js?v=1797935572"></script>
-<script src="leaderboard.js?v=1797935572"></script>
-<script src="real.js?v=1797935572"></script>
-<script src="game.js?v=1797935572"></script>
+<script>window.WG_BUILD='1797993318';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.v||j.v===window.WG_BUILD)return;try{if(sessionStorage.getItem('wg-b')===j.v)return;sessionStorage.setItem('wg-b',j.v);}catch(e){}const u=new URL(location.href);u.searchParams.set('b',j.v);location.replace(u.toString());}).catch(()=>{});</script>
+<script src="world.js?v=1797993318"></script>
+<script src="config.js?v=1797993318"></script>
+<script src="art.js?v=1797993318"></script>
+<script src="art-birds.js?v=1797993318"></script>
+<script src="look/art-new.js?v=1797993318"></script>
+<script src="look/forms.js?v=1797993318"></script>
+<script src="data.js?v=1797993318"></script>
+<script src="leaderboard.js?v=1797993318"></script>
+<script src="real.js?v=1797993318"></script>
+<script src="game.js?v=1797993318"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module" src="look/new.js?v=1797935572"></script>
+<script type="module" src="look/new.js?v=1797993318"></script>
 </body>
 </html>

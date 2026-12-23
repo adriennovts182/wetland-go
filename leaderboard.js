@@ -24,7 +24,7 @@ LB.join=async function(row){await LB.init();const {error}=await LB.client.from('
 LB.taken=e=>!!e&&(e.code==='23505'||/duplicate key|unique/i.test(String(e.message||'')));
 LB.top=async function(){await LB.init();const {data,error}=await LB.client.from('leaderboard').select('id,nickname,species,score,rank').order('score',{ascending:false}).limit(20);if(error)throw error;return data||[];};
 LB.getStage=async function(){await LB.init();const {data,error}=await LB.client.from('arena').select('holder_id,holder_name,species,lvl,team,since').eq('id','bakau-stage').maybeSingle();if(error)throw error;return data;};
-LB.claimStage=async function(row){await LB.init();const {error}=await LB.client.from('arena').update({holder_id:LB.user.id,holder_name:row.holder_name,species:row.team[0].species,lvl:row.team[0].lvl,team:row.team,since:new Date().toISOString()}).eq('id','bakau-stage');if(error)throw error;};
+LB.claimStage=async function(row){await LB.init();const {error}=await LB.client.from('arena').update({holder_id:LB.user.id,holder_name:row.holder_name,species:row.team[0].species,lvl:Math.min(5,row.team[0].lvl),team:row.team,since:new Date().toISOString()}).eq('id','bakau-stage');if(error)throw error;};
 LB.place=async function(score){await LB.init();const {count,error}=await LB.client.from('leaderboard').select('id',{count:'exact',head:true}).gt('score',score);if(error)throw error;return (count||0)+1;};
 /* prize points: the database works out and stores every point */
 LB.rpc=async function(fn,args){await LB.init();const {data,error}=await LB.client.rpc(fn,args);if(error)throw error;return data;};

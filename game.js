@@ -154,7 +154,7 @@ function drawDynamic(){
   if(sig!==signSig){signSig=sig;map.animals=vis.map(s=>({k:s.key,id:s.sp,p:s.p,sky:s.z==='sky'}));monLayer.clearLayers();
     for(const s of vis){
       const sp=byId[s.sp],near=dist(s.p,S.pos)<=RANGE,cls=['mon',near?'near':'',sp.r>0&&sp.r<.2?'rare':'',s.z==='sky'?'sky':'',s.ev?'event':''].join(' ');
-      const m=L.marker(toLL(s.p),{keyboard:false,zIndexOffset:near?500:0,icon:L.divIcon({className:'',iconSize:[70,70],iconAnchor:[35,58],html:`<div class="${cls}" data-key="${s.key}" title="${sp.n}"><div class="in"><div class="gnd"></div><span class="lv">Lv ${s.lvl}</span><div class="art">${(s.z==='sky'&&window.WG_ART_FLY&&WG_ART_FLY[sp.id])?WG_ART_FLY[sp.id]():A[sp.id]()}</div></div></div>`})});
+      const m=L.marker(toLL(s.p),{keyboard:false,zIndexOffset:near?500:0,icon:L.divIcon({className:'',iconSize:[70,70],iconAnchor:[35,58],html:`<div class="${cls}" data-key="${s.key}" title="${sp.n}"><div class="in"><div class="gnd"></div><div class="art">${(s.z==='sky'&&window.WG_ART_FLY&&WG_ART_FLY[sp.id])?WG_ART_FLY[sp.id]():A[sp.id]('baby')}</div></div></div>`})});
       m.on('click',()=>trySign(s.key));m.addTo(monLayer);
     }}
   meM.setLatLng(toLL(S.pos));rangeC.setLatLng(toLL(S.pos));
@@ -247,9 +247,9 @@ function panel(){
   if(sig+rel+(runtime.showAll?1:0)!==lastTrack){lastTrack=sig+rel+(runtime.showAll?1:0);
     let h;
     if(list.length){const o=list[0],sp=byId[o.s.sp],known=!!S.found[sp.id];
-      h=`<div class="nc"><button class="ncpic${known?'':' unk'}" data-k="${o.s.key}" aria-label="Meet the ${known?sp.n:'unknown animal'}">${(o.s.z==='sky'&&window.WG_ART_FLY&&WG_ART_FLY[sp.id])?WG_ART_FLY[sp.id]():A[sp.id]()}</button><div class="nct"><b>${known?`A ${sp.n.toLowerCase()} is in reach`:'Something new is in reach'}</b><span>Level ${o.s.lvl}, ${sp.tier.toLowerCase()}.${list.length>1?` ${list.length-1} more ${list.length===2?'animal is':'animals are'} in reach.`:''}</span></div></div>
+      h=`<div class="nc"><button class="ncpic${known?'':' unk'}" data-k="${o.s.key}" aria-label="Meet the ${known?sp.n:'unknown animal'}">${(o.s.z==='sky'&&window.WG_ART_FLY&&WG_ART_FLY[sp.id])?WG_ART_FLY[sp.id]():A[sp.id]('baby')}</button><div class="nct"><b>${known?`A ${sp.n.toLowerCase()} is in reach`:'Something new is in reach'}</b><span>${sp.tier} animal.${list.length>1?` ${list.length-1} more ${list.length===2?'animal is':'animals are'} in reach.`:''}</span></div></div>
       <div class="ncb"><button class="meet" data-k="${o.s.key}">Meet it</button>${list.length>1?`<button class="soft" id="seeAll" aria-expanded="${!!runtime.showAll}">${runtime.showAll?'Hide':'See all '+list.length}</button>`:''}</div>
-      ${runtime.showAll&&list.length>1?`<div class="ncall">${list.map(({s,d})=>{const sp=byId[s.sp],known=!!S.found[sp.id];return `<button class="tk in ${known?'':'unk'}" data-k="${s.key}" aria-label="${known?sp.n:'Unknown animal'}, ${Math.round(d)} metres">${A[sp.id]()}<small>Lv ${s.lvl}</small></button>`}).join('')}</div>`:''}`;}
+      ${runtime.showAll&&list.length>1?`<div class="ncall">${list.map(({s,d})=>{const sp=byId[s.sp],known=!!S.found[sp.id];return `<button class="tk in ${known?'':'unk'}" data-k="${s.key}" aria-label="${known?sp.n:'Unknown animal'}, ${Math.round(d)} metres">${A[sp.id]('baby')}</button>`}).join('')}</div>`:''}`;}
     else h=`<div class="nc"><span class="ncpic hint" aria-hidden="true"><svg viewBox="0 0 24 24" style="transform:rotate(${hid[0]?relAngle(hid[0].s.p):0}deg)"><path d="M12 3l6 9h-4v9h-4v-9H6Z" fill="currentColor"/></svg></span><div class="nct"><b>${hid.length?(hid.length===1?'Something is hiding nearby':hid.length+' animals are hiding nearby'):'Nothing nearby yet'}</b><span>${hid.length?`The closest is ${rel}. Keep walking that way.`:'Keep walking along the boardwalk and animals will come out.'}</span></div></div>`;
     $('strip').innerHTML=h;
     $('trackHint').textContent=list.length?'Tap Meet it to meet the animal':'Animals appear when you get close';
@@ -298,8 +298,8 @@ function openCam(sign){$('cam').classList.remove('won');if(!onSite())return;
   const MV=window.WG_MOVES||{},an=$('animal'),mv=window.WGNEW?null:MV[sp.id];an.classList.remove('live3d');
   an.classList.toggle('has-spr',!!mv);an.style.removeProperty('--ar');
   if(mv){an.style.setProperty('--ar',mv[0]+'/'+mv[1]);an.innerHTML=`<div class="spr idle" style="background-image:url(birds/${sp.id}-moves.webp?v=${window.WG_MOVES_V||1})" role="img" aria-label="${sp.n}"></div>`;}
-  else if(!(window.WGNEW&&WGNEW.meet(sp,sign.z,timeNow())))an.innerHTML=A[sp.id]();
-  $('camTitle').textContent=(S.found[sp.id]?'':'New! ')+sp.n+(sp.tier==='Rare'?' (rare)':'')+', Lv '+(sign.lvl||1);
+  else if(!(window.WGNEW&&WGNEW.meet(sp,sign.z,timeNow())))an.innerHTML=A[sp.id]('baby');
+  $('camTitle').textContent=(S.found[sp.id]?'':'New! ')+FM[sp.id].f.baby.n+(sp.tier==='Rare'?' (rare)':'');
   renderQ();$('cam').classList.add('on');sfx('meet');
   an.style.removeProperty('height');
   if(mv){try{const sc=$('scene'),H=sc.clientHeight*.66,Wd=sc.clientWidth*.94;if(H>0&&Wd>0)an.style.height=Math.min(H,Wd*mv[1]/mv[0])+'px';}catch(e){}}
@@ -334,7 +334,7 @@ const SFX={ctx:null};
 function sfx(kind){
   if(!(window.AudioContext||window.webkitAudioContext)||S.voice===false)return;
   try{const c=SFX.ctx||(SFX.ctx=new (window.AudioContext||window.webkitAudioContext)());if(c.state==='suspended')c.resume();
-    const N={tap:[[660,.05]],right:[[784,.07],[988,.07],[1319,.07],[1568,.16]],wrong:[[392,.07],[523,.07],[440,.12]],win:[[523,.08],[659,.08],[784,.08],[1047,.1],[784,.06],[1047,.3]],coin:[[988,.06],[1319,.16]],rank:[[392,.08],[523,.08],[659,.08],[784,.08],[1047,.1],[1319,.34]],meet:[[587,.06],[784,.06],[988,.06],[1175,.14]]}[kind]||[];
+    const N={tap:[[660,.05]],right:[[784,.07],[988,.07],[1319,.07],[1568,.16]],wrong:[[392,.07],[523,.07],[440,.12]],win:[[523,.08],[659,.08],[784,.08],[1047,.1],[784,.06],[1047,.3]],coin:[[988,.06],[1319,.16]],rank:[[392,.08],[523,.08],[659,.08],[784,.08],[1047,.1],[1319,.34]],bonk:[[330,.05],[220,.09]],power:[[196,.06],[262,.06],[392,.07],[784,.16]],charge:[[330,.07],[440,.07],[587,.07],[784,.1]],meet:[[587,.06],[784,.06],[988,.06],[1175,.14]]}[kind]||[];
     const wave={wrong:'triangle',meet:'square',right:'triangle',win:'triangle',rank:'triangle'}[kind]||'sine',vol=wave==='square'?.07:.18;
     let t=c.currentTime+.01;for(const [f,d] of N){const o=c.createOscillator(),g=c.createGain();o.type=wave;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*(kind==='wrong'?1.12:1.04),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.02);t+=d*.85;}
     if(kind==='meet'&&runtime.enc&&runtime.enc.sp){const birdy=runtime.enc.sp.g==='Birds';for(let i=0;i<(birdy?3:1);i++){const o=c.createOscillator(),g=c.createGain(),t0=t+.04+i*.11;o.type='sine';const f0=birdy?2200:300,f1=birdy?3400:620;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+.07);if(!birdy)o.frequency.exponentialRampToValueAtTime(380,t0+.22);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.12,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+(birdy?.08:.24));o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+.3);}}
@@ -437,7 +437,7 @@ function renderQ(){
 }
 function answer(i){
   const e=runtime.enc;if(!e||e.state!=='ask')return;
-  clearTimeout(QT.t);const q=e.qs[e.i],ok=e.opts[i]===q[1][0];e.res[e.i]=ok;if(ok)e.score++;e.state='fed';
+  clearTimeout(QT.t);const q=e.qs[e.i],ok=e.opts[i]===q[1][0];e.res[e.i]=ok;if(ok){e.score++;did('right');}e.state='fed';
   {const tb=$('answers').querySelector('.qtimer');if(tb&&tb.remove)tb.remove();}
   [...$('answers').children].filter(b=>b.classList&&b.classList.contains('ans')).forEach((b,j)=>{b.disabled=true;if(e.opts[j]===q[1][0])b.classList.add('right');else if(j===i)b.classList.add('wrong');});
   const lead=ok?pickOne(YAYL):pickOne(NOPEL),fseq=[lead,['f-'+(QID.get(q)||'').replace(/^(q|qh|w|wh)-/,'$1-'),q[2]]];$('qsay').textContent=lineText(fseq);
@@ -450,14 +450,14 @@ function answer(i){
 let moodT=0;function mood(m){if(window.WGNEW&&WGNEW.mood(m))return;const s=document.querySelector('#animal .spr');if(!s)return;s.classList.remove('idle','happy','sad');void s.offsetWidth;s.classList.add(m);clearTimeout(moodT);const enc=runtime.enc;moodT=setTimeout(()=>{if(runtime.enc===enc&&s.isConnected){s.classList.remove('happy','sad');s.classList.add('idle');}},2100);}
 /* after a win the animal turns into its card */
 function newCard(el,id,lv,nick){if(window.WGNEW)WGNEW.card(el,id,lv,nick);else document.addEventListener('wg-new',()=>{if(el.isConnected)WGNEW.card(el,id,lv,nick);},{once:true});}
-function winCard(e){const isNew=S.found[e.sp.id].n===1;setTimeout(()=>{if(runtime.enc!==e||!$('cam').classList.contains('on'))return;$('cam').classList.add('won');$('answers').insertAdjacentHTML('afterbegin',`<div class="wonbox"><h3>${isNew?'You got a new card!':'Your card'}</h3><div id="wcard"></div></div>`);newCard($('wcard'),e.sp.id,S.found[e.sp.id].lvl||1,nickOf(e.sp.id));$('cam').scrollTop=0;},2300);}
+function winCard(e){const isNew=S.found[e.sp.id].n===1;setTimeout(()=>{if(runtime.enc!==e||!$('cam').classList.contains('on'))return;$('cam').classList.add('won');$('answers').insertAdjacentHTML('afterbegin',`<div class="wonbox"><h3>${isNew?'You got a new card!':'You got an extra!'}</h3><div id="wcard"></div></div>`);newCard($('wcard'),e.sp.id,S.found[e.sp.id].lvl||1,nickOf(e.sp.id));$('cam').scrollTop=0;},2300);}
 function finish(){
   const e=runtime.enc,sp=e.sp,pass=e.score>=e.pass;e.state='done';e.close=true;
   runtime.signs=runtime.signs.filter(s=>s!==e.sign);if(sp.id==='bruguiera')runtime.recentPlant=Date.now();
   const before={rank:W.rankFor(Object.keys(S.found).length)[1],badges:BADGES.filter(b=>W.badgeEarned(b,S)).map(b=>b.id)};
-  if(pass){const prev=S.found[sp.id],isNew=!prev;if(e.score===e.n)S.perfect=(S.perfect||0)+1;const st=e.score===e.n?3:2;S.found[sp.id]={...(prev||{}),lvl:Math.max(e.lvl,prev?.lvl||0),stars:Math.max(st,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now(),at:Date.now()};if(S.gone)delete S.gone[sp.id];S.photos++;save();
+  if(pass){const prev=S.found[sp.id],isNew=!prev;if(e.score===e.n)S.perfect=(S.perfect||0)+1;const st=e.score===e.n?3:2;S.found[sp.id]={...(prev||{}),lvl:prev?.lvl||1,xp:prev?.xp||0,stars:Math.max(st,prev?.stars||0),n:(prev?.n||0)+1,t:prev?.t||Date.now(),at:Date.now()};if(S.gone)delete S.gone[sp.id];S.photos++;save();const sd=quizWin(e,!isNew);
     $('bubble').textContent=(isNew?ENDL.win:ENDL.again)[1];runtime.endLine=isNew?ENDL.win:ENDL.again;
-    $('qsay').innerHTML=`${'\u2605'.repeat(st)}${'\u2606'.repeat(3-st)} You got ${e.score} of ${e.n}.<br><span style="font-weight:400">${sp.f}</span>`;}
+    $('qsay').innerHTML=`You got ${e.score} of ${e.n}.<br><span style="font-weight:400">${sp.f}</span>${sd?`<span class="extra"><b>You got an extra ${sp.n.toLowerCase()}!</b><button class="next" id="qTrade" data-id="${sp.id}">${seedPic(sd.id)}Trade it for a ${sd.n} seedling</button></span>`:""}`;}
   else{$('bubble').textContent=ENDL.lose[1];runtime.endLine=ENDL.lose;
     $('qsay').textContent=`You got ${e.score} of ${e.n}. You needed ${e.pass} to add it. Another one will turn up.`;}
   const nowRank=W.rankFor(Object.keys(S.found).length)[1],newB=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.badges.includes(b.id));
@@ -475,12 +475,12 @@ $('answers').addEventListener('click',ev=>{const b=ev.target.closest('button');i
 /* ---------- guide ---------- */
 function openGuide(id){
   const groups=['Birds','Mud and water','Bugs and plants'];
-  $('glist').innerHTML=groups.map(g=>`<h3 class="gh">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'} t-${String(s.tier).toLowerCase().replace(/[^a-z]+/g,'-')}" data-sp="${s.id}" style="--p:${WG_PLATE[s.id]}"><span class="cart h-${W.TYPE[s.id]||'plant'}">${f?WG_PIC(s.id):A[s.id]()}${f?`<span class="lvpip">Lv ${f.lvl||1}</span>`:''}</span><b>${f?(nickOf(s.id)?esc(nickOf(s.id)):s.n):'Not found yet'}</b>${f&&nickOf(s.id)?`<span>${s.n}</span>`:''}<span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?'★'.repeat(f.stars)+'☆'.repeat(3-f.stars)+(f.lvl?' Lv '+f.lvl:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
+  $('glist').innerHTML=groups.map(g=>`<h3 class="gh">${g}</h3><div class="grid">${SP.filter(s=>s.g===g).map(s=>{const f=S.found[s.id];return `<button class="card ${f?'':'no'} t-${String(s.tier).toLowerCase().replace(/[^a-z]+/g,'-')}" data-sp="${s.id}" style="--p:${WG_PLATE[s.id]}"><span class="cart h-${W.TYPE[s.id]||'plant'}">${f?WG_PIC(s.id,f.lvl):A[s.id]()}${f?`<span class="lvpip">Lv ${f.lvl||1}</span>`:''}</span><b>${f?(nickOf(s.id)?esc(nickOf(s.id)):s.n):'Not found yet'}</b>${f&&nickOf(s.id)?`<span>${s.n}</span>`:''}<span class="rt rt-${(s.tier||'').split(' ')[0].toLowerCase()}">${chanceText(s)}</span><span>${f?((f.lvl||1)>=15?CH:FM[s.id].f[AGE(f.lvl||1)].tag)+(f.ex?` · ${f.ex} extra`:''):'Look in '+(s.z[0]==='sky'?'the sky':s.z[0]==='fixed'?'the planting':ZN[s.z[0]])}</span></button>`}).join('')}</div>`).join('');
   $('gTitle').textContent=`Field guide: ${Object.keys(S.found).length} of ${SP.length}`;
   showDetail(id);$('guide').classList.add('on');$('closeGuide').focus();
 }
 /* the animal card in the field guide: a collectible card with its level, stats and facts */
-const STATMAX=(()=>{const m={atk:1,def:1,hp:1};for(const sp of SP){const st=W.statFor(sp.id,5);if(st)for(const k in m)m[k]=Math.max(m[k],st[k]);}return m;})();
+const STATMAX=(()=>{const m={atk:1,def:1,hp:1};for(const sp of SP){const st=W.statFor(sp.id,15);if(st)for(const k in m)m[k]=Math.max(m[k],st[k]);}return m;})();
 function showDetail(id){
   const d=$('detail');if(!id){const l=Object.keys(S.found).filter(k=>byId[k]).sort((a,b)=>(S.found[b].at||0)-(S.found[a].at||0));id=l[0];}const s=byId[id];const f=s&&S.found[id];
   if(!f){d.classList.remove('on');return;}
@@ -489,9 +489,9 @@ function showDetail(id){
   const hab=s.z.map(z=>W.HAB[z]||z).join(', ');
   const bar=(k,lab)=>st?`<div class="acst"><span>${lab}</span><i><b style="width:${Math.max(6,Math.round(st[k]/STATMAX[k]*100))}%"></b></i><em>${st[k]}</em></div>`:'';
   const dt=f.t?new Date(f.t).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'}):'';
-  const rec=[`${'\u2605'.repeat(f.stars||0)}${'\u2606'.repeat(Math.max(0,3-(f.stars||0)))} best quiz`,f.n?`passed ${f.n} quiz${f.n>1?'zes':''}`:'',dt?`first found ${dt}`:'',f.from?`traded from ${esc(f.from)}`:''].filter(Boolean).join(' \u00b7 ');
-  d.innerHTML=`<div id="ncard"></div><div class="k-meta"><p class="acrec">${rec}</p><p class="acodds">${chanceText(s)}</p>${nameForm(id,'guide')}</div>`;
-  newCard($('ncard'),id,lv,nick);
+  const rec=[f.n?`passed ${f.n} quiz${f.n>1?'zes':''}`:'',dt?`first found ${dt}`:'',f.from?`traded from ${esc(f.from)}`:''].filter(Boolean).join(' \u00b7 ');
+  d.innerHTML=`<div id="ncard"></div><div id="growbox" class="k-meta"></div><div class="k-meta"><p class="acrec">${rec}</p><p class="acodds">${chanceText(s)}</p>${nameForm(id,'guide')}</div>`;
+  newCard($('ncard'),id,lv,nick);growBox(id);
   d.classList.add('on');d.scrollIntoView({block:'nearest'});
 }
 
@@ -514,7 +514,7 @@ function badgeSvg(b){const ic=BICON[b.id]||BICON.rare;return `<svg viewBox="0 0 
 function rankUI(){const n=Object.keys(S.found).length,r=W.rankFor(n),nx=W.nextRank(n);$('rankName').textContent=r[1];$('hudPts').textContent=(PTS.balance!=null&&canEarn())?fmt(PTS.balance)+' pts':n+' animal'+(n===1?'':'s');return {n,r,nx};}
 function renderRanger(){
   const {n,r,nx}=rankUI();$('rName').textContent=r[1];
-  {const ne=$('nextEv');if(ne){const x=typeof nextEvent==='function'&&nextEvent(Date.now());ne.textContent=x?`Next special animal: a level ${x.v.lvl||5} ${byId[x.v.sp].n.toLowerCase()} on ${new Date(x.a).toLocaleString([], {weekday:'long',hour:'numeric',minute:'2-digit'})}, for ${x.v.mins||10} minutes.`:'No special animals are planned right now.';}}
+  {const ne=$('nextEv');if(ne){const x=typeof nextEvent==='function'&&nextEvent(Date.now());ne.textContent=x?`Next special animal: a special ${byId[x.v.sp].n.toLowerCase()} on ${new Date(x.a).toLocaleString([], {weekday:'long',hour:'numeric',minute:'2-digit'})}, for ${x.v.mins||10} minutes.`:'No special animals are planned right now.';}}
   {const ab=$('adminSec');if(ab)ab.hidden=!ADMIN.on;}
   {const sm=$('shareMe');if(sm)sm.checked=S.share!==false;const ml=$('meLogin');if(ml)ml.textContent=LB.enabled&&!LB.isAnon()?`Logged in as ${S.nick||'a ranger'}. Your password is kept safe by the login service.`:'Not logged in.';}
   $('rNext').textContent=nx?`Win ${nx[0]-n} more animal${nx[0]-n>1?'s':''} to become a ${nx[1]}.`:'You have every animal. You are a Wetland Guardian!';
@@ -580,7 +580,7 @@ const PTS={balance:null,today:[],codes:[],confirm:null,err:''};
 const fmt=n=>Number(n).toLocaleString('en-US');
 const canEarn=()=>LB.enabled&&S.nickLocked;
 async function loadPoints(){if(!canEarn())return;try{const [b,t]=await Promise.all([LB.myPoints(),LB.todayCheckins()]);PTS.balance=b;PTS.today=t;PTS.err='';}catch(e){console.error('Points load failed',e);PTS.err=LB.why(e);}drawHuts();}
-function ptsMsg(e){const m=String(e&&e.message||e);if(/too soon/.test(m))return 'soon';if(/daily limit/.test(m))return `You've reached today's limit for animal points (${fmt(W.DAYCAP)}, with at most 5 rare animals and 3 at level 4 or 5). Hut check-ins still count.`;if(/already checked in/.test(m))return 'You already checked in here today. Come back tomorrow.';if(/join the leaderboard/.test(m))return 'Join the leaderboard with a name to collect prize points.';if(/not enough points/.test(m))return "You don't have enough points for that prize yet.";return "Couldn't save your points: "+LB.why(e);}
+function ptsMsg(e){const m=String(e&&e.message||e);if(/too soon/.test(m))return 'soon';if(/daily limit/.test(m))return `You've reached today's limit for animal points (${fmt(W.DAYCAP)}, with at most 5 rare animals and 3 from the hardest quizzes). Hut check-ins still count.`;if(/already checked in/.test(m))return 'You already checked in here today. Come back tomorrow.';if(/join the leaderboard/.test(m))return 'Join the leaderboard with a name to collect prize points.';if(/not enough points/.test(m))return "You don't have enough points for that prize yet.";return "Couldn't save your points: "+LB.why(e);}
 /* award points for an animal; if the database says it was too soon after the last one, try again shortly */
 async function awardAnimal(id,lvl,quiet){
   if(!canEarn()){if(LB.enabled&&!quiet)toast('Join the leaderboard with a name to start collecting prize points.');return;}
@@ -617,7 +617,7 @@ async function renderPrizes(){
   catch(e){b.innerHTML=`<p>Couldn't load your points: ${esc(LB.why(e))}</p>`;return;}
   const bal=PTS.balance;
   b.innerHTML=`<div class="ptsbig"><b>${fmt(bal)}</b><span>prize points, ${esc(S.nick)}</span></div>
-  <p class="muted">Win animals (Common 100, Uncommon 300, Rare 1,000, times 1.5 to 5 for higher levels) and check in at every hut and the Bird Hide (${W.HUTPTS} each, once a day). Today: ${PTS.today.length} of ${HUTS.length} places visited.</p>
+  <p class="muted">Win animals (Common 100, Uncommon 300, Rare 1,000, times 1.5 to 5 for harder quizzes) and check in at every hut and the Bird Hide (${W.HUTPTS} each, once a day). Today: ${PTS.today.length} of ${HUTS.length} places visited.</p>
   <div class="prizes">${W.PRIZES.map(p=>{const ok=bal>=p.cost,conf=PTS.confirm===p.id;return `<div class="prize${ok?'':' lock'}">${PRIZEART[p.id]}<b>${p.n}</b><span>${fmt(p.cost)} points</span>${ok?`<button class="${conf?'next':'soft'}" data-prize="${p.id}">${conf?'Tap again to swap':'Swap for this'}</button>`:`<span class="need">${fmt(p.cost-bal)} more to go</span>`}</div>`;}).join('')}</div>
   <p class="muted">Your points belong to this phone's browser. Clearing its site data or switching phones starts you from zero, so keep playing on the same phone.</p>
   <h3 class="gh">My prize codes</h3>${PTS.codes.length?PTS.codes.map(c=>codeCard(c)).join(''):'<p class="muted">No prizes yet. Your codes will appear here.</p>'}`;
@@ -662,28 +662,8 @@ function isMine(h){return LB.enabled?!!(LB.user&&h.holder_id===LB.user.id):!!(S.
 function heldFor(h){if(!h.since)return '';const m=Math.floor((Date.now()-Date.parse(h.since))/6e4);if(!(m>=0))return '';return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`;}
 const tierC=sp=>'t-'+String(sp.tier).toLowerCase().replace(/[^a-z]+/g,'-');
 const statBox=st=>`<span class="pkst"><i><small>Atk</small>${st.atk}</i><i><small>Def</small>${st.def}</i><i><small>Energy</small>${st.hp}</i></span>`;
-function teamRow(team,label,mine){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl),nm=petName(x.name)||(mine?nickOf(x.species):''),sp=byId[x.species];return `<div class="tmi ${tierC(sp)}" style="--p:${WG_PLATE[x.species]}"><span class="ord">${i+1}</span><span class="pkart">${WG_PIC(x.species)}</span><b class="pkn">${nm?esc(nm):sp.n}</b><span class="pks">${nm?sp.n:sp.g}</span><span class="pkl">Lv ${x.lvl} ${typeTag(x.species)}</span>${statBox(st)}</div>`;}).join('')}</div></div>`;}
+function teamRow(team,label,mine){return `<div class="team"><b>${esc(label)}</b><div class="tm">${team.map((x,i)=>{const st=W.statFor(x.species,x.lvl),nm=petName(x.name)||(mine?nickOf(x.species):''),sp=byId[x.species];return `<div class="tmi ${tierC(sp)}" style="--p:${WG_PLATE[x.species]}"><span class="ord">${i+1}</span><span class="pkart">${WG_PIC(x.species,x.lvl)}</span><b class="pkn">${nm?esc(nm):sp.n}</b><span class="pks">${nm?sp.n:sp.g}</span><span class="pkl">Lv ${x.lvl} ${typeTag(x.species)}</span>${statBox(st)}</div>`;}).join('')}</div></div>`;}
 function refreshStageLabel(h){stageM.setIcon(stageIcon(h||LOCAL_HOLDER));}
-async function openStage(){if(!onSite())return;
-  const d=dist(S.pos,STG.p);
-  if(d>STG.range){toast(`${STG.name} is about ${Math.round(d)} m away, at ${STG.where}. Walk there to take part.`);if(ADMIN.on)walkTo(STG.p);return;}
-  $('arena').classList.add('on');$('stageBody').innerHTML='<p class="muted">Checking who holds the stage...</p>';
-  const h=await loadHolder();stage.holder=h;stage.pick=[];refreshStageLabel(h);
-  const mine=isMine(h),own=Object.keys(S.found).filter(id=>W.STATS[id]),hf=heldFor(h);
-  let html=`<p class="muted">${STG.name} is ${STG.where}. The holder places a team of 3 animals. To take the stage, pick your own 3 and an order: they meet one by one, and an animal that wins stays on with the energy it has left. ${LB.enabled?'Every player sees the same holder.':'Until the online scoreboard is connected, the stage is held on this phone only.'}</p>
-  <div class="rules"><b>Habitat advantage:</b> ${typeTag('archerfish')} beats ${typeTag('fiddler')}, ${typeTag('fiddler')} beats ${typeTag('kite')}, ${typeTag('kite')} beats ${typeTag('archerfish')}. An animal with the advantage gives 30% more and takes 20% less.</div>`;
-  if(LB.enabled)html+=`<div class="sec duelsec"><h3>Sudden death match</h3><p class="muted">Challenge another ranger at the stage. You each bet the same number of animals, 1 to 3. They fight one by one, and the winner takes one animal of their choice from the loser\u2019s bet. Supabase runs every round, so nobody can fake the result.</p><button class="next" id="duStart">${DU.id?'Back to your match':'Start a sudden death match'}</button></div>`;
-  html+=`<div class="stagebig" id="bkbox">${stageScene(h,false)}</div>`;
-  html+=teamRow(teamOf(h),`Holding the stage: ${h.holder_name||'Wetland Warden'}`+(hf?` (for ${hf})`:''),isMine(h));
-  if(mine)html+=`<p class="crownline">\u{1F451} You hold the stage. Other rangers have to beat your 3 defenders to take it. You can't challenge your own stage, but you can change your defenders below.</p>`;
-  if(own.length<3)html+=`<p>Win at least 3 animals to build a team, then come back. You have ${own.length}.</p>`;
-  else if(Date.now()<stage.cool)html+=`<p>Your animals are resting. Try again in ${Math.ceil((stage.cool-Date.now())/1000)} seconds.</p>`;
-  else{html+=`<h3 class="gh">${mine?'Choose your 3 defenders, in order':'Pick your team of 3, in order'}</h3><div class="pick" id="pickGrid">${own.sort((a,b)=>W.statFor(b,S.found[b].lvl||1).atk-W.statFor(a,S.found[a].lvl||1).atk).map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk ${tierC(byId[id])}" data-pk="${id}" style="--p:${WG_PLATE[id]}"><span class="ord" hidden></span><span class="pkart">${WG_PIC(id)}</span><b class="pkn">${nickOf(id)?esc(nickOf(id)):byId[id].n}</b><span class="pks">${nickOf(id)?byId[id].n:byId[id].g}</span><span class="pkl">Lv ${lv} ${typeTag(id)}</span>${statBox(st)}</button>`;}).join('')}</div><button class="next" id="goTeam" disabled style="width:100%;margin-top:10px">${mine?'Place my defenders':'Start the contest'}</button>`;}
-  $('stageBody').innerHTML=html;$('closeArena').focus();{const tm=teamOf(h),go=()=>{if($('bkbox'))WGNEW.arena($('bkbox'),h.holder_name,tm,timeNow(),tm.map(x=>petName(x.name)||(mine?nickOf(x.species):'')||byId[x.species].n));};if(window.WGNEW)go();else document.addEventListener('wg-new',go,{once:true});}
-}
-function togglePick(id){const i=stage.pick.indexOf(id);if(i>=0)stage.pick.splice(i,1);else if(stage.pick.length<3)stage.pick.push(id);
-  document.querySelectorAll('[data-pk]').forEach(b=>{const k=stage.pick.indexOf(b.dataset.pk),o=b.querySelector('.ord');b.classList.toggle('sel',k>=0);o.hidden=k<0;o.textContent=k+1;});
-  const g=$('goTeam');if(g){g.disabled=stage.pick.length!==3;}}
 async function claim(ids){
   const team=ids.map(id=>{const t={species:id,lvl:S.found[id].lvl||1},n=nickOf(id);if(n)t.name=n;return t;}),row={holder_name:S.nick||'Ranger',team};
   if(LB.enabled){
@@ -692,49 +672,6 @@ async function claim(ids){
     catch(e){console.error('Stage claim failed',e);stage.why=LB.why(e);return false;}}
   else{S.stageLocal={...row,holder_id:null,mine:true,since:new Date().toISOString()};save();}
   return true;
-}
-function goTeam(){
-  const h=stage.holder;if(stage.pick.length!==3)return;
-  if(isMine(h)){claim(stage.pick.slice()).then(ok=>{if(ok){toast('Your 3 defenders are on the stage.');openStage();}else toast("Couldn't place your defenders: "+stage.why);});return;}
-  const mk=x=>{const st=W.statFor(x.species,x.lvl);return {id:x.species,lvl:x.lvl,name:petName(x.name),st,e:st.hp};};
-  stage.b={me:stage.pick.map(id=>mk({species:id,lvl:S.found[id].lvl||1,name:nickOf(id)})),foe:teamOf(h).map(mk),i:0,j:0,round:0,over:false,foeName:h.holder_name||'Wetland Warden'};
-  drawBattle('Choose a move. When an animal runs out of energy it steps aside, tired but fine, and the next one comes on.');
-}
-function adv(a,b){const t={water:'mud',mud:'air',air:'water'};return t[TYPE[a]]===TYPE[b]?1:t[TYPE[b]]===TYPE[a]?-1:0;}
-function dots2(team,k){return `<div class="tdots">${team.map((x,i)=>`<span class="${i<k?'out':i===k?'cur':''}">${A[x.id]()}</span>`).join('')}</div>`;}
-function drawBattle(msg){
-  const s=stage.b,a=s.me[s.i],b=s.foe[s.j],ad=adv(a.id,b.id);
-  const hint=ad>0?`Your ${TN2[TYPE[a.id]].toLowerCase()} animal has the advantage.`:ad<0?`Their ${TN2[TYPE[b.id]].toLowerCase()} animal has the advantage.`:'Neither side has a habitat advantage.';
-  $('stageBody').innerHTML=`<div class="vs"><div class="side">${dots2(s.me,s.i)}<div class="fart">${A[a.id]()}</div><b>Your ${a.name?called(a.id,a.name):byId[a.id].n.toLowerCase()}</b><span>Lv ${a.lvl} ${typeTag(a.id)}</span><div class="bar"><i style="width:${Math.max(0,a.e/a.st.hp*100)}%"></i></div><span>Energy ${Math.max(0,Math.round(a.e))} of ${a.st.hp}</span></div><div class="vsx">vs</div><div class="side">${dots2(s.foe,s.j)}<div class="fart">${A[b.id]()}</div><b>${esc(s.foeName)}'s ${b.name?called(b.id,b.name):byId[b.id].n.toLowerCase()}</b><span>Lv ${b.lvl} ${typeTag(b.id)}</span><div class="bar"><i style="width:${Math.max(0,b.e/b.st.hp*100)}%"></i></div><span>Energy ${Math.max(0,Math.round(b.e))} of ${b.st.hp}</span></div></div>
-  <p class="muted" style="margin:8px 0 0">${hint}</p><p id="blog" class="blog">${msg}</p>${s.over?'':`<div class="moves">${Object.entries(MOVES).map(([k,m])=>`<button data-mv="${k}">${m.n}</button>`).join('')}</div><p class="muted">Big splash gives more but leaves you open. Hold firm takes less but gives less.</p>`}`;
-}
-function hit(atk,def,give,take,ad){const m=ad>0?1.3:ad<0?.8:1,t=ad>0?.8:1;return Math.max(4,Math.round((atk*m*give-def*.45)*(.85+Math.random()*.3)/3*take*t));}
-function move(k){
-  const s=stage.b;if(!s||s.over)return;s.round++;
-  const a=s.me[s.i],b=s.foe[s.j],ad=adv(a.id,b.id),r=Math.random(),fk=r<.35?'power':r<.8?'steady':'brace',m=MOVES[k],f=MOVES[fk];
-  const toFoe=hit(a.st.atk,b.st.def,m.give,f.take,ad),toMe=hit(b.st.atk,a.st.def,f.give,m.take,-ad);
-  b.e-=toFoe;a.e-=toMe;
-  let msg=`Round ${s.round}: your ${m.n.toLowerCase()} drains ${toFoe} energy, and their ${f.n.toLowerCase()} drains ${toMe}.`;
-  if(b.e<=0&&b.e<=a.e){msg+=` Their ${b.name?esc(b.name):byId[b.id].n.toLowerCase()} steps aside.`;s.j++;if(a.e<=0){a.e=1;}}
-  else if(a.e<=0){msg+=` Your ${a.name?esc(a.name):byId[a.id].n.toLowerCase()} steps aside.`;s.i++;if(b.e<=0)b.e=1;}
-  if(s.j>=s.foe.length){s.over=true;s.j=s.foe.length-1;finishBattle(true);return;}
-  if(s.i>=s.me.length){s.over=true;s.i=s.me.length-1;finishBattle(false,msg);return;}
-  drawBattle(msg);
-}
-function finishBattle(win,msg){
-  const s=stage.b;
-  if(win){claim(s.me.map(x=>x.id)).then(ok=>{
-    if(!ok){drawBattle(`You won! But the stage couldn't be taken: ${esc(stage.why||'unknown problem')}.`);$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');return;}
-    const before=BADGES.filter(b=>W.badgeEarned(b,S)).map(b=>b.id);S.stageWins=(S.stageWins||0)+1;save();syncScore();
-    const nb=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.includes(b.id));
-    $('stageBody').innerHTML=`<div class="win"><div class="confetti">${Array.from({length:24},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%8)*.15}s;background:${['#f2b93b','#ff8a3d','#2f8f6a','#0fa9cc','#d8322a'][i%5]}"></i>`).join('')}</div>
-      <svg class="trophy" viewBox="0 0 120 120"><path d="M30 20h60v20c0 22-14 36-30 36S30 62 30 40Z" fill="#f2b93b"/><path d="M30 26H14c0 18 8 26 18 28M90 26h16c0 18-8 26-18 28" fill="none" stroke="#f2b93b" stroke-width="6"/><rect x="52" y="76" width="16" height="16" fill="#c9861a"/><rect x="36" y="92" width="48" height="12" rx="3" fill="#0f4a3c"/><path d="M60 32l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="#fff3c4"/></svg>
-      <h2>You hold ${STG.name}!</h2><p>Your ${s.me.map(x=>x.name?called(x.id,x.name):byId[x.id].n.toLowerCase()).join(', ')} beat ${esc(s.foeName)}'s team. They now guard the stage, and the crown sits by your name on the leaderboard.</p>
-      <p class="bonus">+150 points on the leaderboard${nb.length?' · New badge: '+nb.map(b=>b.n).join(', '):''}</p>
-      <p><b>Next, choose which 3 of your animals defend the stage.</b> Your contest team is guarding it until you do.</p>
-      <button class="next" id="stageDone">Choose your 3 defenders</button></div>`;
-  });}
-  else{stage.cool=Date.now()+30000;drawBattle((msg?msg+' ':'')+`Your team is tired and steps aside. ${esc(s.foeName)} keeps the stage. Rest for 30 seconds and try again.`);$('stageBody').insertAdjacentHTML('beforeend','<button class="next" id="stageDone">Back to the stage</button>');}
 }
 /* ---------- events ---------- */
 function trySign(key){const s=runtime.signs.find(x=>x.key===key);if(!s||!onSite())return;if(dist(s.p,S.pos)<=RANGE)openCam(s);else if(s.ev){const d=Math.round(dist(s.p,S.pos));toast(`It\u2019s ${d} m away. ${!ADMIN.on?'Walk along the boardwalk to reach it.':'Your ranger is heading there now.'}`);if(ADMIN.on)walkTo(s.p);}else toast('It slipped out of your circle. Walk a little closer.');}
@@ -773,7 +710,7 @@ $('ggGo').addEventListener('click',()=>{runtime.gps!=null&&navigator.geolocation
 $('openLearn').addEventListener('click',openLearn);
 $('goLearn').addEventListener('click',goLearn);$('closeLc').addEventListener('click',()=>{PTS.confirm=null;$('lc').classList.remove('on');});
 $('prizeBody').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.prize)doRedeem(b.dataset.prize);else if(b.id==='lcJoin'){$('lc').classList.remove('on');openBoard();}});
-$('stageBody').addEventListener('click',ev=>{if(ev.target.id==='duStart'){$('arena').classList.remove('on');DU.id?duelShow():duelOpen();return;}const p=ev.target.closest('[data-pk]');if(p){togglePick(p.dataset.pk);return;}if(ev.target.id==='goTeam'){goTeam();return;}const m=ev.target.closest('[data-mv]');if(m){move(m.dataset.mv);return;}if(ev.target.id==='stageDone')openStage();});
+$('stageBody').addEventListener('click',ev=>{if(ev.target.id==='duStart'){$('arena').classList.remove('on');DU.id?duelShow():duelOpen();return;}const p=ev.target.closest('[data-pk]');if(p){togglePick(p.dataset.pk);return;}if(ev.target.id==='goTeam'){goTeam();return;}const m=ev.target.closest('[data-mv]');if(ev.target.id==='stageDone')openStage();});
 $('closeArena').addEventListener('click',()=>$('arena').classList.remove('on'));
 
 addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('cam').classList.contains('on'))closeCam();else{$('guide').classList.remove('on');$('board').classList.remove('on');$('arena').classList.remove('on');$('ranger').classList.remove('on');}}});
@@ -786,7 +723,7 @@ function peersStart(){if(!LB.enabled||!LB.client||PEERS.started)return;PEERS.sta
     ch.on('presence',{event:'sync'},()=>{try{peersDraw(ch.presenceState());}catch(e){}});
     ch.on('broadcast',{event:'trade'},m=>{try{trMsg(m&&m.payload);}catch(e){console.warn('Trade message skipped',e);}});
     ch.on('broadcast',{event:'duel'},m=>{try{const p=m&&m.payload;if(p&&p.to===PEERS.key)duelInbox(true);}catch(e){}});
-    ch.subscribe(st=>{if(st==='SUBSCRIBED'){PEERS.ch=ch;peersShare(true);}});}catch(e){console.error('Live rangers failed',e);}}
+    ch.subscribe(st=>{PEERS.st=st;if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){PEERS.ch=null;PEERS.started=false;clearTimeout(PEERS.re);PEERS.re=setTimeout(()=>{try{LB.client.removeChannel(ch);}catch(e){}peersStart();},6000);}if(st==='SUBSCRIBED'){PEERS.ch=ch;peersShare(true);}});}catch(e){console.error('Live rangers failed',e);}}
 function sharingOn(){return !BAN.on&&S.share!==false&&S.nickLocked&&!!S.nick&&!LB.isAnon()&&inArea(S.pos);}
 function peersShare(force){const ch=PEERS.ch;if(!ch)return;
   if(!sharingOn()){if(PEERS.tracked){try{ch.untrack();}catch(e){}PEERS.tracked=false;PEERS.last=null;}return;}
@@ -801,10 +738,10 @@ function peersDraw(state){const seen=new Set();
     const n=String(p.n||'Ranger').slice(0,24);let mk=PEERS.markers.get(k);
     if(!mk){mk=L.marker(toLL(m),{zIndexOffset:900,icon:peerIcon(n)}).on('click',()=>openProfile(k)).addTo(map);mk._n=n;PEERS.markers.set(k,mk);
       if(!PEERS.met.has(k)){PEERS.met.add(k);toast(`${n} is on the boardwalk too. Tap them to see their profile.`);}}
-    else{mk.setLatLng(toLL(m));if(mk._n!==n){mk.setIcon(peerIcon(n));mk._n=n;}}
+    else{if(mk._n!==n){mk.setIcon(peerIcon(n));mk._n=n;}}
     mk._p=m;}
   for(const [k,mk] of PEERS.markers)if(!seen.has(k)){mk.remove();PEERS.markers.delete(k);}
-  const c=$('peerCount');if(c)c.textContent=seen.size?`${seen.size} other ranger${seen.size>1?'s':''} on the map right now.`:'No other rangers on the map right now.';}
+  const c=$('peerCount');if(c)c.textContent=seen.size?`${seen.size} other ranger${seen.size>1?'s':''} on the map right now.`:(peerWhy()||'No other rangers on the map right now.');peersSpread();peersPill();}
 /* ---------- player profiles: game info only ---------- */
 function myProfile(){const f={};for(const [id,v] of Object.entries(S.found))if(byId[id])f[id]=[v.lvl||1,v.stars||2,v.name?String(v.name).slice(0,16):''];
   let team=[];try{const h=holderNow();if(h&&LB.user&&h.holder_id===LB.user.id)team=(h.team||[]).map(t=>[t.species,t.lvl||1]);}catch(e){}
@@ -816,7 +753,7 @@ async function openProfile(id){const o=$('profile');if(!o)return;$('pfBody').inn
     const canTrade=!fresh&&PEERS.markers.has(id)&&id!==PEERS.key&&sharingOn();
     $('pfBody').innerHTML=`<div class="pfhead"><div class="hav">${AVATAR}</div><div><b>${esc(r.rank)}</b><span>${esc(r.score)} points \u00b7 ${esc(r.species)} animals</span></div></div>${canTrade?`<div class="sec"><button class="next" id="pfTrade">${peerNear(id)?'Trade an animal':`Walk within ${TR.near} m to trade`}</button></div>`:''}
       ${pr.team&&pr.team.length?`<div class="sec"><h3>Bakau Stage team</h3><div class="pfteam">${pr.team.map(([sp,l])=>byId[sp]?`<span>${esc(byId[sp].n)} Lv ${esc(l)}</span>`:'').join('')}</div></div>`:''}
-      ${fresh?`<div class="sec"><p class="muted">${esc(r.nickname)} hasn\u2019t played since profiles were added, so their field guide and badges will show here after their next game.</p></div>`:''}<div class="sec"${fresh?' hidden':''}><h3>Field guide</h3>${ids.length?`<div class="pfgrid">${ids.map(id=>{const [l,st,nm]=f[id];return `<div class="pfc t-${String(byId[id].tier).toLowerCase().replace(/ /g,'-')}"><div class="pfa">${A[id]?A[id]():''}</div><b>${esc(nm||byId[id].n)}</b><span>Lv ${esc(l)} ${'\u2605'.repeat(Math.min(3,st|0))}</span></div>`;}).join('')}</div>`:'<p class="muted">No animals shared yet.</p>'}</div>
+      ${fresh?`<div class="sec"><p class="muted">${esc(r.nickname)} hasn\u2019t played since profiles were added, so their field guide and badges will show here after their next game.</p></div>`:''}<div class="sec"${fresh?' hidden':''}><h3>Field guide</h3>${ids.length?`<div class="pfgrid">${ids.map(id=>{const [l,st,nm]=f[id];return `<div class="pfc t-${String(byId[id].tier).toLowerCase().replace(/ /g,'-')}"><div class="pfa">${A[id]?A[id]():''}</div><b>${esc(nm||byId[id].n)}</b><span>Lv ${esc(l)}</span></div>`;}).join('')}</div>`:'<p class="muted">No animals shared yet.</p>'}</div>
       <div class="sec"${fresh?' hidden':''}><h3>Badges</h3><p class="muted">${(pr.b||[]).length} earned \u00b7 ${esc(pr.q||0)} quizzes passed \u00b7 ${esc(pr.w||0)} m walked</p></div>`;
     if(ADMIN.on&&id!==PEERS.key&&(!LB.user||id!==LB.user.id)){const sec=document.createElement('div');sec.className='sec adminbox';sec.innerHTML='<h3>Admin</h3><p class="muted" id="pfBan">Checking ban status\u2026</p><button class="ghost" id="pfBanBtn" hidden></button><button class="ghost" id="pfReset">Reset login</button><p class="muted" id="pfResetMsg"></p><button class="ghost" id="pfPack">Make a gift pack of their animals</button><p class="muted" id="pfPackMsg"></p><button class="ghost danger" id="pfDel">Delete this ranger</button><p class="muted" id="pfDelMsg"></p>';$('pfBody').appendChild(sec);
       const show=st=>{$('pfBan').textContent=st?`Banned: ${st.reason||'no reason given'}.`:'Not banned.';const b=$('pfBanBtn');b.hidden=false;b.textContent=st?'Lift ban':'Ban this ranger';b.dataset.arm='';
@@ -871,11 +808,12 @@ async function authSubmit(){const name=LB.validName($('auName').value),pw=$('auP
   $('auGo').disabled=false;}
 /* ---------- cloud saving: the field guide and progress follow the player's login ---------- */
 const CLOUD={ready:false,t:0,busy:false};
-const GAMEKEYS=['found','photos','walked','perfect','gifts','evWon','evTries','pend','stageWins','gone','trades'];
+const GAMEKEYS=['found','photos','walked','perfect','gifts','evWon','evTries','pend','stageWins','gone','trades','bag','bt','tk'];
 function cloudData(){const d={};for(const k of GAMEKEYS)if(S[k]!==undefined)d[k]=S[k];d.at=Date.now();return d;}
 function mergeGame(c){if(!c||typeof c!=='object')return;
   const f=S.found||(S.found={});for(const [id,v] of Object.entries(c.found||{})){if(!byId[id]||!v)continue;const m=f[id];
-    f[id]=m?{...v,...m,lvl:Math.max(m.lvl||1,v.lvl||1),stars:Math.max(m.stars||0,v.stars||0),n:Math.max(m.n||0,v.n||0),t:Math.min(m.t||Infinity,v.t||Infinity),at:Math.max(m.at||0,v.at||0)||undefined,name:m.name||v.name}:{...v};}
+    f[id]=m?{...v,...m,lvl:Math.max(m.lvl||1,v.lvl||1),stars:Math.max(m.stars||0,v.stars||0),n:Math.max(m.n||0,v.n||0),t:Math.min(m.t||Infinity,v.t||Infinity),at:Math.max(m.at||0,v.at||0)||undefined,name:m.name||v.name,u:Math.max(v.u||0,m.u||0),...(o=>({xp:((v.lvl||1)===(m.lvl||1)?o:(v.lvl||1)>(m.lvl||1)?v:m).xp||0,ex:o.ex||0}))(Math.max(v.u||0,v.at||0)>Math.max(m.u||0,m.at||0)?v:m)}:{...v};}
+  mergeGrow(c);
   /* an animal traded away stays gone, unless it was won or traded back in later */
   if(c.gone&&typeof c.gone==='object'){S.gone=S.gone||{};for(const [id,t] of Object.entries(c.gone))if(typeof t==='number')S.gone[id]=Math.max(S.gone[id]||0,t);}
   for(const [id,t] of Object.entries(S.gone||{})){const e=f[id];if(e&&(e.at||e.t||0)<t)delete f[id];}
@@ -920,15 +858,15 @@ function peerNear(id){const mk=PEERS.markers.get(id);return !!(mk&&mk._p&&dist(m
 function onStage(id){try{return !!(stage.holder&&isMine(stage.holder)&&teamOf(stage.holder).some(x=>x.species===id));}catch(e){return false;}}
 function tradeable(id){return !!(S.found[id]&&byId[id]&&byId[id].z[0]!=='fixed'&&!onStage(id));}
 function trSend(p){if(!PEERS.ch)return false;try{PEERS.ch.send({type:'broadcast',event:'trade',payload:{...p,from:PEERS.key,fn:String(S.nick||'Ranger').slice(0,24)}});return true;}catch(e){return false;}}
-const okLvl=l=>Math.max(1,Math.min(5,(l|0)||1));
-function trCard(sp,lvl,label){return `<div class="trc t-${String(byId[sp].tier).toLowerCase().replace(/[^a-z]+/g,'-')}"><span>${label}</span><div class="pfa">${WG_PIC(sp)}</div><b>${esc(byId[sp].n)}</b><span>Lv ${okLvl(lvl)} \u00b7 ${esc(byId[sp].tier)}</span></div>`;}
+const okLvl=l=>Math.max(1,Math.min(15,(l|0)||1));
+function trCard(sp,lvl,label){return `<div class="trc t-${String(byId[sp].tier).toLowerCase().replace(/[^a-z]+/g,'-')}"><span>${label}</span><div class="pfa">${WG_PIC(sp,lvl)}</div><b>${esc(byId[sp].n)}</b><span>Lv ${okLvl(lvl)} \u00b7 ${esc(byId[sp].tier)}</span></div>`;}
 function trShow(html){$('trBody').innerHTML=html;$('trade').classList.add('on');}
 function trClose(){$('trade').classList.remove('on');}
 const TRWARN='<p class="trwarn">A trade is a real swap. The animal you give leaves your field guide, and theirs joins it at its level. Prize points don\u2019t change.</p>';
 function openTrade(pid,pname,theirF){if(!peerNear(pid)){toast(`Stand within ${TR.near} m of ${pname} to trade.`);return;}if(TR.out||TR.inc){toast('Finish the trade you have open first.');return;}
   TR.pick={pid,pname,theirF,give:null,get:null};$('trTitle').textContent=`Trade with ${pname}`;
   const mine=SP.filter(s=>tradeable(s.id)),theirs=SP.filter(s=>theirF[s.id]&&s.z[0]!=='fixed');
-  const chip=(s,l,k)=>`<button class="trpick ${tierC(s)}" style="--p:${WG_PLATE[s.id]}" data-${k}="${s.id}">${WG_PIC(s.id)}<b>${esc(s.n)}</b><span>Lv ${okLvl(l)}</span></button>`;
+  const chip=(s,l,k)=>`<button class="trpick ${tierC(s)}" style="--p:${WG_PLATE[s.id]}" data-${k}="${s.id}">${WG_PIC(s.id,l)}<b>${esc(s.n)}</b><span>Lv ${okLvl(l)}</span></button>`;
   trShow(`${TRWARN}<h3>You give</h3>${mine.length?`<div class="trgrid">${mine.map(s=>chip(s,S.found[s.id].lvl,'give')).join('')}</div>`:'<p class="muted">You have no animals you can trade yet. Animals defending the Bakau Stage stay put.</p>'}
     <h3>You get from ${esc(pname)}</h3>${theirs.length?`<div class="trgrid">${theirs.map(s=>chip(s,theirF[s.id][0],'get')).join('')}</div>`:`<p class="muted">${esc(pname)} has no animals to trade yet.</p>`}
     <p class="muted" id="trSum">Pick one animal on each side.</p><button class="next" id="trSend" disabled>Send trade offer</button>`);}
@@ -974,7 +912,7 @@ $('trade').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
 const DU={id:null,d:null,poll:0,inT:0,sel:[],opp:null,seen:{},off:0,me:null};
 const atStage=()=>dist(S.pos,STG.p)<=STG.range;
 function duMyId(){return LB.user&&LB.user.id;}
-function duCards(ids,lvls,attr,sel,max){return `<div class="trgrid">${ids.map(id=>{const l=lvls[id]||1;return `<button class="trpick${sel.includes(id)?' sel':''}" data-${attr}="${id}" style="--p:${WG_PLATE[id]}">${WG_PIC(id)}<b>${esc(nickOf(id)||byId[id].n)}</b><span>Lv ${l} \u00b7 ${esc(byId[id].tier)}</span></button>`;}).join('')}</div>`;}
+function duCards(ids,lvls,attr,sel,max){return `<div class="trgrid">${ids.map(id=>{const l=lvls[id]||1;return `<button class="trpick${sel.includes(id)?' sel':''}" data-${attr}="${id}" style="--p:${WG_PLATE[id]}">${WG_PIC(id,l)}<b>${esc(nickOf(id)||byId[id].n)}</b><span>Lv ${l} \u00b7 ${esc(byId[id].tier)}</span></button>`;}).join('')}</div>`;}
 function duMine(){return Object.keys(S.found).filter(id=>W.STATS[id]&&byId[id]&&!onStage(id));}
 function duWhy(e){const m=LB.why(e);return /could not find the function|duel_/i.test(m)?'Sudden death matches aren\u2019t switched on yet. Run supabase-duels.sql in Supabase first.':m;}
 function duShowOv(){$('duel').classList.add('on');}
@@ -998,35 +936,17 @@ async function duTick(){if(!DU.id){clearInterval(DU.poll);return;}let d;try{d=aw
   if(!prev||prev.state!==d.state||prev.round!==d.round||prev[DU.me==='a'?'b_ready':'a_ready']!==d[DU.me==='a'?'b_ready':'a_ready']||d.state==='fighting'){if(['pick','done','declined','cancelled','expired'].includes(d.state)||$('duel').classList.contains('on'))duelShow();}
   if(['done','declined','cancelled','expired'].includes(d.state)){if(d.state==='done'){try{await cloudSync();}catch(e){}try{rankUI();panel();}catch(e){}}duEnd();}}
 function duEnd(){clearInterval(DU.poll);DU.poll=0;DU.id=null;}
-const MVN={power:'Big splash',steady:'Steady move',brace:'Hold firm'};
-function duSide(bet,hp,idx,label){return `<div class="duside"><b>${esc(label)}</b>${(bet||[]).map((c,i)=>{const st=W.statFor(c.sp,c.lvl),h=hp?Math.max(0,hp[i]|0):st.hp,pc=Math.round(h/st.hp*100);return `<div class="ducard${i===idx?' cur':''}${h<=0?' out':''}"><div class="pfa">${A[c.sp]?A[c.sp]():''}</div><div><b>${esc(byId[c.sp].n)}</b> <span>Lv ${c.lvl}</span><i class="duhp"><em style="width:${pc}%"></em></i><span>${h} / ${st.hp} energy</span></div></div>`;}).join('')}</div>`;}
-function duelShow(){const d=DU.d;if(!d){if(DU.id)duShowOv();return;}const me=DU.me,them=me==='a'?'b':'a',myName=d[me+'_name'],their=d[them+'_name'];$('duTitle').textContent=`${d.a_name} vs ${d.b_name}`;
-  let h='';
-  if(d.state==='invited'){h=me==='a'?`<p>Waiting for <b>${esc(their)}</b> to answer your challenge\u2026</p><button class="ghost" id="duCancel">Cancel the challenge</button>`:'';}
-  else if(d.state==='fighting'){const left=Math.max(0,Math.ceil((Date.parse(d.deadline)-(Date.now()+DU.off))/1000)),ready=d[me+'_ready'],tready=d[them+'_ready'];
-    const lg=(d.log||[]).slice(-3).reverse().map(x=>{const mine=me==='a'?{m:x.am,dealt:x.tb,took:x.ta}:{m:x.bm,dealt:x.ta,took:x.tb};const ko=x.ko?(x.ko===me?' Your animal is out.':' Their animal is out.'):'';return `<li>Round ${x.r}: your ${MVN[mine.m].toLowerCase()} drained ${mine.dealt}, theirs drained ${mine.took}.${ko}</li>`;}).join('');
-    h=`<div class="duboard">${duSide(d[me+'_bet'],d[me+'_hp'],d[me+'i'],'You')}${duSide(d[them+'_bet'],d[them+'_hp'],d[them+'i'],their)}</div>
-      <p class="durnd">Round ${d.round} \u00b7 ${left} s to choose${tready?` \u00b7 ${esc(their)} is ready`:''}</p>
-      ${ready?'<p class="muted">Move chosen. Waiting for the round to play\u2026</p>':`<div class="dumoves"><button class="next" data-dmove="power">Big splash</button><button class="next" data-dmove="steady">Steady move</button><button class="next" data-dmove="brace">Hold firm</button></div><p class="muted">Big splash hits hardest but takes more. Hold firm takes much less but hits softly. Missing two rounds in a row loses the match.</p>`}
-      ${lg?`<ul class="dulog">${lg}</ul>`:''}`;}
-  else if(d.state==='pick'){const won=d.winner===duMyId(),lb=d[(d.winner===d.a_id?'b':'a')+'_bet']||[];const why=d.note==='left'?(won?`${esc(their)} left the match, so you win. `:'You missed two rounds, so the match is over. '):'';
-    h=won?`<p class="duwin">${why}You win! Take one of ${esc(their)}\u2019s animals.</p><div class="trgrid">${lb.map(c=>`<button class="trpick" data-dpick="${c.sp}" style="--p:${WG_PLATE[c.sp]}">${WG_PIC(c.sp)}<b>${esc(byId[c.sp].n)}</b><span>Lv ${c.lvl}</span></button>`).join('')}</div><p class="muted">If you don\u2019t pick within 2 minutes, you get the highest level one.</p>`
-      :`<p>${why}${esc(their)} won and is choosing one of your bet animals\u2026</p>`;}
-  else if(d.state==='done'){const won=d.winner===duMyId(),lb=d[(d.winner===d.a_id?'b':'a')+'_bet']||[],c=lb.find(x=>x.sp===d.picked)||{sp:d.picked,lvl:1};
-    h=won?`<p class="duwin">You won ${esc(their)}\u2019s level ${c.lvl} ${esc((byId[c.sp]||{n:''}).n.toLowerCase())}! It\u2019s in your field guide now.</p>`:`<p>${esc(their)} won the match and took your level ${c.lvl} ${esc((byId[c.sp]||{n:''}).n.toLowerCase())}. Win more animals and challenge them again!</p>`;}
-  else h=`<p>${d.state==='declined'?`${esc(their)} said no thanks, so nothing was bet.`:d.state==='cancelled'?'The challenge was cancelled, so nothing was bet.':'Nobody answered in time, so nothing was bet.'}</p>`;
-  $('duBody').innerHTML=h;duShowOv();}
 /* challenges sent to me: checked while I'm near the stage, and right away when a ranger sends one */
 async function duelInbox(now){if(!LB.enabled||LB.isAnon()||DU.id||BAN.on)return;if(!now&&dist(S.pos,STG.p)>STG.range+40)return;
   let l;try{l=await LB.duel('duel_inbox');}catch(e){return;}const v=(l||[]).find(x=>!DU.seen[x.id]);if(!v)return;DU.seen[v.id]=1;
   if(runtime.enc){toast(`${v.a_name} challenged you to a sudden death match. Finish this quiz, then go to the stage.`);}
   DU.inv=v;DU.sel=[];const mine=duMine(),lv={};mine.forEach(id=>lv[id]=S.found[id].lvl||1);$('duTitle').textContent=`Challenge from ${v.a_name}`;sfx('rank');
-  $('duBody').innerHTML=`<p><b>${esc(v.a_name)}</b> challenges you to a sudden death match and bets:</p><div class="duboard">${duSide(v.a_bet,null,-1,v.a_name)}</div>
+  $('duBody').innerHTML=`<p><b>${esc(v.a_name)}</b> challenges you to a sudden death match and bets:</p>${teamRow(v.a_bet.map(c=>({species:c.sp,lvl:c.lvl})),"Their bet",false)}
     <h3>Bet ${v.n} of your animals to accept</h3><p class="muted">The winner takes one animal of their choice from the loser\u2019s bet.</p>${duCards(mine,lv,'dans',[],v.n)}
     <p class="muted" id="duSum2">Pick ${v.n} animal${v.n>1?'s':''}.</p><div class="row"><button class="next" id="duAccept" disabled>Accept and fight</button><button class="ghost" id="duDecline">No thanks</button></div>`;duShowOv();}
 setInterval(()=>duelInbox(false),8000);
 $('duel').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
-  if(b.id==='closeDuel'){$('duel').classList.remove('on');if(DU.id&&DU.d&&DU.d.state==='fighting')toast('Your match goes on. Missing two rounds in a row loses it.');return;}
+  if(b.id==='closeDuel'){$('duel').classList.remove('on');duGone();if(DU.id&&DU.d&&DU.d.state==='fighting')toast('Your match goes on without you. Tap Stage to go back. Missing two rounds in a row loses it.');return;}
   if(b.dataset.dopp){DU.opp={k:b.dataset.dopp,n:(PEERS.markers.get(b.dataset.dopp)||{})._n||'Ranger'};b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));duSum();return;}
   if(b.dataset.dbet){const id=b.dataset.dbet,i=DU.sel.indexOf(id);if(i>=0)DU.sel.splice(i,1);else if(DU.sel.length<3)DU.sel.push(id);else{toast('You can bet up to 3 animals.');return;}b.classList.toggle('sel',DU.sel.includes(id));duSum();return;}
   if(b.dataset.dans){const v=DU.inv,id=b.dataset.dans,i=DU.sel.indexOf(id);if(i>=0)DU.sel.splice(i,1);else if(DU.sel.length<v.n)DU.sel.push(id);else{toast(`Bet exactly ${v.n}.`);return;}b.classList.toggle('sel',DU.sel.includes(id));$('duAccept').disabled=DU.sel.length!==v.n;$('duSum2').textContent=DU.sel.length===v.n?`You bet ${DU.sel.map(x=>byId[x].n).join(', ')}.`:`Pick ${v.n} animal${v.n>1?'s':''}.`;return;}
@@ -1086,9 +1006,9 @@ function evTick(now){
   if(out&&sg){runtime.signs=runtime.signs.filter(s=>s!==sg);sg=null;}
   if(!won&&!out&&!sg&&!(runtime.enc&&runtime.enc.ev===v.id)){const p=evSpot(v,tries);sg={key:'ev-'+v.id+'-'+tries,p,z:zoneAt(p),sp:v.sp,lvl:v.lvl||5,until:end,ev:v.id,seen:false};runtime.signs.push(sg);}
   if(won&&sg)runtime.signs=runtime.signs.filter(s=>s!==sg);
-  if(!EV.shown[v.id]){EV.shown[v.id]=1;sfx('rank');toast(`A level ${v.lvl||5} ${sp.n.toLowerCase()} is on the map for ${v.mins||10} minutes!${v.tries?` You get ${v.tries} tr${v.tries>1?'ies':'y'}.`:''}`);}
+  if(!EV.shown[v.id]){EV.shown[v.id]=1;sfx('rank');toast(`A special ${sp.n.toLowerCase()} is on the map for ${v.mins||10} minutes!${v.tries?` You get ${v.tries} tr${v.tries>1?'ies':'y'}.`:''}`);}
   if(bar){bar.hidden=false;const d=sg?Math.round(dist(sg.p,S.pos)):0;
-    bar.innerHTML=`<b>Level ${v.lvl||5} ${esc(sp.n.toLowerCase())}</b><span>${won?'You caught it!':out?'No tries left':sg?(d<=RANGE?'It\u2019s here, tap it!':`${d} m away`):'Answering\u2026'}</span><span class="evt">${mm}:${String(ss).padStart(2,'0')}</span>`;}
+    bar.innerHTML=`<b>Special ${esc(sp.n.toLowerCase())}</b><span>${won?'You caught it!':out?'No tries left':sg?(d<=RANGE?'It\u2019s here, tap it!':`${d} m away`):'Answering\u2026'}</span><span class="evt">${mm}:${String(ss).padStart(2,'0')}</span>`;}
 }
 function evFlee(e){if(!e||!e.ev)return;S.evTries=S.evTries||{};S.evTries[e.ev]=(S.evTries[e.ev]||0)+1;runtime.signs=runtime.signs.filter(s=>s.ev!==e.ev);save();}
 /* ---------- loop ---------- */
@@ -1111,5 +1031,227 @@ setInterval(()=>{if(runtime.enc||!window.WG_BUILD)return;fetch('version.json?t='
 for(let i=0;i<MAXLIVE;i++)spawn();tick();setInterval(tick,1000);requestAnimationFrame(frame);
 setTimeout(()=>setAvatar(false),0);
 {const sp=$('splash');const go=()=>{if(!sp||sp.classList.contains('gone'))return;sp.classList.add('gone');setTimeout(()=>sp.remove(),700);};if(window.__solid)go();document.addEventListener('wg-solid-ready',()=>setTimeout(go,300),{once:true});setTimeout(go,20000);if(sp)sp.addEventListener('click',go);}
+/* ---------- growing up: every animal starts as a baby (level 1), is young from level 5 and an adult from level 10 ---------- */
+const MAXL=15,AGE=window.WG_AGE,FM=window.WG_FORMS,AGES=['baby','young','adult','champ'],AGEAT={baby:1,young:5,adult:10,champ:15},CH='Champion';
+/* growing costs 500 XP to level 5, 1,200 XP to level 10 and 1,500 XP to level 15, shared evenly over the levels between */
+const GROWS=[[1,5,500],[5,10,1200],[10,15,1500]],legOf=l=>GROWS.find(g=>l<g[1])||GROWS[2],xpNeed=l=>{const g=legOf(l);return g[2]/(g[1]-g[0]);};
+const legXp=(l,x)=>{const g=legOf(l);return [Math.min(g[2],(l-g[0])*xpNeed(l)+(x||0)),g[2]];},fm=n=>n.toLocaleString('en');
+const stepOf=l=>l>=15?'champ':AGE(l),looks=k=>k==='champ'?'adult':k;
+const ageOf=id=>AGE((S.found[id]&&S.found[id].lvl)||1);
+/* the seedlings: real mangroves of this coast. xp = how much an animal grows when one is planted */
+const SEED=[
+ {id:'minyak',n:'Bakau minyak',s:'Rhizophora apiculata',xp:20,f:'The most common mangrove at this wetland.'},
+ {id:'kurap',n:'Bakau kurap',s:'Rhizophora mucronata',xp:30,f:'Its seedling can grow longer than your school ruler!'},
+ {id:'apiapi',n:'Api-api',s:'Avicennia alba',xp:45,f:'Its roots poke out of the mud like pencils, to breathe.'},
+ {id:'perepat',n:'Perepat',s:'Sonneratia alba',xp:60,f:'It has a round green fruit with a star on top.'},
+ {id:'tumu',n:'Tumu',s:'Bruguiera gymnorhiza',xp:90,f:'Its seedling grows under a red, star-shaped cap.'},
+ {id:'mata',n:'Berus mata buaya',s:'Bruguiera hainesii',xp:250,f:'One of the rarest mangroves in the world!',rare:1}];
+const seedBy=Object.fromEntries(SEED.map(s=>[s.id,s]));
+const LEAF=(x,y,r,c,k=1)=>`<path transform="translate(${x} ${y}) rotate(${r}) scale(${k})" d="M0 0C-9-8-10-24 0-34C10-24 9-8 0 0Z" fill="${c}" stroke="#23402a" stroke-width="2.6" stroke-linejoin="round"/><path transform="translate(${x} ${y}) rotate(${r}) scale(${k})" d="M0-3V-26" stroke="#ffffff88" stroke-width="1.8" stroke-linecap="round"/>`;
+const SEEDART={
+ minyak:LEAF(40,34,-34,'#5fb54a')+LEAF(40,34,34,'#7acb5c')+'<path d="M34 34Q40 28 46 34Q48 60 40 88Q32 60 34 34Z" fill="#8fae4a" stroke="#23402a" stroke-width="2.6" stroke-linejoin="round"/><path d="M32 40Q40 30 48 40L46 46Q40 42 34 46Z" fill="#8a5a34" stroke="#23402a" stroke-width="2.4"/><path d="M38 54Q37 68 39 78" stroke="#d6e79a" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+ kurap:LEAF(40,24,-38,'#3f9a48',.8)+LEAF(40,24,38,'#59b455',.8)+'<path d="M33 24Q40 18 47 24Q50 60 41 95Q30 60 33 24Z" fill="#7da04a" stroke="#23402a" stroke-width="2.6" stroke-linejoin="round"/><path d="M31 30Q40 20 49 30L47 37Q40 32 33 37Z" fill="#6d4427" stroke="#23402a" stroke-width="2.4"/>'+[[37,46],[43,52],[38,60],[43,67],[39,74],[42,42],[41,82]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.9" fill="#4c6a2a"/>`).join(''),
+ apiapi:LEAF(38,48,-46,'#8fc98a')+LEAF(42,48,46,'#a8dba0')+'<path d="M40 40C58 42 62 62 40 90C18 62 22 42 40 40Z" fill="#b9cf9a" stroke="#23402a" stroke-width="2.6" stroke-linejoin="round"/><path d="M40 46Q45 62 40 82" stroke="#7f9a68" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M31 54Q29 62 33 70" stroke="#eef6df" stroke-width="3" fill="none" stroke-linecap="round"/>',
+ perepat:LEAF(40,34,-52,'#58b86c',.9)+LEAF(40,34,52,'#74cc84',.9)+'<path d="M40 88V96" stroke="#23402a" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="66" r="22" fill="#8ed06a" stroke="#23402a" stroke-width="2.6"/><path d="M40 30L45 44L60 40L52 53L62 62L47 60L40 72L33 60L18 62L28 53L20 40L35 44Z" fill="#4f9a4c" stroke="#23402a" stroke-width="2.4" stroke-linejoin="round"/><path d="M27 72Q30 80 38 82" stroke="#dcf5c4" stroke-width="3" fill="none" stroke-linecap="round"/>',
+ tumu:LEAF(40,28,-30,'#3f9a48',.8)+LEAF(40,28,30,'#59b455',.8)+'<path d="M32 46H48Q50 72 40 90Q30 72 32 46Z" fill="#6f9a45" stroke="#23402a" stroke-width="2.6" stroke-linejoin="round"/><path d="M40 26L46 38L58 32L53 45L60 54L48 52L40 58L32 52L20 54L27 45L22 32L34 38Z" fill="#e2404a" stroke="#6d1820" stroke-width="2.4" stroke-linejoin="round"/><circle cx="40" cy="44" r="4" fill="#ffb0a6"/><path d="M37 62Q36 72 39 80" stroke="#cfe79a" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+ mata:'<circle cx="40" cy="52" r="37" fill="#fff0a8"/>'+LEAF(40,28,-34,'#2f8f6a',.85)+LEAF(40,28,34,'#4fb58a',.85)+'<path d="M31 46H49Q51 72 40 90Q29 72 31 46Z" fill="#5d8f3f" stroke="#23402a" stroke-width="2.6" stroke-linejoin="round"/><path d="M40 24L46 37L59 30L54 44L62 54L48 52L40 58L32 52L18 54L26 44L21 30L34 37Z" fill="#ffc93f" stroke="#8a5a0a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="40" cy="43" r="4.4" fill="#fff6d0"/><path d="M12 22l2.4 6 6 2.4-6 2.4L12 39l-2.4-6.2-6-2.4 6-2.4ZM68 62l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#ffb31a"/>'};
+const seedPic=id=>`<svg class="sdp" viewBox="0 0 80 100" aria-hidden="true">${SEEDART[id]}</svg>`;
+const bag=()=>S.bag||(S.bag={}),bagN=()=>SEED.reduce((n,s)=>n+(bag()[s.id]||0),0);
+function giveSeed(id,n){S.bt=Date.now();bag()[id]=(bag()[id]||0)+n;save();seedBadge();}
+function seedBadge(){const b=$('seedN');if(!b)return;const r=TASKS.filter(t=>taskReady(t)).length+(bonusReady()?1:0);b.textContent=r?'!':bagN();b.classList.toggle('hot',!!r);b.hidden=!r&&!bagN();}
+/* ---------- daily tasks ---------- */
+const TASKS=[
+ {id:'win',n:'Meet an animal and pass its quiz',goal:1,give:['minyak',3]},
+ {id:'right',n:'Answer 8 questions right',goal:8,give:['kurap',2]},
+ {id:'walk',n:'Walk 300 metres on the boardwalk',goal:300,give:['apiapi',2],u:' m'},
+ {id:'huts',n:'Visit 2 huts on the boardwalk',goal:2,give:['perepat',2]},
+ {id:'battle',n:'Win a match at Bakau Stage',goal:1,give:['tumu',1]},
+ {id:'plant',n:'Plant 3 seedlings for your animals',goal:3,give:['kurap',2]}];
+const kkDay=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+function day(){if(!S.tk||S.tk.d!==kkDay())S.tk={d:kkDay(),n:{},got:{},w:0,h:[],won:0};return S.tk;}
+function taskN(t){const k=day();return Math.min(t.goal,t.id==='walk'?Math.round(k.w||0):t.id==='huts'?k.h.length:k.n[t.id]||0);}
+const taskReady=t=>taskN(t)>=t.goal&&!day().got[t.id],bonusReady=()=>TASKS.every(t=>day().got[t.id])&&!day().got.all;
+function did(id,n=1){const t=TASKS.find(x=>x.id===id);if(!t)return false;const was=taskReady(t);day().n[id]=(day().n[id]||0)+n;save();seedBadge();return !was&&taskReady(t);}
+let walkSeen=null;/* only steps taken now count, not old ones arriving from the cloud save */
+setInterval(()=>{const k=day();{const w=S.walked||0,d=walkSeen==null?0:w-walkSeen;walkSeen=w;if(d>0&&d<60)k.w=(k.w||0)+d;}for(const h of HUTS)if(!k.h.includes(h.id)&&dist(S.pos,h.p)<=HUTR+3){k.h.push(h.id);save();if(k.h.length===2)toast('Task done! Open Seedlings to collect your reward.');}
+  const w=TASKS.find(t=>t.id==='walk');if(taskReady(w)&&!k.wt){k.wt=1;save();toast('Task done! You walked 300 metres. Open Seedlings to collect.');}seedBadge();},1500);
+/* joins today's tasks and the seedling bag from two phones */
+function mergeGrow(c){if(c.bag&&(c.bt||0)>(S.bt||0)){S.bag={...c.bag};S.bt=c.bt;}const a=c.tk,b=day();if(a&&a.d===b.d){for(const i in a.n||{})b.n[i]=Math.max(b.n[i]||0,a.n[i]);b.got={...a.got,...b.got};b.h=[...new Set([...(b.h||[]),...(a.h||[])])];b.won=Math.max(b.won||0,a.won||0);b.w=Math.max(b.w||0,a.w||0);}seedBadge();}
+function openNursery(){$('nursery').classList.add('on');nursery();$('closeNursery').focus();}
+function exList(){const L=Object.keys(S.found).filter(id=>byId[id]&&S.found[id].ex>0);
+  return L.length?`<div class="tasks">${L.map(id=>{const f=S.found[id],s=seedBy[exSeed(id)];return `<div class="task ok"><span class="exp">${WG_PIC(id,1)}<i>×${f.ex}</i></span><div><b>${byId[id].n}</b><span>1 extra = 1 ${s.n} seedling (+${s.xp} XP)</span></div><span class="exbt"><button class="next" data-ex="${id}">Trade 1</button>${f.ex>1?`<button class="next" data-ex="${id}" data-all="1">Trade all ${f.ex}</button>`:''}</span></div>`;}).join('')}</div>`:'<p class="muted">Win an animal you already have and you get an extra. Then trade it here for a seedling.</p>';}
+function nursery(){const total=bagN();
+  $('nurBody').innerHTML=`<p class="muted">Finish tasks to earn mangrove seedlings. Plant one for an animal and it gains XP, because new mangroves give it a home and food.</p>
+  <h3 class="gh">Today’s tasks</h3><div class="tasks">${TASKS.map(t=>{const n=taskN(t),got=day().got[t.id],ok=n>=t.goal,s=seedBy[t.give[0]];return `<div class="task${got?' got':ok?' ok':''}"><span class="tkp">${seedPic(s.id)}<i>×${t.give[1]}</i></span><div><b>${t.n}</b><div class="bar"><i style="width:${n/t.goal*100}%"></i></div><span>${got?'Collected. Come back tomorrow!':`${n} of ${t.goal}${t.u||''}`}</span></div>${ok&&!got?`<button class="next" data-take="${t.id}">Collect</button>`:''}</div>`;}).join('')}
+  <div class="task big${day().got.all?' got':bonusReady()?' ok':''}"><span class="tkp">${seedPic('mata')}<i>×1</i></span><div><b>Finish all 6 tasks</b><div class="bar"><i style="width:${TASKS.filter(t=>day().got[t.id]).length/6*100}%"></i></div><span>${day().got.all?'Collected. Amazing work today!':`${TASKS.filter(t=>day().got[t.id]).length} of 6 collected. A super rare seedling!`}</span></div>${bonusReady()?'<button class="next" data-take="all">Collect</button>':''}</div></div>
+  <h3 class="gh">Extra animals</h3>${exList()}
+  <h3 class="gh">My seedlings: ${total}</h3><div class="seeds">${SEED.map(s=>`<div class="sd${bag()[s.id]?'':' none'}${s.rare?' rare':''}">${seedPic(s.id)}<em>+${s.xp} XP</em><b>${s.n}</b><i>${s.s}</i><p>${s.f}</p><span>You have ${bag()[s.id]||0}</span></div>`).join('')}</div>
+  <button class="next" id="nurGo" style="width:100%;margin-top:14px" ${total&&Object.keys(S.found).length?'':'disabled'}>Choose an animal to grow</button>`;}
+$('openNursery').addEventListener('click',openNursery);$('closeNursery').addEventListener('click',()=>$('nursery').classList.remove('on'));
+$('nurBody').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.ex){tradeExtra(b.dataset.ex,b.dataset.all);nursery();return;}if(b.id==='nurGo'){$('nursery').classList.remove('on');openGuide();return;}
+  const id=b.dataset.take;if(!id)return;const k=day(),t=id==='all'?{give:['mata',1]}:TASKS.find(x=>x.id===id);if(id==='all'?!bonusReady():!taskReady(t))return;k.got[id]=1;giveSeed(...t.give);sfx('coin');toast(`You got ${t.give[1]} ${seedBy[t.give[0]].n} seedling${t.give[1]>1?'s':''}!`);nursery();});
+/* winning an animal you already have gives an extra one. Extras are traded for seedlings: rarer animals give better ones */
+const exSeed=id=>({Rare:'tumu',Uncommon:'apiapi'})[byId[id].tier]||'minyak';
+function quizWin(e,had){did('win');const f=S.found[e.sp.id];if(had){f.ex=(f.ex||0)+1;f.u=Date.now();save();}return had?seedBy[exSeed(e.sp.id)]:null;}
+function tradeExtra(id,all){const f=S.found[id],n=all?f&&f.ex||0:1;if(!f||!(f.ex>=n)||!n)return false;f.ex-=n;f.u=Date.now();const s=seedBy[exSeed(id)];giveSeed(s.id,n);sfx('coin');toast(`You traded ${n} extra ${byId[id].n.toLowerCase()} for ${n} ${s.n} seedling${n>1?'s':''}!`);return true;}
+document.addEventListener('click',ev=>{const b=ev.target.closest('#qTrade');if(b&&tradeExtra(b.dataset.id)){const s=seedBy[exSeed(b.dataset.id)];b.outerHTML=`<span class="gotseed">${seedPic(s.id)}<b>+1 ${s.n} seedling</b></span>`;}});
+/* ---------- planting, on the animal's own page ---------- */
+const ageName=(id,a)=>a==='champ'?CH:FM[id].f[a].tag;
+function growBox(id){const box=$('growbox');if(!box)return;const f=S.found[id],l=f.lvl||1,a=AGE(l),F=FM[id].f[a],nx=a==='baby'?'young':a==='young'?'adult':l<MAXL?'champ':null,full=l>=MAXL,[xp,need]=full?[1,1]:legXp(l,f.xp),st=stepOf(l),ex=f.ex||0,tr=seedBy[exSeed(id)];
+  box.innerHTML=`<div class="ages">${AGES.map((k,i)=>{const on=l>=AGEAT[k];return `<div class="age${on?'':' lock'}${k===st?' now':''}${k==='champ'?' champ':''}"><img src="${WG_IMG(`art/${id}-${looks(k)}.webp`)}" alt="${on?ageName(id,k):'Not grown yet'}"><b>${ageName(id,k)}</b><span>${on?(k===st?'Now':'Grown'):'Level '+AGEAT[k]}</span></div>`;}).join('<svg class="arw" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div>
+  <p class="gtxt">${F.t}</p><div class="glv"><b>Level ${l}</b><div class="bar"><i id="xpBar" style="width:${xp/need*100}%"></i></div><span>${full?'Fully grown!':`${fm(xp)} / ${fm(need)} XP`}</span></div>
+  <p class="gnext">${full?'A Champion! It has reached the highest level.':`Grows into ${nx==='young'?'its next age':nx==='adult'?'an adult':'a golden Champion'} at level ${AGEAT[nx]}.`} ${id==='bruguiera'?'':`Power: <b>${F.p}</b>.`}</p>
+  ${ex?`<div class="exbox"><span class="tkp">${seedPic(tr.id)}<i>×1</i></span><div><b>You have ${ex} extra</b><span>Trade 1 for a ${tr.n} seedling (+${tr.xp} XP).</span></div><button class="next" data-extra="${id}">Trade</button></div>`:''}
+  ${full?'':bagN()?`<h3>Plant a seedling</h3><div class="plant">${SEED.map(s=>{const n=bag()[s.id]||0;return `<button data-plant="${s.id}" ${n?'':'disabled'} aria-label="Plant ${s.n}, plus ${s.xp} XP. You have ${n}.">${seedPic(s.id)}<b>+${s.xp}</b><span>${s.n}</span><i>${n}</i></button>`;}).join('')}</div>`:'<button class="next" id="needSeeds" style="width:100%">Do tasks to get seedlings</button>'}`;box.dataset.id=id;}
+let planting=false;
+async function plant(id,sid){const f=S.found[id],s=seedBy[sid];if(planting||!f||!(bag()[sid]>0)||(f.lvl||1)>=MAXL)return;planting=true;const l0=f.lvl||1,a0=stepOf(l0);
+  bag()[sid]--;S.bt=f.u=Date.now();f.lvl=l0;f.xp=(f.xp||0)+s.xp;while(f.lvl<MAXL&&f.xp>=xpNeed(f.lvl)){f.xp-=xpNeed(f.lvl);f.lvl++;}if(f.lvl>=MAXL)f.xp=0;did('plant');save();syncScore();
+  const a1=stepOf(f.lvl);sfx('coin');{const c=$('ncard').querySelector('.k-wrap');if(c){c.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});c.insertAdjacentHTML('beforeend',`<div class="sprout">${seedPic(sid)}<b>+${s.xp} XP</b></div>`);const n=c.lastElementChild;setTimeout(()=>n.remove(),1700);}}
+  if(window.WGNEW)WGNEW.mood('happy');growBox(id);
+  if(a1!==a0){await new Promise(r=>setTimeout(r,1300));await growScene(id,a0,a1);showDetail(id);gridCard(id);}
+  else if(f.lvl>l0){await new Promise(r=>setTimeout(r,1250));sfx('rank');toast(`Level up! Your ${byId[id].n.toLowerCase()} is now level ${f.lvl}.`);if($('detail').querySelector('#growbox')?.dataset.id===id)showDetail(id);gridCard(id);}
+  planting=false;}
+function gridCard(id){const b=$('glist').querySelector(`[data-sp="${id}"]`);if(!b)return;const f=S.found[id];b.querySelector('.cart').innerHTML=WG_PIC(id,f.lvl)+`<span class="lvpip">Lv ${f.lvl}</span>`;}
+$('detail').addEventListener('click',ev=>{const t=ev.target.closest('[data-extra]');if(t){tradeExtra(t.dataset.extra);growBox(t.dataset.extra);return;}const b=ev.target.closest('[data-plant]');if(b){plant($('growbox').dataset.id,b.dataset.plant);return;}if(ev.target.id==='needSeeds'){$('guide').classList.remove('on');openNursery();}});
+/* the big moment: the animal changes into its next age */
+function growScene(id,from,to){return new Promise(res=>{const g=$('growup'),F=to==='champ'?{t:'Bigger, stronger and glowing with gold. You raised it all the way from a baby!',p:FM[id].f.adult.p}:FM[id].f[to],nk=nickOf(id);g.innerHTML=`<div class="gu"><div class="gu-3d"></div><div class="gu-fl"></div><h2>${nk?esc(nk):'Your '+byId[id].n.toLowerCase()} is growing!</h2><div class="gu-end" hidden><h2></h2><p>${F.t}</p>${id==='bruguiera'?'':`<p class="gu-pw">${to==='champ'?'Its power is at its strongest':'New power'}: <b>${F.p}</b></p>`}<button class="next">Wow!</button></div></div>`;g.classList.add('on');
+    const h=g.querySelector('h2'),end=g.querySelector('.gu-end');end.querySelector('h2').textContent=to==='champ'?'A Champion!':to==='adult'?'All grown up!':'It grew up!';let shown=false;const show=()=>{if(shown)return;shown=true;h.hidden=true;end.hidden=false;sfx('win');end.querySelector('button').focus();},bye=()=>{g.classList.remove('on');g.innerHTML='';res();};end.querySelector('button').onclick=bye;sfx('rank');
+    if(window.WGNEW)WGNEW.grow(g.querySelector('.gu-3d'),id,from,to,timeNow(),{flash(){const e=g.querySelector('.gu-fl');e&&e.animate([{opacity:.75},{opacity:0}],{duration:650,easing:'ease-out'});},end:show}).catch(show);setTimeout(show,9000);});}
+/* ---------- Bakau Stage: 1 v 1 friendly matches, 3 v 3 friendly matches, and 3 v 3 to take the stage ---------- */
+const WARDEN='Wetland Warden';
+async function openStage(){if(!onSite())return;BT.off&&BT.off();
+  const d=dist(S.pos,STG.p);
+  if(d>STG.range){toast(`${STG.name} is about ${Math.round(d)} m away, at ${STG.where}. Walk there to take part.`);if(ADMIN.on)walkTo(STG.p);return;}
+  $('arena').classList.add('on');$('aTitle').textContent=STG.name;$('stageBody').innerHTML='<p class="muted">Checking who holds the stage...</p>';
+  const h=await loadHolder();stage.holder=h;stage.pick=[];stage.mode=null;refreshStageLabel(h);
+  const mine=isMine(h),own=stageOwn(),hf=heldFor(h),tm=teamOf(h),tired=Date.now()<stage.cool;
+  $('stageBody').innerHTML=`<div class="stagebig" id="bkbox">${stageScene(h,false)}</div>
+  <div class="modes"><button data-mode="1" ${own.length?'':'disabled'}><b>1 v 1</b><span>Friendly match</span><small>1 animal against 1</small></button><button data-mode="3" ${own.length>=3?'':'disabled'}><b>3 v 3</b><span>Team match</span><small>${own.length>=3?'3 animals against 3':`Win ${3-own.length} more animal${own.length===2?'':'s'} first`}</small></button>
+  <button data-mode="take" class="crown" ${own.length>=3&&!(tired&&!mine)?'':'disabled'}><b>\u{1F451} ${mine?'My defenders':'Take the stage'}</b><span>${mine?'You hold the stage! Tap to change your 3 defenders.':tired?`Your animals are resting for ${Math.ceil((stage.cool-Date.now())/1000)} seconds`:`3 v 3 against ${esc(h.holder_name||WARDEN)}`}</span></button></div>
+  ${own.length?'':'<p>Win your first animal by passing its quiz, then come back to play.</p>'}
+  ${teamRow(tm,`Holding the stage: ${h.holder_name||WARDEN}`+(hf?` (for ${hf})`:''),mine)}
+  <div class="rules"><b>Who beats who?</b> ${typeTag('archerfish')} beats ${typeTag('fiddler')}, ${typeTag('fiddler')} beats ${typeTag('kite')}, and ${typeTag('kite')} beats ${typeTag('archerfish')}. The stronger side gives 30% more and takes 20% less.</div>
+  ${LB.enabled||window.WG_PV?`<div class="sec duelsec"><h3>Player against player</h3><p class="muted">Sudden death! Challenge another ranger at the stage. You each bet the same number of animals, 1 to 3, and the winner takes one animal of their choice from the loser\u2019s bet.</p><button class="next" id="duStart">${DU.id?'Back to your match':'Challenge a player'}</button></div>`:''}`;
+  $('arena').scrollTop=0;$('closeArena').focus();const go=()=>{if($('bkbox'))WGNEW.arena($('bkbox'),h.holder_name,tm,timeNow(),tm.map(x=>petName(x.name)||(mine?nickOf(x.species):'')||byId[x.species].n));};if(window.WGNEW)go();else document.addEventListener('wg-new',go,{once:true});}
+const stageOwn=()=>Object.keys(S.found).filter(id=>W.STATS[id]&&byId[id]);
+const pow=(id,l)=>{const s=W.statFor(id,l);return s.atk+s.def+s.hp*.6;};
+/* rivals for friendly matches: like your own animals, a bit weaker or a bit stronger */
+function rival(l,skip){const ids=SP.filter(s=>W.STATS[s.id]&&!skip.includes(s.id)).map(s=>s.id),id=ids[Math.floor(Math.random()*ids.length)];return {species:id,lvl:Math.max(1,Math.min(MAXL,l))};}
+function pickMode(mode){stage.mode=mode;stage.pick=[];const n=mode==='1'?1:3,mine=isMine(stage.holder),take=mode==='take',own=stageOwn().sort((a,b)=>pow(b,S.found[b].lvl||1)-pow(a,S.found[a].lvl||1));
+  $('aTitle').textContent=mode==='1'?'1 v 1 match':take?(mine?'My 3 defenders':'Take the stage'):'3 v 3 match';
+  const top=own.slice(0,n).reduce((s,id)=>s+(S.found[id].lvl||1),0)/n;stage.hard=stage.hard||0;
+  $('stageBody').innerHTML=`<button class="ghost bkb" id="stageDone">Back</button>
+  ${take?'':`<div class="hard" role="group" aria-label="How strong is the other team?">${[['Easy',seedBy.minyak],['Fair',seedBy.kurap],['Brave',seedBy.apiapi]].map(([k,s],i)=>`<button data-hard="${i}" aria-pressed="${stage.hard===i}"><b>${k}</b><span>${seedPic(mode==='3'?SEED[i+1].id:s.id)}×1</span></button>`).join('')}</div>`}
+  <h3 class="gh">${n===1?'Pick your animal':mine&&take?'Choose your 3 defenders':'Pick your team of 3'}</h3>
+  <div class="pick" id="pickGrid">${own.map(id=>{const lv=S.found[id].lvl||1,st=W.statFor(id,lv);return `<button class="pk ${tierC(byId[id])}" data-pk="${id}" style="--p:${WG_PLATE[id]}"><span class="ord" hidden></span><span class="pkart">${WG_PIC(id,lv)}</span><b class="pkn">${nickOf(id)?esc(nickOf(id)):byId[id].n}</b><span class="pks">${lv>=15?CH:FM[id].f[AGE(lv)].tag}</span><span class="pkl">Lv ${lv} ${typeTag(id)}</span>${statBox(st)}</button>`;}).join('')}</div>
+  <div class="gobar"><button class="next" id="goTeam" disabled>${take&&mine?'Place my defenders':'Start'}</button></div>`;$('arena').scrollTop=0;}
+function togglePick(id){const n=stage.mode==='1'?1:3,i=stage.pick.indexOf(id);if(i>=0)stage.pick.splice(i,1);else if(n===1)stage.pick=[id];else if(stage.pick.length<n)stage.pick.push(id);
+  document.querySelectorAll('[data-pk]').forEach(b=>{const k=stage.pick.indexOf(b.dataset.pk),o=b.querySelector('.ord');b.classList.toggle('sel',k>=0);o.hidden=k<0;o.textContent=k+1;});const g=$('goTeam');if(g)g.disabled=stage.pick.length!==n;}
+$('stageBody').addEventListener('click',ev=>{const m=ev.target.closest('[data-mode]');if(m){pickMode(m.dataset.mode);return;}const h=ev.target.closest('[data-hard]');if(h){stage.hard=+h.dataset.hard;document.querySelectorAll('[data-hard]').forEach(b=>b.setAttribute('aria-pressed',b===h));}});
+function goTeam(){const h=stage.holder,take=stage.mode==='take',n=stage.mode==='1'?1:3;if(stage.pick.length!==n)return;
+  if(take&&isMine(h)){claim(stage.pick.slice()).then(ok=>{if(ok){toast('Your 3 defenders are on the stage.');openStage();}else toast("Couldn't place your defenders: "+stage.why);});return;}
+  const me=stage.pick.map(id=>({species:id,lvl:S.found[id].lvl||1,name:nickOf(id)})),skip=stage.pick.slice(),dl=[-1,0,2][stage.hard||0];
+  const foe=take?teamOf(h):me.map(x=>{const r=rival(x.lvl+dl,skip);skip.push(r.species);return r;});
+  const id=stage.pick.slice(),hard=stage.hard||0;startBattle({me,foe,foeName:take?h.holder_name||WARDEN:WARDEN,take,hard,ids:id});}
+/* ---------- the match itself ---------- */
+const BT={off:null};
+const vsAdv=(a,b)=>{const t={water:'mud',mud:'air',air:'water'};return t[TYPE[a]]===TYPE[b]?1:t[TYPE[b]]===TYPE[a]?-1:0;};
+function dmgOf(a,b,kind){const ad=vsAdv(a.id,b.id),m=ad>0?1.3:ad<0?.85:1,t=ad>0?1:ad<0?1.2:1,g=kind==='power'?1.75:1;return Math.round(Math.max(b.st.hp*(kind==='power'?.16:.09),(a.st.atk*m-b.st.def*.42)*g*(.88+Math.random()*.24)/3.4*t)*(b.guard?.45:1));}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function startBattle(o){const mode=o.me.length,mk=x=>{const st=W.statFor(x.species,x.lvl);return {id:x.species,lvl:x.lvl,name:petName(x.name),st,e:st.hp,c:1,guard:false};},T=[o.me.map(mk),o.foe.slice(0,mode).map(mk)];let dead=false,pick=null,aim=0,fast=1;
+  const nm=u=>u.name?esc(u.name):FM[u.id].f[AGE(u.lvl)].n,sh=u=>u.name?esc(u.name):byId[u.id].n,tg=u=>u.name?esc(u.name):mode===3?FM[u.id].s:byId[u.id].n;
+  $('aTitle').textContent=o.take?'Take the stage':mode===1?'1 v 1 match':'3 v 3 match';
+  $('stageBody').innerHTML=`<div class="bt m${mode}"><div class="bt-box" id="btBox"><div class="bt-sky"></div><div class="bt-3d"></div><div class="bt-dim"></div>${T.map((S2,s)=>S2.map((u,i)=>`<div class="bt-tag s${s}" data-u="${s}${i}" hidden><b>${tg(u)}</b><em>Lv ${u.lvl}</em><div class="hpb"><i style="width:100%"></i></div></div>`).join('')).join('')}<div class="bt-say" aria-hidden="true"></div><p class="bt-wait">Getting the stage ready…</p></div>
+  <p class="bt-msg" id="btMsg" role="status">${mode===1?'':'Tap an animal on the other team to choose who to hit. '}Get ready!</p><div class="bt-moves" id="btMoves"></div><button class="ghost" id="btQuit">Leave the match</button></div>`;$('arena').scrollTop=0;
+  const Q=s=>$('stageBody').querySelector(s),tagEl=(s,i)=>Q(`[data-u="${s}${i}"]`),msg=t=>{const e=$('btMsg');if(e)e.innerHTML=t;},alive=s=>T[s].map((u,i)=>u.e>0?i:-1).filter(i=>i>=0);
+  let C=null;const stop=()=>{dead=true;BT.off=null;if(pick)pick(null);};BT.off=stop;$('btQuit').onclick=()=>openStage();
+  const hp=(s,i)=>{const u=T[s][i],e=tagEl(s,i);if(!e)return;const p=Math.max(0,u.e/u.st.hp*100),b=e.querySelector('.hpb i');b.style.width=p+'%';b.className=p<30?'lo':p<60?'mi':'';e.classList.toggle('out',u.e<=0);if(u.e<=0)e.querySelector('em').textContent='Resting';};
+  try{C=await WGNEW.battle(Q('.bt-box'),{mode,time:timeNow(),me:T[0],foe:T[1]});}catch(e){console.error('The match could not start',e);if(!dead){msg('The match could not start. Please try again.');}return;}
+  if(dead)return;Q('.bt-wait')?.remove();
+  C.onplace=()=>{const P=C.spots();P.forEach((S2,s)=>S2.forEach((p,i)=>{const e=tagEl(s,i);if(!e)return;e.hidden=false;e.style.left=Math.max(mode===3?16:22,Math.min(mode===3?84:78,p[0]))+'%';e.style.top=Math.max(11,p[1])+'%';}));};
+  C.onhit=(s,i,d,ad,big)=>{const e=tagEl(s,i);if(!e)return;hp(s,i);const n=document.createElement('span');n.className='bt-num'+(big?' big':'');n.textContent='−'+d;n.style.left=e.style.left;n.style.top=`calc(${e.style.top} + 34px)`;Q('.bt-box').append(n);setTimeout(()=>n.remove(),1000);sfx(big?'power':'bonk');};
+  C.onsay=(s,t)=>{const e=Q('.bt-say');if(!e)return;e.textContent=t+'!';e.className='bt-say s'+s;void e.offsetWidth;e.classList.add('on');sfx('charge');};C.ondim=v=>{const e=Q('.bt-dim');if(e)e.style.opacity=v;};
+  C.ontap=(s,i)=>{if(s===1&&pick&&T[1][i].e>0&&mode===3){aim=i;C.turn(0,cur,aim);hint();}};
+  let cur=0;const hint=()=>{const a=T[0][cur],b=T[1][aim],ad=vsAdv(a.id,b.id);msg(`<b>${nm(a)}</b>, your turn!${mode===3?` You will hit ${sh(b)}.`:''} ${ad>0?`<span class="good">${TN2[TYPE[a.id]]} beats ${TN2[TYPE[b.id]].toLowerCase()}. Great match!</span>`:ad<0?`<span class="bad">${TN2[TYPE[b.id]]} beats ${TN2[TYPE[a.id]].toLowerCase()}. Be careful!</span>`:''}`);};
+  const buttons=u=>{const e=$('btMoves');if(!e)return;const F=u&&FM[u.id].f[AGE(u.lvl)];e.innerHTML=[['quick','Quick hit','Always ready'],['power',F?F.p:'Power',u?`<span class="chg" aria-label="${u.c} of 3 power">${[0,1,2].map(i=>`<i class="${i<u.c?'on':''}"></i>`).join('')}</span>`:''],['guard','Hold firm','Take less, charge up']].map(([k,n,s])=>`<button data-k="${k}" ${!u||(k==='power'&&u.c<3)?'disabled':''}${k==='power'&&u&&u.c>=3?' class="hot"':''}><b>${n}</b><small>${s}</small></button>`).join('');};
+  buttons(null);$('btMoves').onclick=ev=>{const b=ev.target.closest('button');if(b&&!b.disabled&&pick){sfx('tap');const p=pick;pick=null;p(b.dataset.k);}};
+  await C.intro();if(dead)return;
+  const turnOf=[0,0];const next=s=>{for(let k=0;k<mode;k++){const i=(turnOf[s]+k)%mode;if(T[s][i].e>0){turnOf[s]=(i+1)%mode;return i;}}return -1;};
+  const doMove=async(s,i,ti,kind)=>{const u=T[s][i],v=T[1-s][ti];u.guard=false;const ad=vsAdv(u.id,v.id);let d=0,ko=false;
+    if(kind==='guard'){u.guard=true;u.c=Math.min(3,u.c+2);msg(`<b>${nm(u)}</b> holds firm and charges up.`);}
+    else{d=dmgOf(u,v,kind);v.e=Math.max(0,v.e-d);ko=v.e<=0;u.c=kind==='power'?0:Math.min(3,u.c+1);msg(`<b>${nm(u)}</b> uses ${kind==='power'?`<b>${FM[u.id].f[AGE(u.lvl)].p}</b>`:'a quick hit'}!${v.guard?` ${nm(v)} is holding firm.`:''}`);}
+    await C.act({s,i,ti,kind,dmg:d,adv:ad,ko});if(dead)return;if(ko){sfx('wrong');msg(`${s?'Your':'Their'} <b>${nm(v)}</b> is tired and sits down for a nap.`);await wait(700);}};
+  for(let r=0;r<200&&!dead;r++){
+    cur=next(0);if(T[1][aim].e<=0||mode===1)aim=alive(1).sort((x,y)=>vsAdv(T[0][cur].id,T[1][y].id)-vsAdv(T[0][cur].id,T[1][x].id))[0];
+    C.turn(0,cur,aim);buttons(T[0][cur]);hint();const k=await new Promise(res=>pick=res);if(dead||!k)return;buttons(null);await doMove(0,cur,aim,k);if(dead)return;if(!alive(1).length)break;
+    const f=next(1),u=T[1][f],to=alive(0),ti=to[Math.floor(Math.random()*to.length)];C.turn(1,f,ti);await wait(380);if(dead)return;
+    await doMove(1,f,ti,u.c>=3&&Math.random()<.8?'power':u.c<3&&u.e<u.st.hp*.6&&Math.random()<.22?'guard':'quick');if(dead)return;if(!alive(0).length)break;}
+  const win=alive(1).length===0;BT.off=stop;$('btQuit')?.remove();$('btMoves').innerHTML='';sfx(win?'win':'wrong');msg(win?'<b>You win!</b>':'<b>Good try!</b> Your team needs a rest.');await C.cheer(win?0:1);if(dead)return;BT.off=null;
+  if(win)did('battle');let prize=null;const k=day();
+  if(win&&!o.take&&k.won<5){k.won++;prize=SEED[Math.min(4,o.hard+(mode===3?1:0))];giveSeed(prize.id,1);}
+  if(win&&o.take){stage.b={me:T[0],foe:T[1],foeName:o.foeName};giveSeed('tumu',1);takeStage(o,T);return;}
+  if(!win&&o.take)stage.cool=Date.now()+30000;
+  $('stageBody').insertAdjacentHTML('beforeend',`<div class="btend ${win?'w':'l'}">${prize?`<span class="prz">${seedPic(prize.id)}</span>`:''}<h2>${win?'You win!':'Good try!'}</h2><p>${win?(prize?`You earned a ${prize.n} seedling (+${prize.xp} XP).`:'You already earned your 5 match seedlings today. Well played!'):o.take?`${esc(o.foeName)} keeps the stage. Rest for 30 seconds, then try again.`:'Plant seedlings to make your animals stronger, then try again.'}</p><div><button class="next" id="btAgain">${win?'Play again':'Try again'}</button><button class="ghost" id="stageDone">Back to the stage</button></div></div>`);$('btMsg')?.remove();
+  $('btAgain').onclick=()=>{if(o.take){openStage();return;}stage.mode=String(mode);stage.hard=o.hard;stage.pick=o.ids.slice();goTeam();};$('stageBody').querySelector('.btend').scrollIntoView({block:'nearest'});$('btAgain').focus();}
+function takeStage(o,T){claim(o.ids).then(ok=>{if(!ok){$('stageBody').innerHTML=`<p><b>You won!</b> But the stage couldn't be taken: ${esc(stage.why||'unknown problem')}.</p><button class="next" id="stageDone">Back to the stage</button>`;return;}
+  const before=BADGES.filter(b=>W.badgeEarned(b,S)).map(b=>b.id);S.stageWins=(S.stageWins||0)+1;save();syncScore();const nb=BADGES.filter(b=>W.badgeEarned(b,S)&&!before.includes(b.id));
+  $('stageBody').innerHTML=`<div class="win"><svg class="trophy" viewBox="0 0 120 120"><path d="M30 20h60v20c0 22-14 36-30 36S30 62 30 40Z" fill="#f2b93b"/><path d="M30 26H14c0 18 8 26 18 28M90 26h16c0 18-8 26-18 28" fill="none" stroke="#f2b93b" stroke-width="6"/><rect x="52" y="76" width="16" height="16" fill="#c9861a"/><rect x="36" y="92" width="48" height="12" rx="3" fill="#0f4a3c"/><path d="M60 32l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="#fff3c4"/></svg>
+  <h2>You hold ${STG.name}!</h2><p>${T[0].map(x=>called(x.id,x.name)).join(', ')} beat ${esc(o.foeName)}\u2019s team. They guard the stage now.</p><p class="bonus">+150 points on the leaderboard and a Tumu seedling${nb.length?' · New badge: '+nb.map(b=>b.n).join(', '):''}</p><button class="next" id="stageDone">Back to the stage</button></div>`;$('arena').scrollTop=0;});}
+{const x=$('closeArena');x.addEventListener('click',()=>{BT.off&&BT.off();});addEventListener('keydown',ev=>{if(ev.key==='Escape'){BT.off&&BT.off();$('nursery').classList.remove('on');}});}
+seedBadge();
+/* ---------- player against player, on the 3D stage. Supabase works out every round; this only shows what happened ---------- */
+const DV={id:null,C:null,shown:0,busy:false,ended:false,t:0};
+function duGone(){clearInterval(DV.t);DV.id=null;DV.C=null;DV.busy=false;DV.ended=false;if($('duBox'))$('duBody').innerHTML='';}
+const duNm=c=>FM[c.sp].f[AGE(c.lvl)].n;
+function duelShow(){const d=DU.d;if(!d){if(DU.id)duShowOv();return;}const me=DU.me,them=me==='a'?'b':'a',their=esc(d[them+'_name']);$('duTitle').textContent=`${d.a_name} vs ${d.b_name}`;
+  if(['fighting','pick','done'].includes(d.state)&&d.b_bet){duShowOv();if(DV.id!==d.id||!$('duBox'))duBuild(d,me,them);else duPump();return;}
+  duGone();$('duBody').innerHTML=d.state==='invited'?`<p>Waiting for <b>${their}</b> to answer your challenge\u2026</p><button class="ghost" id="duCancel">Cancel the challenge</button>`:`<p>${d.state==='declined'?`${their} said no thanks, so nothing was bet.`:d.state==='cancelled'?'The challenge was cancelled, so nothing was bet.':'Nobody answered in time, so nothing was bet.'}</p>`;duShowOv();}
+async function duBuild(d,me,them){duGone();DV.id=d.id;DV.shown=(d.log||[]).length;DV.busy=true;const my=[d[me+'_bet'],d[them+'_bet']],n=d.n,run=DV.run=(DV.run||0)+1;
+  DV.T=my.map(b=>b.map(c=>({id:c.sp,lvl:c.lvl,max:W.statFor(c.sp,c.lvl).hp,e:0})));
+  $('duBody').innerHTML=`<div class="bt m${n>1?3:1}"><div class="bt-box" id="duBox"><div class="bt-sky"></div><div class="bt-3d"></div><div class="bt-dim"></div>${DV.T.map((L,s)=>L.map((u,i)=>`<div class="bt-tag s${s}" data-u="${s}${i}" hidden><b>${n>1?FM[u.id].s:byId[u.id].n}</b><em>Lv ${u.lvl}</em><div class="hpb"><i></i></div></div>`).join('')).join('')}<div class="bt-say" aria-hidden="true"></div><p class="bt-wait">Getting the stage ready…</p></div>
+  <div class="dutime" id="duTime" hidden><i></i><b></b></div><p class="bt-msg" id="duMsg" role="status">${esc(d[me+'_name'])} against ${esc(d[them+'_name'])}. Get ready!</p><div id="duAct"></div></div>`;
+  const Q=s=>$('duBody').querySelector(s),tag=(s,i)=>Q(`[data-u="${s}${i}"]`);
+  DV.hp=(s,i)=>{const u=DV.T[s][i],e=tag(s,i);if(!e)return;const p=Math.max(0,u.e/u.max*100),b=e.querySelector('.hpb i');b.style.width=p+'%';b.className=p<30?'lo':p<60?'mi':'';e.classList.toggle('out',u.e<=0);e.querySelector('em').textContent=u.e<=0?'Resting':'Lv '+u.lvl;};
+  DV.sync=()=>{const x=DU.d;[x[me+'_hp'],x[them+'_hp']].forEach((h,s)=>(h||[]).forEach((v,i)=>{DV.T[s][i].e=v|0;DV.hp(s,i);if((v|0)<=0)DV.C&&DV.C.rest(s,i);}));};
+  let C;try{C=await WGNEW.battle(Q('.bt-box'),{mode:n,time:timeNow(),me:DV.T[0],foe:DV.T[1]});}catch(e){console.error('The match could not be shown',e);if(DV.run===run){DV.busy=false;DV.C=null;duPump();}return;}
+  if(DV.run!==run||DV.id!==d.id)return;DV.C=C;C.speed=1.35;Q('.bt-wait')?.remove();
+  C.onplace=()=>C.spots().forEach((L,s)=>L.forEach((p,i)=>{const e=tag(s,i);if(!e)return;e.hidden=false;e.style.left=Math.max(n>1?16:22,Math.min(n>1?84:78,p[0]))+'%';e.style.top=Math.max(11,p[1])+'%';}));
+  C.onhit=(s,i,v,ad,big)=>{const u=DV.T[s][i],e=tag(s,i);if(!e)return;u.e=DV.ko?0:Math.max(1,u.e-v);DV.hp(s,i);const x=document.createElement('span');x.className='bt-num'+(big?' big':'');x.textContent='−'+v;x.style.left=e.style.left;x.style.top=`calc(${e.style.top} + 34px)`;Q('.bt-box').append(x);setTimeout(()=>x.remove(),1000);sfx(big?'power':'bonk');};
+  C.onsay=(s,t)=>{const e=Q('.bt-say');if(!e)return;e.textContent=t+'!';e.className='bt-say s'+s;void e.offsetWidth;e.classList.add('on');sfx('charge');};C.ondim=v=>{const e=Q('.bt-dim');if(e)e.style.opacity=v;};
+  DV.sync();clearInterval(DV.t);DV.t=setInterval(duClock,250);if(!DV.shown){sfx('rank');await C.intro();}if(DV.run!==run)return;DV.busy=false;duPump();}
+function duClock(){const d=DU.d,e=$('duTime');if(!e||!d)return;const on=d.state==='fighting'&&!DV.busy;e.hidden=!on;if(!on)return;const left=Math.max(0,(Date.parse(d.deadline)-(Date.now()+DU.off))/1000);DV.len=Math.max(DV.len||20,left);e.querySelector('i').style.width=Math.min(100,left/DV.len*100)+'%';e.querySelector('b').textContent=Math.ceil(left)+' s';e.classList.toggle('hurry',left<6);}
+/* plays every round that has not been shown yet, then lets the player choose again */
+async function duPump(){if(DV.busy||!$('duBox'))return;const run=DV.run;DV.busy=true;
+  try{while(DV.run===run&&DV.C&&DV.shown<(DU.d.log||[]).length){const L=DU.d.log;if(L.length-DV.shown>2){DV.shown=L.length;break;}duBtns(null);await duRound(L[DV.shown]);DV.shown++;}}catch(e){console.error('Round could not be shown',e);DV.shown=(DU.d.log||[]).length;}
+  if(DV.run!==run)return;DV.busy=false;DV.sync();duChoose();}
+async function duRound(x){const me=DU.me,C=DV.C,mi=me==='a'?x.ai:x.bi,ti=me==='a'?x.bi:x.ai,mv=me==='a'?[x.am,x.bm]:[x.bm,x.am],hit=me==='a'?[x.tb,x.ta]:[x.ta,x.tb],koS=x.ko?(x.ko===me?0:1):-1;
+  const T=DV.T,at=[mi,ti],their=esc(DU.d[(me==='a'?'b':'a')+'_name']),say=t=>{const e=$('duMsg');if(e)e.innerHTML=t;},who=s=>s?`${their}\u2019s <b>${duNm({sp:T[1][ti].id,lvl:T[1][ti].lvl})}</b>`:`Your <b>${duNm({sp:T[0][mi].id,lvl:T[0][mi].lvl})}</b>`;C.turn(null);
+  /* the hit that makes an animal rest always comes last */
+  for(const s of koS===0?[0,1]:koS===1?[1,0]:x.r%2?[0,1]:[1,0]){const m=mv[s],i=at[s],j=at[1-s],ko=koS===1-s,u=T[s][i];if(!$('duBox'))return;
+    say(`${who(s)} ${m==='power'?`uses <b>${FM[u.id].f[AGE(u.lvl)].p}</b>!`:m==='brace'?'holds firm and taps back.':'goes for a quick hit!'}`);DV.ko=ko;
+    if(m==='brace')await C.act({s,i,ti:j,kind:'guard'});await C.act({s,i,ti:j,kind:m==='power'?'power':'quick',dmg:hit[s],adv:0,ko});DV.ko=false;
+    if(ko){sfx(s?'wrong':'right');say(`${who(1-s)} is tired and sits down for a nap.`);await wait(650);}}}
+function duBtns(u,off){const e=$('duAct');if(!e)return;const k=u?u.id+u.lvl+(off?1:0):'x';if(e.dataset.k===k)return;e.dataset.k=k;const F=u&&FM[u.id].f[AGE(u.lvl)];
+  e.innerHTML=`<div class="bt-moves">${[['steady','Quick hit','Safe choice'],['power',F?F.p:'Power','Hits hard, but takes more'],['brace','Hold firm','Takes half, hits softly']].map(([m,n,s])=>`<button data-dmove="${m}" ${!u||off?'disabled':''}><b>${n}</b><small>${s}</small></button>`).join('')}</div>`;}
+function duChoose(){const d=DU.d,me=DU.me,them=me==='a'?'b':'a',their=esc(d[them+'_name']),msg=$('duMsg');if(!msg)return;
+  if(d.state==='fighting'){const mi=d[me+'i'],ti=d[them+'i'],u=DV.T[0][mi],v=DV.T[1][ti];if(!u||!v)return;DV.C&&DV.C.turn(0,mi,ti);const ready=d[me+'_ready'],ad=vsAdv(u.id,v.id);duBtns(u,ready);
+    msg.innerHTML=ready?`Move chosen. Waiting for ${their}\u2026`:`Round ${d.round}. Choose a move for your <b>${duNm({sp:u.id,lvl:u.lvl})}</b>.${d[them+'_ready']?` ${their} is ready.`:''} ${ad>0?`<span class="good">${TN2[TYPE[u.id]]} beats ${TN2[TYPE[v.id]].toLowerCase()}. Great match!</span>`:ad<0?`<span class="bad">${TN2[TYPE[v.id]]} beats ${TN2[TYPE[u.id]].toLowerCase()}. Be careful!</span>`:''}`;return;}
+  const won=d.winner===duMyId(),lb=d[(d.winner===d.a_id?'b':'a')+'_bet']||[],left=d.note==='left',k=d.state+d.picked,e=$('duAct');if(!e||e.dataset.k===k)return;e.dataset.k=k;$('duTime').hidden=true;
+  if(!DV.ended){DV.ended=true;sfx(won?'win':'wrong');if(DV.C){DV.busy=true;const run=DV.run;Promise.race([DV.C.cheer(won?0:1),wait(4500)]).then(()=>{if(DV.run===run){DV.busy=false;duPump();}});}}
+  msg.innerHTML=left?(won?`${their} left the match, so you win.`:'You missed two rounds, so the match is over.'):won?'<b>You win the match!</b>':`<b>Good try!</b> ${their} wins this one.`;
+  if(d.state==='pick')e.innerHTML=won?`<div class="btend w"><h2>You win!</h2><p>Choose one of ${their}\u2019s animals to keep. If you don\u2019t pick within 2 minutes, you get the highest level one.</p><div class="trgrid">${lb.map(c=>`<button class="trpick ${tierC(byId[c.sp])}" data-dpick="${c.sp}" style="--p:${WG_PLATE[c.sp]}">${WG_PIC(c.sp,c.lvl)}<b>${esc(byId[c.sp].n)}</b><span>Lv ${c.lvl}</span></button>`).join('')}</div></div>`:`<div class="btend l"><h2>Good try!</h2><p>${their} is choosing one of your bet animals\u2026</p></div>`;
+  else{const c=lb.find(x=>x.sp===d.picked)||{sp:d.picked,lvl:1},n=esc((byId[c.sp]||{n:''}).n.toLowerCase());e.innerHTML=`<div class="btend ${won?'w':'l'}"><span class="wonpic">${WG_PIC(c.sp,c.lvl)}</span><h2>${won?'It\u2019s yours!':'Good try!'}</h2><p>${won?`${their}\u2019s level ${c.lvl} ${n} is in your field guide now.`:`${their} took your level ${c.lvl} ${n}. Win another one and grow it again!`}</p><div><button class="next" id="duDone">Back to the stage</button></div></div>`;$('duDone').onclick=()=>{$('duel').classList.remove('on');duGone();DU.d=null;openStage();};}}
+/* ---------- other players: easy to spot, and easy to find ---------- */
+/* two rangers on the same spot stand side by side instead of one hiding the other */
+function peersSpread(){const used=[S.pos];for(const mk of PEERS.markers.values()){if(!mk._p)continue;let p=mk._p;for(let i=0;i<9&&used.some(u=>dist(u,p)<9);i++){const a=-.35+i*.9*(i%2?1:-1),r=11+Math.floor(i/3)*3;p=[mk._p[0]+Math.cos(a)*r,mk._p[1]+Math.sin(a)*r*.7];}used.push(p);if(!mk._s||dist(mk._s,p)>.3){mk._s=p;mk.setLatLng(toLL(p));}}}
+function peersPill(){const b=$('peerPill');if(!b)return;const L=[...PEERS.markers].filter(([k,m])=>m._p).map(([k,m])=>({k,n:m._n,d:dist(m._p,S.pos),p:m._p})).sort((a,b)=>a.d-b.d);b.hidden=!L.length;if(!L.length){$('peerList').hidden=true;return;}
+  b.querySelector('span').textContent=L.length===1?`${L[0].n} is here`:`${L.length} players here`;
+  const l=$('peerList');if(l.hidden)return;const sig=L.map(x=>x.k+x.n).join();if(l.dataset.sig!==sig){l.dataset.sig=sig;l.innerHTML=L.map(x=>`<button data-peer="${esc(x.k)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l6 9h-4v9h-4v-9H6Z" fill="currentColor"/></svg><b>${esc(x.n)}</b><small></small></button>`).join('');}
+  L.forEach((x,i)=>{const b=l.children[i];b.querySelector('svg').style.transform=`rotate(${x.d<4?0:relAngle(x.p)}deg)`;b.querySelector('small').textContent=x.d<8?'Next to you':Math.round(x.d)+' m, '+relDir(x.p);});}
+$('peerPill').addEventListener('click',()=>{const l=$('peerList');l.hidden=!l.hidden;$('peerPill').setAttribute('aria-expanded',!l.hidden);peersPill();});
+$('peerList').addEventListener('click',ev=>{const b=ev.target.closest('[data-peer]');if(b){$('peerList').hidden=true;openProfile(b.dataset.peer);}});
+setInterval(()=>{peersSpread();peersPill();},700);
+/* says plainly why nobody can be seen */
+function peerWhy(){if(!LB.enabled)return '';if(LB.isAnon()||!S.nickLocked)return 'Log in so you and other rangers can see each other.';if(S.share===false)return 'You are hidden. Turn on the switch above so others can see you.';if(PEERS.st&&PEERS.st!=='SUBSCRIBED')return 'The live connection dropped. Trying again\u2026';return '';}
 if(!LB.enabled)gpsGate();
 }
